@@ -1,0 +1,11 @@
+{
+  "itemGroup.mekars": "通用机械-新生魔艺",
+  "block.mekars.source_generator": "魔源发电机",
+  "mekars.status.energy": "能量：%s / %s FE",
+  "mekars.status.source": "魔源：%s",
+  "mekars.status.running": "运行中",
+  "mekars.status.idle": "待机",
+  "mekars.status.hint": "手持魔源宝石右键可注入魔源",
+  "mekars.status.full": "能量缓存已满",
+  "mekars.status.source_full": "魔源缓存已满"
+}

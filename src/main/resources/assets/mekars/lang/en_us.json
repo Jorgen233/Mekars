@@ -1,0 +1,11 @@
+{
+  "itemGroup.mekars": "Mekanism-Ars Nouveau",
+  "block.mekars.source_generator": "Source Generator",
+  "mekars.status.energy": "Energy: %s / %s FE",
+  "mekars.status.source": "Source: %s",
+  "mekars.status.running": "Running",
+  "mekars.status.idle": "Idle",
+  "mekars.status.hint": "Right-click with a Source Gem to add Source",
+  "mekars.status.full": "Energy buffer full",
+  "mekars.status.source_full": "Source buffer full"
+}
