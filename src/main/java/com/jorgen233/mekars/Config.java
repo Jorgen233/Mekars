@@ -28,8 +28,8 @@ public class Config {
             .defineInRange("sourcePerTick", 2, 1, 10_000);
 
     private static final ModConfigSpec.IntValue SOURCE_CAPACITY = BUILDER
-            .comment("机器内部魔源缓存上限（Source）")
-            .defineInRange("sourceCapacity", 400, 100, 1_000_000);
+            .comment("机器内部魔源缓存上限（Source）；需 >= sourcePerGem，否则一次宝石注入会被丢弃")
+            .defineInRange("sourceCapacity", 1_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue SOURCE_PER_GEM = BUILDER
             .comment("右键一枚 ars_nouveau:source_gem 注入的魔源量")
@@ -52,7 +52,7 @@ public class Config {
     /** 每 tick 消耗的魔源。 */
     public static int sourcePerTick = 2;
     /** 魔源缓存上限。 */
-    public static int sourceCapacity = 400;
+    public static int sourceCapacity = 1_000;
     /** 每枚魔源宝石注入的魔源量。 */
     public static int sourcePerGem = 500;
     /** 拉取半径（格）。 */

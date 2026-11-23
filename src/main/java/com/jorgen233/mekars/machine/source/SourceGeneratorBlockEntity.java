@@ -154,6 +154,10 @@ public class SourceGeneratorBlockEntity extends AbstractMachineBlockEntity {
             int taken = tile.removeSource(Math.min(available, remaining));
             if (taken > 0) {
                 remaining -= taken;
+                // Ars 的 removeSource 不保证会标脏，这里补一次，避免源罐数值在存盘重载后回滚
+                if (target instanceof BlockEntity targetEntity) {
+                    targetEntity.setChanged();
+                }
             }
         }
         return want - remaining;

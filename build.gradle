@@ -64,6 +64,14 @@ neoForge {
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
 
+        // 隔离冒烟测试用的客户端：独立游戏目录，不加载 run/mods 里的第三方模组
+        // 只带 libs/ 里的前置（Ars Nouveau / Mekanism 等），用于验证本模组自身的注册、模型与配方
+        smokeClient {
+            client()
+            gameDirectory = project.file('run-smoke')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
         // applies to all the run configs above
         configureEach {
             // Recommended logging data for a userdev environment
