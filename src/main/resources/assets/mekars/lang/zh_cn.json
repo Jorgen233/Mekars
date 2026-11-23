@@ -1,6 +1,9 @@
 {
   "itemGroup.mekars": "通用机械-新生魔艺",
   "block.mekars.source_generator": "魔源发电机",
+  "mekars.description.source_generator": "从附近的 Ars Nouveau 魔源方块抽取魔源并发电（Forge Energy）。",
+  "description.mekars.source_generator": "从附近的 Ars Nouveau 魔源方块抽取魔源并发电（Forge Energy）。",
+  "mekars.container.source_generator": "魔源发电机",
   "mekars.status.energy": "能量：%s / %s FE",
   "mekars.status.source": "魔源：%s",
   "mekars.status.running": "运行中",

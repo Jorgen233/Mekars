@@ -50,7 +50,17 @@ public abstract class AbstractMachineBlockEntity extends BlockEntity implements 
         return false;
     }
 
-    /** 服务端每 tick 回调；具体机器在子类覆写（发电机见 SourceGeneratorBlockEntity）。 */
+    /**
+     * 是否允许外部抽取能量（PLAN-M2 §3.4）。
+     *
+     * <p>默认 {@code true}：发电机（M1）不覆写该钩子，行为逐字节不变；
+     * 耗电机器（如灌注机）覆写为 {@code false}，否则线缆/能量方块会把它的电抽干。</p>
+     */
+    public boolean canExtractEnergy() {
+        return true;
+    }
+
+    /** 服务端每 tick 回调；具体机器在子类覆写（发电机已迁到 Mek 框架，不再走这里）。 */
     public void serverTick(Level level, BlockPos pos, BlockState state) {
         // 基类不做任何事：没有机器逻辑的方块实体保持待机
     }
@@ -110,7 +120,8 @@ public abstract class AbstractMachineBlockEntity extends BlockEntity implements 
 
     @Override
     public boolean canExtract() {
-        return true;
+        // 由子类钩子决定（发电机 true / 耗电机器 false，见 PLAN-M2 §3.4）
+        return canExtractEnergy();
     }
 
     @Override

@@ -1,0 +1,41 @@
+package com.jorgen233.mekars.registry;
+
+import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
+import mekanism.common.content.blocktype.Machine;
+import mekanism.common.lib.transmitter.TransmissionType;
+
+/**
+ * 机器 {@code BlockType} 注册表。
+ *
+ * <p>Mek 的 {@link Machine} 自带机器所需的一切属性：{@code ACTIVE_LIGHT}（{@code active} 布尔属性 +
+ * 激活亮度）、朝向、背包、安全、红石、比较器、默认升级支持，所以这里只用 builder 生成实例，
+ * 不新建 {@code BlockTypeTile} 子类。</p>
+ *
+ * <p>初始化环：本类引用 {@link ModBlockEntities}，{@code ModBlocks} 引用本类，
+ * {@code ModBlockEntities} 又引用 {@code ModBlocks}。所有跨类引用都必须放在 {@code Supplier} / lambda 里，
+ * 且 {@code build()} 期间不得调用 {@code getTileType()}。</p>
+ */
+public final class ModBlockTypes {
+
+    /**
+     * 魔源发电机方块类型：{@code mekars:source_generator}。
+     *
+     * <ul>
+     *   <li>{@code withGui}：没有 GUI 就没有侧配置页签与升级页签；</li>
+     *   <li>{@code withEnergyConfig(usage, storage)}：参数顺序是「先耗电、后容量」，
+     *       发电机不耗电（usage = 0），容量取 {@code Config.energyCapacity}；</li>
+     *   <li>{@code withSideConfig(ENERGY)}：{@code TileEntityConfigurableMachine} 的硬前置；</li>
+     *   <li>升级卡走 {@code Machine} 自带的默认升级支持，不额外调 {@code withSupportedUpgrades}。</li>
+     * </ul>
+     */
+    public static final Machine<SourceGeneratorTile> SOURCE_GENERATOR_TYPE = Machine.MachineBuilder
+            .createMachine(() -> ModBlockEntities.SOURCE_GENERATOR, MekarsLang.DESCRIPTION_SOURCE_GENERATOR)
+            .withGui(() -> ModMenus.SOURCE_GENERATOR)
+            .withEnergyConfig(SourceGeneratorTile::getBaseEnergyUsage, SourceGeneratorTile::getBaseEnergyCapacity)
+            .withSideConfig(TransmissionType.ENERGY)
+            .build();
+
+    private ModBlockTypes() {
+    }
+}

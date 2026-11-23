@@ -1,6 +1,9 @@
 {
   "itemGroup.mekars": "Mekanism-Ars Nouveau",
   "block.mekars.source_generator": "Source Generator",
+  "mekars.description.source_generator": "Draws Source from nearby Ars Nouveau sources and generates Forge Energy.",
+  "description.mekars.source_generator": "Draws Source from nearby Ars Nouveau sources and generates Forge Energy.",
+  "mekars.container.source_generator": "Source Generator",
   "mekars.status.energy": "Energy: %s / %s FE",
   "mekars.status.source": "Source: %s",
   "mekars.status.running": "Running",
