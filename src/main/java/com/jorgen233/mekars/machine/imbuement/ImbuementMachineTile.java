@@ -126,6 +126,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     private SelectedImbuement selectedRecipe;
     /** 快照对应的配方代际；与 {@link ImbuementRecipes#generation()} 不一致时重新解析。 */
     private int recipeGeneration = -1;
+    /** 已参与处理时间换算的速度卡数量（-1 = 尚未换算）。 */
+    private int appliedSpeedUpgrades = -1;
     /** 当前配方的基座数量（服务端计算，客户端由追踪器写入）。 */
     private int pedestalCount;
     /** 选中配方在服务端排序列表中的下标（-1 = 未选择）。 */
@@ -249,12 +251,18 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         if (index < 0 || index >= pedestalCount || stack.isEmpty()) {
             return false;
         }
-        if (selectedRecipe == null) {
-            // 客户端没有配方快照（只同步了数量），放置判定交给服务端
-            return false;
+        if (selectedRecipe == null || isClientSide()) {
+            // 客户端没有配方快照（只同步了基座数量）：本地一律放行，否则玩家根本放不进去；
+            // 真正的原料校验在服务端 tick 里按快照做
+            return true;
         }
         List<Ingredient> ingredients = selectedRecipe.pedestals();
         return index < ingredients.size() && ingredients.get(index).test(stack);
+    }
+
+    /** 当前是否运行在客户端（方块实体构建期间 level 还是 null，按服务端处理）。 */
+    private boolean isClientSide() {
+        return level != null && level.isClientSide;
     }
 
     // ------------------------------------------------------------------
@@ -264,26 +272,31 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     @Override
     public void recalculateUpgrades(Upgrade upgrade) {
         super.recalculateUpgrades(upgrade);
-        if (upgrade == Upgrade.SPEED || upgrade == Upgrade.ENERGY) {
-            applySpeedUpgrade();
-        }
+        // 耗电与容量由 Mek 的能量容器按升级自己重算，这里只跟随速度卡重算处理时间
+        refreshProcessTicks();
     }
 
     /**
-     * 按 Mek 的档位语义重算加工时间。
+     * 按已装速度卡重算单次处理时间。
      *
-     * <p>{@code 速度比例 = 已装速度卡 / 速度卡上限}，
-     * {@code 加工时间 = max(1, round(基础时间 × 倍率^(-速度比例)))}；
-     * 倍率取 {@code MekanismConfig.general.maxUpgradeMultiplier}（默认 10）。
-     * 已推进的进度按比例缩放，装卡后不会从头开始。</p>
+     * <p>处理时间 = {@code max(1, round(基础时间 × 倍率^(-速度比例)))}，倍率取
+     * {@code MekanismConfig.general.maxUpgradeMultiplier}（默认 10）。已推进的进度按比例换算，
+     * 装卡与卸卡都不会把进度清零。</p>
      *
-     * <p>单次耗电与缓存上限由 {@link MachineEnergyContainer} 自己按 Mek 的公式重算：
-     * {@code 耗电 = 基础 × 倍率^(2×速度比例 - 能量比例)}、
-     * {@code 上限 = 基础 × 倍率^能量比例}。</p>
+     * <p>每 tick 都会比对一次已装数量，所以即使升级组件没有回调（例如存档重载后），
+     * 处理时间也会在下一 tick 自动对齐。</p>
+     *
+     * <p>单次耗电与缓存上限不在本类处理：{@link MachineEnergyContainer} 自己按
+     * {@code 耗电 = 基础 × 倍率^(2×速度比例 - 能量比例)}、{@code 上限 = 基础 × 倍率^能量比例} 重算。</p>
      */
-    private void applySpeedUpgrade() {
+    private void refreshProcessTicks() {
+        int speed = getComponent().getUpgrades(Upgrade.SPEED);
+        if (speed == appliedSpeedUpgrades) {
+            return;
+        }
+        appliedSpeedUpgrades = speed;
         int baseTicks = Math.max(1, Config.imbuementProcessTicks);
-        double speedFraction = getComponent().getUpgrades(Upgrade.SPEED) / (double) Upgrade.SPEED.getMax();
+        double speedFraction = speed / (double) Upgrade.SPEED.getMax();
         double multiplier = Math.max(1.0D, MekanismConfig.general.maxUpgradeMultiplier.get());
         int newTicks = Math.max(1, (int) Math.round(baseTicks * Math.pow(multiplier, -speedFraction)));
         if (newTicks == processTicks) {
@@ -340,8 +353,10 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
                 continue;
             }
             ItemStack refund = stack.copy();
-            slot.setStack(ItemStack.EMPTY);
+            // 清空必须真正生效：否则退还与槽内留存会同时成立，变成复制
+            slot.setStackUnchecked(ItemStack.EMPTY);
             if (player != null) {
+                // 背包放不下的部分由 placeItemBackInInventory 掉在玩家脚下，不会丢失
                 player.getInventory().placeItemBackInInventory(refund);
             } else if (level != null && !level.isClientSide) {
                 Block.popResource(level, worldPosition, refund);
@@ -379,6 +394,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         if (level == null || level.isClientSide) {
             return packet;
         }
+        // 升级卡可能在本 tick 之前装 / 卸，处理时间先对齐再判进度
+        refreshProcessTicks();
         resolveRecipeIfNeeded();
 
         int newFlags = 0;
@@ -453,7 +470,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         if (!input.isEmpty()) {
             ItemStack remaining = input.copy();
             remaining.shrink(1);
-            inputSlot.setStack(remaining);
+            // 用 unchecked 写入：扣料必须真正生效，否则会变成"料没少、产物一直出"
+            inputSlot.setStackUnchecked(remaining);
         }
         ItemStack result = recipe.output().copy();
         if (!result.isEmpty()) {
@@ -682,6 +700,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         // 运行期缓存全部失效，交给下一次 tick 重新解析
         selectedRecipe = null;
         recipeGeneration = -1;
+        appliedSpeedUpgrades = -1;
         selectedIndex = -1;
         pedestalCount = 0;
     }
