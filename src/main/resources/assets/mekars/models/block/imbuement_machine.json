@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "mekanism:block/steel_casing",
+    "side": "mekanism:block/steel_casing",
+    "front": "minecraft:block/furnace_front",
+    "particle": "mekanism:block/steel_casing"
+  }
+}

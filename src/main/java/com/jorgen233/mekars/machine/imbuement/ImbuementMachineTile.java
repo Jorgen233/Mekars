@@ -1,0 +1,688 @@
+package com.jorgen233.mekars.machine.imbuement;
+
+import com.hollingsworth.arsnouveau.api.source.ISourceCap;
+import com.jorgen233.mekars.Config;
+import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.recipe.ImbuementRecipes;
+import com.jorgen233.mekars.registry.ModBlocks;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
+import mekanism.api.IContentsListener;
+import mekanism.api.RelativeSide;
+import mekanism.api.Upgrade;
+import mekanism.common.capabilities.energy.MachineEnergyContainer;
+import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
+import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
+import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
+import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
+import mekanism.common.config.MekanismConfig;
+import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.sync.SyncableInt;
+import mekanism.common.inventory.slot.BasicInventorySlot;
+import mekanism.common.inventory.slot.InputInventorySlot;
+import mekanism.common.inventory.slot.OutputInventorySlot;
+import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.tile.component.TileComponentEjector;
+import mekanism.common.tile.component.config.ConfigInfo;
+import mekanism.common.tile.component.config.DataType;
+import mekanism.common.tile.component.config.slot.InventorySlotInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+
+/**
+ * 魔源灌注机的方块实体：{@code mekars:imbuement_machine}。
+ *
+ * <p>机器形态由 Mek 的机器框架提供（能量容器、侧配置、安全、红石、比较器、升级组件、容器追踪器、
+ * 物品/能量能力），本类只负责灌注业务：</p>
+ * <ol>
+ *   <li>按玩家选中的配方校验主输入、基座原料与魔源；</li>
+ *   <li>有电时推进进度，完成时扣 1 个主输入、扣配方的魔源、产物进输出槽，基座物品不消耗；</li>
+ *   <li>进度/魔源/基座数/状态位/选中索引/配方代际通过容器追踪器同步给界面，不再单独发包。</li>
+ * </ol>
+ *
+ * <p>升级卡按 Mek 的语义生效：速度升级缩短加工时间（{@code baseTicks × 倍率^(-速度档位比例)}），
+ * 能量升级降低单次耗电并抬高缓存上限（由 {@link MachineEnergyContainer} 在
+ * {@link #recalculateUpgrades(Upgrade)} 里重算）。</p>
+ *
+ * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
+ */
+public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCap {
+
+    // ------------------------------------------------------------------
+    // 存档键
+    // ------------------------------------------------------------------
+
+    /** NBT 键：魔源缓存。 */
+    public static final String NBT_SOURCE = "Source";
+    /** NBT 键：加工进度（tick）。 */
+    public static final String NBT_PROGRESS = "Progress";
+    /** NBT 键：选中配方 id（空串 = 未选择）。 */
+    public static final String NBT_SELECTED = "SelectedRecipe";
+
+    // ------------------------------------------------------------------
+    // 槽位坐标（容器基类按 BE 的槽位自动建槽，界面用同一组常量画槽底）
+    // ------------------------------------------------------------------
+
+    /** 基座槽上限。 */
+    public static final int PEDESTAL_MAX = 8;
+    /** 主输入槽坐标。 */
+    public static final int SLOT_INPUT_X = 26;
+    public static final int SLOT_INPUT_Y = 20;
+    /** 输出槽坐标。 */
+    public static final int SLOT_OUTPUT_X = 72;
+    public static final int SLOT_OUTPUT_Y = 20;
+    /** 基座槽网格：每行 4 格，格距 20。 */
+    public static final int SLOT_PEDESTAL_X = 26;
+    public static final int SLOT_PEDESTAL_Y = 48;
+    public static final int SLOT_PEDESTAL_STEP = 20;
+    public static final int SLOT_PEDESTAL_COLUMNS = 4;
+
+    // ------------------------------------------------------------------
+    // 状态位（界面据此显示停机原因）
+    // ------------------------------------------------------------------
+
+    public static final int FLAG_RUNNING = 1;
+    public static final int FLAG_NO_RECIPE = 1 << 1;
+    public static final int FLAG_MISSING_INPUT = 1 << 2;
+    public static final int FLAG_MISSING_PEDESTALS = 1 << 3;
+    public static final int FLAG_MISSING_SOURCE = 1 << 4;
+    public static final int FLAG_OUTPUT_BLOCKED = 1 << 5;
+    public static final int FLAG_NO_ENERGY = 1 << 6;
+
+    // ------------------------------------------------------------------
+    // 字段
+    // ------------------------------------------------------------------
+
+    private MachineEnergyContainer<ImbuementMachineTile> energyContainer;
+
+    private InputInventorySlot inputSlot;
+    private OutputInventorySlot outputSlot;
+    private List<BasicInventorySlot> pedestalSlots = List.of();
+
+    /** 魔源缓存。 */
+    private int source;
+    /** 加工进度（tick）。 */
+    private int progress;
+    /** 单次加工所需 tick（随速度升级变化）。 */
+    private int processTicks = Math.max(1, Config.imbuementProcessTicks);
+    /** 选中配方 id 字符串；空串 = 未选择（持久化）。 */
+    private String selectedRecipeId = "";
+    /** 解析后的配方快照（运行期缓存，不持久化）。 */
+    @Nullable
+    private SelectedImbuement selectedRecipe;
+    /** 快照对应的配方代际；与 {@link ImbuementRecipes#generation()} 不一致时重新解析。 */
+    private int recipeGeneration = -1;
+    /** 当前配方的基座数量（服务端计算，客户端由追踪器写入）。 */
+    private int pedestalCount;
+    /** 选中配方在服务端排序列表中的下标（-1 = 未选择）。 */
+    private int selectedIndex = -1;
+    /** 配方列表代际（客户端由追踪器写入，用于判定幽灵图标是否还对得上）。 */
+    private int catalogGeneration = -1;
+    /** 状态位。 */
+    private int flags;
+
+    public ImbuementMachineTile(BlockPos pos, BlockState state) {
+        this(ModBlocks.IMBUEMENT_MACHINE, pos, state);
+    }
+
+    public ImbuementMachineTile(Holder<Block> block, BlockPos pos, BlockState state) {
+        super(block, pos, state);
+        // 槽位与能量容器在 super(...) 期间由 getInitial* 建好，侧配置只能写在这里
+        // 物品：主输入只进、输出只出；本机没有充能槽，因此不传空的能量槽
+        configComponent.setupInputConfig(TransmissionType.ITEM, inputSlot);
+        ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
+        if (itemConfig != null) {
+            itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputSlot));
+        }
+        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
+        if (energy != null) {
+            for (RelativeSide side : RelativeSide.values()) {
+                energy.setDataType(DataType.INPUT, side);
+            }
+        }
+        // 只把产物弹出，输入与基座槽的 MANUAL 谓词已经挡住自动化抽取
+        ejectorComponent = new TileComponentEjector(this);
+        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
+    }
+
+    // ------------------------------------------------------------------
+    // 方块属性驱动的能量参数（.withEnergyConfig(usage, storage)）
+    // ------------------------------------------------------------------
+
+    /** 基础耗电（FE/t）：能量升级会在此基础上按 Mek 公式下调。 */
+    public static long getBaseEnergyUsage() {
+        return Math.max(1, Config.imbuementEnergyPerTick);
+    }
+
+    /** 基础能量缓存（FE）：能量升级会在此基础上按 Mek 公式放大。 */
+    public static long getBaseEnergyCapacity() {
+        return Math.max(1, Config.imbuementEnergyCapacity);
+    }
+
+    /** 能量容器（界面能量条与侧配置的 IO 角色都用它）。 */
+    public MachineEnergyContainer<ImbuementMachineTile> getEnergyContainer() {
+        return energyContainer;
+    }
+
+    // ------------------------------------------------------------------
+    // Mek 初始化钩子
+    // ------------------------------------------------------------------
+
+    @Override
+    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        // 耗电机器：外部可输入，不可抽取（否则线缆会把缓存抽干）
+        energyContainer = MachineEnergyContainer.input(this, listener);
+        builder.addContainer(energyContainer);
+        return builder.build();
+    }
+
+    @Override
+    protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
+        inputSlot = builder.addSlot(InputInventorySlot.at(this::isValidInput, listener, SLOT_INPUT_X, SLOT_INPUT_Y));
+        List<BasicInventorySlot> pedestals = new ArrayList<>(PEDESTAL_MAX);
+        for (int i = 0; i < PEDESTAL_MAX; i++) {
+            final int index = i;
+            PedestalSlot slot = builder.addSlot(
+                    new PedestalSlot(stack -> isValidPedestal(index, stack), listener, pedestalX(i), pedestalY(i)));
+            pedestals.add(slot);
+        }
+        pedestalSlots = List.copyOf(pedestals);
+        outputSlot = builder.addSlot(OutputInventorySlot.at(listener, SLOT_OUTPUT_X, SLOT_OUTPUT_Y));
+        return builder.build();
+    }
+
+    /**
+     * 基座槽：每格最多 1 个、只允许玩家手动放取（自动化一律拒绝）、内容必须匹配配方对应下标的基座原料。
+     *
+     * <p>基座物品在灌注过程中不消耗，只是"摆在那里"；换配方时由
+     * {@link ImbuementMachineTile#setSelectedRecipe} 退回玩家。</p>
+     */
+    private static class PedestalSlot extends BasicInventorySlot {
+        private PedestalSlot(Predicate<ItemStack> isValid, IContentsListener listener, int x, int y) {
+            super(1,
+                    (stack, automation) -> automation == AutomationType.MANUAL,
+                    (stack, automation) -> automation == AutomationType.MANUAL,
+                    isValid,
+                    listener, x, y);
+        }
+    }
+
+    /** 基座槽 {@code index} 的界面 x 坐标。 */
+    public static int pedestalX(int index) {
+        return SLOT_PEDESTAL_X + SLOT_PEDESTAL_STEP * (index % SLOT_PEDESTAL_COLUMNS);
+    }
+
+    /** 基座槽 {@code index} 的界面 y 坐标。 */
+    public static int pedestalY(int index) {
+        return SLOT_PEDESTAL_Y + SLOT_PEDESTAL_STEP * (index / SLOT_PEDESTAL_COLUMNS);
+    }
+
+    // ------------------------------------------------------------------
+    // 槽位合法性
+    // ------------------------------------------------------------------
+
+    private boolean isValidInput(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        return selectedRecipe == null || selectedRecipe.input().test(stack);
+    }
+
+    private boolean isValidPedestal(int index, ItemStack stack) {
+        if (index < 0 || index >= pedestalCount || stack.isEmpty()) {
+            return false;
+        }
+        if (selectedRecipe == null) {
+            // 客户端没有配方快照（只同步了数量），放置判定交给服务端
+            return false;
+        }
+        List<Ingredient> ingredients = selectedRecipe.pedestals();
+        return index < ingredients.size() && ingredients.get(index).test(stack);
+    }
+
+    // ------------------------------------------------------------------
+    // 升级
+    // ------------------------------------------------------------------
+
+    @Override
+    public void recalculateUpgrades(Upgrade upgrade) {
+        super.recalculateUpgrades(upgrade);
+        if (upgrade == Upgrade.SPEED || upgrade == Upgrade.ENERGY) {
+            applySpeedUpgrade();
+        }
+    }
+
+    /**
+     * 按 Mek 的档位语义重算加工时间。
+     *
+     * <p>{@code 速度比例 = 已装速度卡 / 速度卡上限}，
+     * {@code 加工时间 = max(1, round(基础时间 × 倍率^(-速度比例)))}；
+     * 倍率取 {@code MekanismConfig.general.maxUpgradeMultiplier}（默认 10）。
+     * 已推进的进度按比例缩放，装卡后不会从头开始。</p>
+     *
+     * <p>单次耗电与缓存上限由 {@link MachineEnergyContainer} 自己按 Mek 的公式重算：
+     * {@code 耗电 = 基础 × 倍率^(2×速度比例 - 能量比例)}、
+     * {@code 上限 = 基础 × 倍率^能量比例}。</p>
+     */
+    private void applySpeedUpgrade() {
+        int baseTicks = Math.max(1, Config.imbuementProcessTicks);
+        double speedFraction = getComponent().getUpgrades(Upgrade.SPEED) / (double) Upgrade.SPEED.getMax();
+        double multiplier = Math.max(1.0D, MekanismConfig.general.maxUpgradeMultiplier.get());
+        int newTicks = Math.max(1, (int) Math.round(baseTicks * Math.pow(multiplier, -speedFraction)));
+        if (newTicks == processTicks) {
+            return;
+        }
+        double done = processTicks <= 0 ? 0.0D : progress / (double) processTicks;
+        processTicks = newTicks;
+        progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
+    }
+
+    // ------------------------------------------------------------------
+    // 配方
+    // ------------------------------------------------------------------
+
+    /** 当前解析到的配方快照（可能为 null）。 */
+    @Nullable
+    public SelectedImbuement getSelectedRecipe() {
+        return selectedRecipe;
+    }
+
+    /** 选中配方 id 字符串（空串 = 未选择）。 */
+    public String getSelectedRecipeId() {
+        return selectedRecipeId;
+    }
+
+    /** 换配方：先把基座物品退回玩家，再复位进度并按新配方重算基座数量。 */
+    public void setSelectedRecipe(@Nullable ResourceLocation recipeId, @Nullable net.minecraft.server.level.ServerPlayer player) {
+        String newId = recipeId == null ? "" : recipeId.toString();
+        if (newId.equals(selectedRecipeId)) {
+            return;
+        }
+        MinecraftServer server = level == null ? null : level.getServer();
+        SelectedImbuement snapshot = ImbuementRecipes.resolve(server, recipeId);
+        if (recipeId != null && snapshot == null) {
+            // id 不存在或不是灌注配方：忽略，保持原选择
+            return;
+        }
+        refundPedestals(player);
+        selectedRecipeId = newId;
+        selectedRecipe = snapshot;
+        recipeGeneration = snapshot == null ? -1 : ImbuementRecipes.generation();
+        pedestalCount = snapshot == null ? 0 : Math.min(snapshot.pedestalCount(), PEDESTAL_MAX);
+        selectedIndex = snapshot == null ? -1 : ImbuementRecipes.indexOf(server, recipeId);
+        progress = 0;
+        flags = 0;
+        setChanged();
+    }
+
+    /** 把基座槽里的物品退回玩家背包；玩家不在时掉在方块位置。 */
+    private void refundPedestals(@Nullable net.minecraft.server.level.ServerPlayer player) {
+        for (BasicInventorySlot slot : pedestalSlots) {
+            ItemStack stack = slot.getStack();
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ItemStack refund = stack.copy();
+            slot.setStack(ItemStack.EMPTY);
+            if (player != null) {
+                player.getInventory().placeItemBackInInventory(refund);
+            } else if (level != null && !level.isClientSide) {
+                Block.popResource(level, worldPosition, refund);
+            }
+        }
+    }
+
+    /** 数据包重载后重新解析选中配方；返回是否解析过。 */
+    private void resolveRecipeIfNeeded() {
+        if (selectedRecipeId.isEmpty()) {
+            selectedRecipe = null;
+            pedestalCount = 0;
+            selectedIndex = -1;
+            return;
+        }
+        int generation = ImbuementRecipes.generation();
+        if (selectedRecipe != null && recipeGeneration == generation) {
+            return;
+        }
+        MinecraftServer server = level == null ? null : level.getServer();
+        ResourceLocation id = ResourceLocation.tryParse(selectedRecipeId);
+        selectedRecipe = ImbuementRecipes.resolve(server, id);
+        recipeGeneration = generation;
+        pedestalCount = selectedRecipe == null ? 0 : Math.min(selectedRecipe.pedestalCount(), PEDESTAL_MAX);
+        selectedIndex = selectedRecipe == null ? -1 : ImbuementRecipes.indexOf(server, id);
+    }
+
+    // ------------------------------------------------------------------
+    // 服务端 tick
+    // ------------------------------------------------------------------
+
+    @Override
+    protected boolean onUpdateServer() {
+        boolean packet = super.onUpdateServer();
+        if (level == null || level.isClientSide) {
+            return packet;
+        }
+        resolveRecipeIfNeeded();
+
+        int newFlags = 0;
+        boolean running = false;
+        boolean changed = false;
+        SelectedImbuement recipe = selectedRecipe;
+
+        if (recipe == null) {
+            newFlags |= FLAG_NO_RECIPE;
+            if (progress != 0) {
+                progress = 0;
+                changed = true;
+            }
+        } else {
+            boolean inputOk = recipe.input().test(inputSlot.getStack());
+            boolean pedestalsOk = pedestalsMatch(recipe);
+            boolean outputOk = canOutput(recipe.output());
+            if (!inputOk) {
+                newFlags |= FLAG_MISSING_INPUT;
+            }
+            if (!pedestalsOk) {
+                newFlags |= FLAG_MISSING_PEDESTALS;
+            }
+            if (source < recipe.source()) {
+                newFlags |= FLAG_MISSING_SOURCE;
+            }
+            if (!outputOk) {
+                newFlags |= FLAG_OUTPUT_BLOCKED;
+            }
+            if (inputOk && pedestalsOk && source >= recipe.source()) {
+                if (outputOk) {
+                    long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
+                    if (energyContainer.getEnergy() >= perTick) {
+                        energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                        progress++;
+                        running = true;
+                        changed = true;
+                        if (progress >= processTicks) {
+                            finishRecipe(recipe);
+                        }
+                    } else {
+                        // 没电：保留进度，等来电后接着跑
+                        newFlags |= FLAG_NO_ENERGY;
+                    }
+                }
+            } else if (progress != 0) {
+                // 物料/魔源条件破裂：进度归零；输出被挡时停在原地，不倒退
+                progress = 0;
+                changed = true;
+            }
+        }
+
+        if (running) {
+            newFlags |= FLAG_RUNNING;
+        }
+        if (newFlags != flags) {
+            flags = newFlags;
+            changed = true;
+        }
+        if (changed) {
+            setChanged();
+        }
+        if (getActive() != running) {
+            setActive(running);
+        }
+        return packet;
+    }
+
+    /** 完成一次灌注：主输入 -1、扣魔源、产物入输出槽，基座物品原样保留。 */
+    private void finishRecipe(SelectedImbuement recipe) {
+        ItemStack input = inputSlot.getStack();
+        if (!input.isEmpty()) {
+            ItemStack remaining = input.copy();
+            remaining.shrink(1);
+            inputSlot.setStack(remaining);
+        }
+        ItemStack result = recipe.output().copy();
+        if (!result.isEmpty()) {
+            writeOutput(result);
+        }
+        source = Math.max(0, source - Math.max(0, recipe.source()));
+        progress = 0;
+        setChanged();
+    }
+
+    /**
+     * 把产物写进输出槽。
+     *
+     * <p>优先走 {@code insertItem}（正常的输出槽语义）；若输出槽的谓词拒绝插入，
+     * 再用 {@code setStackUnchecked} 兜底，避免"已扣料扣源但产物丢失"。</p>
+     */
+    private void writeOutput(ItemStack result) {
+        ItemStack remainder = outputSlot.insertItem(result, Action.EXECUTE, AutomationType.INTERNAL);
+        if (remainder.isEmpty()) {
+            return;
+        }
+        ItemStack current = outputSlot.getStack();
+        ItemStack merged = current.isEmpty() ? remainder.copy() : current.copy();
+        if (!current.isEmpty()) {
+            merged.setCount(Math.min(merged.getMaxStackSize(), current.getCount() + remainder.getCount()));
+        }
+        outputSlot.setStackUnchecked(merged);
+    }
+
+    /** 基座槽里的物品是否与配方的基座原料一一对应（不消耗，但必须齐备）。 */
+    private boolean pedestalsMatch(SelectedImbuement recipe) {
+        List<Ingredient> ingredients = recipe.pedestals();
+        if (ingredients.size() > pedestalSlots.size()) {
+            return false;
+        }
+        for (int i = 0; i < ingredients.size(); i++) {
+            ItemStack stack = pedestalSlots.get(i).getStack();
+            if (stack.isEmpty() || !ingredients.get(i).test(stack)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 输出槽能否收下产物（空格，或同物品且未超上限）。 */
+    private boolean canOutput(ItemStack result) {
+        if (result.isEmpty()) {
+            return false;
+        }
+        ItemStack current = outputSlot.getStack();
+        if (current.isEmpty()) {
+            return true;
+        }
+        if (!ItemStack.isSameItemSameComponents(current, result)) {
+            return false;
+        }
+        return current.getCount() + result.getCount() <= current.getMaxStackSize();
+    }
+
+    // ------------------------------------------------------------------
+    // 界面读取
+    // ------------------------------------------------------------------
+
+    /** 加工进度（tick）。 */
+    public int getProgress() {
+        return progress;
+    }
+
+    /** 单次加工所需 tick（含速度升级）。 */
+    public int getProcessTicks() {
+        return Math.max(1, processTicks);
+    }
+
+    /** 进度百分比（0..1），供进度箭头使用。 */
+    public double getScaledProgress() {
+        return progress / (double) getProcessTicks();
+    }
+
+    /** 当前配方需要的基座数量（0..8）。 */
+    public int getPedestalCount() {
+        return pedestalCount;
+    }
+
+    /** 选中配方在服务端排序列表中的下标（-1 = 未选择）。 */
+    public int getSelectedIndex() {
+        return selectedIndex;
+    }
+
+    /** 配方列表代际（客户端用它判断幽灵图标是否对得上）。 */
+    public int getCatalogGeneration() {
+        return catalogGeneration;
+    }
+
+    /** 状态位（FLAG_*）。 */
+    public int getFlags() {
+        return flags;
+    }
+
+    // ------------------------------------------------------------------
+    // 容器追踪器：替代旧的 ContainerData 与状态包
+    // ------------------------------------------------------------------
+
+    @Override
+    public void addContainerTrackers(MekanismContainer container) {
+        super.addContainerTrackers(container);
+        container.track(SyncableInt.create(this::getProgress, value -> progress = value));
+        container.track(SyncableInt.create(this::getSource, this::setSource));
+        container.track(SyncableInt.create(this::getPedestalCount, value -> pedestalCount = value));
+        container.track(SyncableInt.create(this::getFlags, value -> flags = value));
+        container.track(SyncableInt.create(this::getSelectedIndex, value -> selectedIndex = value));
+        container.track(SyncableInt.create(ImbuementRecipes::generation, value -> catalogGeneration = value));
+        container.track(SyncableInt.create(this::getProcessTicks, value -> processTicks = Math.max(1, value)));
+    }
+
+    // ------------------------------------------------------------------
+    // 魔源（ISourceCap 13 个方法）
+    // ------------------------------------------------------------------
+
+    @Override
+    public int getSource() {
+        return source;
+    }
+
+    @Override
+    public int getSourceCapacity() {
+        return Math.max(1, Config.imbuementSourceCapacity);
+    }
+
+    @Override
+    public int getMaxSource() {
+        // 容量由配置决定，不交给调用方改写
+        return getSourceCapacity();
+    }
+
+    @Override
+    public void setSource(int value) {
+        int clamped = Mth.clamp(value, 0, getSourceCapacity());
+        if (clamped != source) {
+            source = clamped;
+            setChanged();
+        }
+    }
+
+    @Override
+    public void setMaxSource(int value) {
+        // 只夹紧当前值，不改容量
+        setSource(Math.min(source, Math.max(0, value)));
+    }
+
+    @Override
+    public boolean canAcceptSource(int amount) {
+        return amount > 0 && source < getSourceCapacity();
+    }
+
+    @Override
+    public boolean canProvideSource(int amount) {
+        // 本机是魔源消耗方，不对外供源
+        return false;
+    }
+
+    @Override
+    public int getMaxExtract() {
+        return 0;
+    }
+
+    @Override
+    public int getMaxReceive() {
+        return Math.max(1, Config.imbuementSourceMaxReceive);
+    }
+
+    @Override
+    public boolean canExtract() {
+        return false;
+    }
+
+    @Override
+    public boolean canReceive() {
+        return true;
+    }
+
+    @Override
+    public int receiveSource(int amount, boolean simulate) {
+        if (amount <= 0 || !canReceive()) {
+            return 0;
+        }
+        int accepted = Math.min(amount, getSourceCapacity() - source);
+        if (accepted <= 0) {
+            return 0;
+        }
+        if (!simulate) {
+            source += accepted;
+            setChanged();
+        }
+        return accepted;
+    }
+
+    @Override
+    public int extractSource(int amount, boolean simulate) {
+        return 0;
+    }
+
+    /** 右键魔源宝石：注入 {@code amount} 点魔源，返回实际注入量。 */
+    @Override
+    public int addSourceFromGem(int amount) {
+        return receiveSource(amount, false);
+    }
+
+    // ------------------------------------------------------------------
+    // 存档：物品与能量由 Mek 基类负责，这里只存业务字段
+    // ------------------------------------------------------------------
+
+    @Override
+    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt(NBT_SOURCE, source);
+        tag.putInt(NBT_PROGRESS, progress);
+        tag.putString(NBT_SELECTED, selectedRecipeId);
+    }
+
+    @Override
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        setSource(tag.getInt(NBT_SOURCE));
+        progress = Mth.clamp(tag.getInt(NBT_PROGRESS), 0, getProcessTicks());
+        selectedRecipeId = tag.contains(NBT_SELECTED) ? tag.getString(NBT_SELECTED) : "";
+        // 运行期缓存全部失效，交给下一次 tick 重新解析
+        selectedRecipe = null;
+        recipeGeneration = -1;
+        selectedIndex = -1;
+        pedestalCount = 0;
+    }
+}

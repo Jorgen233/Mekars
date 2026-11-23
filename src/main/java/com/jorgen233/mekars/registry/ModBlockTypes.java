@@ -1,6 +1,6 @@
 package com.jorgen233.mekars.registry;
 
-import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
 import mekanism.common.content.blocktype.Machine;
 import mekanism.common.lib.transmitter.TransmissionType;
@@ -34,6 +34,20 @@ public final class ModBlockTypes {
             .withGui(() -> ModMenus.SOURCE_GENERATOR)
             .withEnergyConfig(SourceGeneratorTile::getBaseEnergyUsage, SourceGeneratorTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ENERGY)
+            .build();
+
+    /**
+     * 魔源灌注机方块类型：{@code mekars:imbuement_machine}。
+     *
+     * <p>能量参数同样按「先耗电、后容量」传入：耗电取 {@code Config.imbuementEnergyPerTick}（默认 200），
+     * 容量取 {@code Config.imbuementEnergyCapacity}（默认 40,000）。侧配置同时声明物品与能量，
+     * 这样界面里会出现物品 / 能量的六面配置页。</p>
+     */
+    public static final Machine<ImbuementMachineTile> IMBUEMENT_MACHINE_TYPE = Machine.MachineBuilder
+            .createMachine(() -> ModBlockEntities.IMBUEMENT_MACHINE, MekarsLang.DESCRIPTION_IMBUEMENT_MACHINE)
+            .withGui(() -> ModMenus.IMBUEMENT_MACHINE)
+            .withEnergyConfig(ImbuementMachineTile::getBaseEnergyUsage, ImbuementMachineTile::getBaseEnergyCapacity)
+            .withSideConfig(TransmissionType.ITEM, TransmissionType.ENERGY)
             .build();
 
     private ModBlockTypes() {

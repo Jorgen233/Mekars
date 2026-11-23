@@ -3,11 +3,11 @@ package com.jorgen233.mekars;
 import com.jorgen233.mekars.registry.ModBlockEntities;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.registry.ModCreativeTabs;
-import com.jorgen233.mekars.registry.ModItems;
 import com.jorgen233.mekars.registry.ModMenus;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import org.slf4j.Logger;
@@ -16,7 +16,7 @@ import org.slf4j.Logger;
  * 模组入口（mekars）。
  *
  * <p>只做两件事：把所有 DeferredRegister 挂到 mod 事件总线、注册 COMMON 配置；
- * 方块 / 物品 / 方块实体 / 容器 / 创造页签的条目分别在 registry 包下的类里声明。</p>
+ * 方块 / 方块实体 / 容器 / 创造页签的条目分别在 registry 包下的类里声明。</p>
  *
  * <p>注册顺序固定为 方块 → 方块实体 → 容器/菜单 → 创造页签：
  * 方块实体类型引用方块，容器类型引用方块实体类，顺序不能颠倒。</p>
@@ -29,24 +29,34 @@ public class MekArsMod {
     /** 全局日志器。 */
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    /** 实测兼容的 Mekanism 主版本线；不匹配时只告警，不阻止加载。 */
+    private static final String TESTED_MEKANISM_PREFIX = "10.7.";
+
     public MekArsMod(IEventBus modEventBus, ModContainer modContainer) {
-        // 方块：Mek 注册器（发电机）+ 旧注册器（灌注机）
+        // 方块（BlockItem 由 BlockDeferredRegister 自动注册）
         ModBlocks.MACHINES.register(modEventBus);
-        ModBlocks.BLOCKS.register(modEventBus);
-        // 物品：只剩灌注机（发电机 BlockItem 由 BlockDeferredRegister 自动注册）
-        ModItems.ITEMS.register(modEventBus);
-        // 方块实体类型：Mek 注册器（发电机）+ 旧注册器（灌注机）
+        // 方块实体类型
         ModBlockEntities.TYPES.register(modEventBus);
-        ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
-        // 容器/菜单类型：Mek 注册器（发电机）+ 旧注册器（灌注机）
+        // 容器/菜单类型
         ModMenus.CONTAINERS.register(modEventBus);
-        ModMenus.MENU_TYPES.register(modEventBus);
         // 创造页签
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
 
         // COMMON 配置（读取逻辑见 Config#onLoad）
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
+        warnIfUntestedMekanism();
         LOGGER.info("Mekanism-Ars Nouveau 已加载（mekars）");
+    }
+
+    /** 机器框架直接建立在 Mekanism 内部类之上，版本越界时给出可定位的提示。 */
+    private static void warnIfUntestedMekanism() {
+        ModList.get().getModContainerById("mekanism").ifPresent(container -> {
+            String version = container.getModInfo().getVersion().toString();
+            if (!version.startsWith(TESTED_MEKANISM_PREFIX)) {
+                LOGGER.warn("Mekanism 版本 {} 不在实测范围 {}* 内；若机器表现异常，请回退到 10.7.x",
+                        version, TESTED_MEKANISM_PREFIX);
+            }
+        });
     }
 }

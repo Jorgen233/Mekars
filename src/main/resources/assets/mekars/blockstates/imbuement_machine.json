@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,active=false": {
+      "model": "mekars:block/imbuement_machine"
+    },
+    "facing=east,active=false": {
+      "model": "mekars:block/imbuement_machine",
+      "y": 90
+    },
+    "facing=south,active=false": {
+      "model": "mekars:block/imbuement_machine",
+      "y": 180
+    },
+    "facing=west,active=false": {
+      "model": "mekars:block/imbuement_machine",
+      "y": 270
+    },
+    "facing=north,active=true": {
+      "model": "mekars:block/imbuement_machine_active"
+    },
+    "facing=east,active=true": {
+      "model": "mekars:block/imbuement_machine_active",
+      "y": 90
+    },
+    "facing=south,active=true": {
+      "model": "mekars:block/imbuement_machine_active",
+      "y": 180
+    },
+    "facing=west,active=true": {
+      "model": "mekars:block/imbuement_machine_active",
+      "y": 270
+    }
+  }
+}

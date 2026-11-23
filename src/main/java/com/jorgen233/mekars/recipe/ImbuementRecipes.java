@@ -4,25 +4,32 @@ import com.hollingsworth.arsnouveau.common.crafting.recipes.ImbuementRecipe;
 import com.hollingsworth.arsnouveau.setup.registry.RecipeRegistry;
 import com.jorgen233.mekars.machine.imbuement.SelectedImbuement;
 import com.jorgen233.mekars.network.SyncImbuementRecipesPayload;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 灌注配方索引工具（PLAN-M2 §2.1 #4 / §5.1）。
+ * 灌注配方索引工具。
  *
- * <p>本轮（B 阶段）只提供空壳：方法体会返回 null / 空列表，
- * 真正的「枚举 + 过滤 + 排序 + 按 id 解析 + 代际计数」由 C 按 PLAN-M2 §5.1 实现。</p>
+ * <p>只使用 {@code ImbuementRecipe} 的 {@code getInput()/getOutput()/getSource()/getPedestalItems()}
+ * 四个 getter，不触碰需要 Ars 方块实体实例的重载。</p>
  *
- * <p>配方类型取 Ars 的 {@code RecipeRegistry.IMBUEMENT_TYPE}（{@code ModRecipeType<ImbuementRecipe>}
- * 实现了 {@code RecipeType}，用双跳强转避免泛型推断纠纷，PLAN-M2 §0.1）。</p>
+ * <p>列表由服务端统一排序（产物注册 id、再按配方 id），客户端只按收到顺序展示，
+ * 因此机器同步的 {@code selectedIndex} 与列表下标天然一致。</p>
  */
 public final class ImbuementRecipes {
-    /** 配方索引代际：数据包重载（{@code /reload}）后 +1，机器据此丢弃缓存快照。 */
+
+    /** 配方索引代际：数据包重载后 +1，机器据此丢弃缓存快照。 */
     private static final AtomicInteger GENERATION = new AtomicInteger();
 
     private ImbuementRecipes() {
@@ -38,7 +45,7 @@ public final class ImbuementRecipes {
         return GENERATION.get();
     }
 
-    /** 代际 +1（数据包重载时由 C 调用，让所有机器重新解析选中的配方）。 */
+    /** 代际 +1（数据包重载时调用，让所有机器重新解析选中的配方）。 */
     public static void bumpGeneration() {
         GENERATION.incrementAndGet();
     }
@@ -46,27 +53,78 @@ public final class ImbuementRecipes {
     /**
      * 按 id 解析选中配方。
      *
-     * <p>TODO(C, PLAN-M2 §0.2 / §5.1)：用 {@code server.getRecipeManager().byKey(id)}
-     * （返回 {@code Optional<RecipeHolder<?>>}）拿 holder，再交给 {@link SelectedImbuement#of}
-     * 生成快照；不是灌注配方时返回 null。禁止每 tick 遍历全表。</p>
-     *
-     * @return 本轮恒为 null（骨架）
+     * @return 配方快照；id 为空、不存在或不是灌注配方时返回 null
      */
     @Nullable
     public static SelectedImbuement resolve(@Nullable MinecraftServer server, @Nullable ResourceLocation id) {
-        return null;
+        if (server == null || id == null) {
+            return null;
+        }
+        RecipeHolder<?> holder = server.getRecipeManager().byKey(id).orElse(null);
+        return SelectedImbuement.of(holder);
     }
 
     /**
-     * 全部灌注配方的展示索引（服务端排序，客户端只读）。
+     * 全部灌注配方的展示索引（服务端排序）。
      *
-     * <p>TODO(C, PLAN-M2 §5.1)：{@code server.getRecipeManager().getAllRecipesFor(recipeType())}
-     * （返回 {@code List<RecipeHolder<ImbuementRecipe>>}）→ 过滤空产物 → 按
-     * 「产物 item id, 配方 id」字典序排序 → 转成 {@link SyncImbuementRecipesPayload.RecipeEntry}。</p>
-     *
-     * @return 本轮恒为空列表（骨架）
+     * <p>排序键：产物注册 id → 配方 id。过滤掉产物为空的配方。</p>
      */
-    public static List<SyncImbuementRecipesPayload.RecipeEntry> sortedIndex(MinecraftServer server) {
-        return List.of();
+    public static List<SyncImbuementRecipesPayload.RecipeEntry> sortedIndex(@Nullable MinecraftServer server) {
+        if (server == null) {
+            return List.of();
+        }
+        List<RecipeHolder<ImbuementRecipe>> holders =
+                server.getRecipeManager().getAllRecipesFor(recipeType());
+        List<RecipeHolder<ImbuementRecipe>> sorted = new ArrayList<>(holders.size());
+        for (RecipeHolder<ImbuementRecipe> holder : holders) {
+            if (!holder.value().getOutput().isEmpty()) {
+                sorted.add(holder);
+            }
+        }
+        sorted.sort(Comparator
+                .comparing((RecipeHolder<ImbuementRecipe> holder) -> itemKey(holder.value().getOutput()))
+                .thenComparing(holder -> holder.id().toString()));
+
+        List<SyncImbuementRecipesPayload.RecipeEntry> entries = new ArrayList<>(sorted.size());
+        for (RecipeHolder<ImbuementRecipe> holder : sorted) {
+            SelectedImbuement snapshot = SelectedImbuement.of(holder);
+            if (snapshot == null) {
+                continue;
+            }
+            entries.add(new SyncImbuementRecipesPayload.RecipeEntry(
+                    snapshot.id(),
+                    snapshot.output().copy(),
+                    snapshot.inputGhost(),
+                    snapshot.ghosts(),
+                    snapshot.source()));
+        }
+        return List.copyOf(entries);
+    }
+
+    /** 组装一份可直接发给客户端的配方索引（代际取当前值）。 */
+    public static SyncImbuementRecipesPayload payload(@Nullable MinecraftServer server) {
+        return new SyncImbuementRecipesPayload(generation(), sortedIndex(server));
+    }
+
+    /** 配方在 {@link #sortedIndex(MinecraftServer)} 里的下标；找不到返回 -1。 */
+    public static int indexOf(@Nullable MinecraftServer server, @Nullable ResourceLocation id) {
+        if (server == null || id == null) {
+            return -1;
+        }
+        List<SyncImbuementRecipesPayload.RecipeEntry> entries = sortedIndex(server);
+        for (int i = 0; i < entries.size(); i++) {
+            if (id.equals(entries.get(i).id())) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static String itemKey(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return "";
+        }
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return (key == null ? "" : key.toString()).toLowerCase(Locale.ROOT);
     }
 }

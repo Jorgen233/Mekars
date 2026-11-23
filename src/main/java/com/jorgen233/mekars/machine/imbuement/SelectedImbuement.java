@@ -11,10 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 选中配方的运行时快照（PLAN-M2 §3.6）。
+ * 选中配方的运行时快照。
  *
  * <p>机器只缓存这个不可变快照，不长期持有 {@link RecipeHolder}：
- * 数据包重载后旧 holder 会失效，而快照里的 {@link Ingredient} / {@link ItemStack} 仍然可用。</p>
+ * 数据包重载后旧 holder 会失效，而快照里的 {@link Ingredient} / {@link ItemStack} 仍然可用，
+ * 界面的幽灵图标也从这里取。</p>
  *
  * <p>注意：只使用 {@code getInput()/getOutput()/getSource()/getPedestalItems()} 四个 getter，
  * 不调用 {@code getSourceCost(...)} / {@code assemble(...)}（它们需要 Ars 的方块实体实例）。</p>

@@ -10,10 +10,10 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Optional;
 
 /**
- * C→S：选中 / 清除灌注配方（PLAN-M2 §5.4）。
+ * C→S：选中 / 清除灌注配方。
  *
- * <p>服务端的完整校验链（菜单是否打开、位置是否一致、8 格距离、配方 id 是否真实存在）
- * 在 {@code ModNetwork} 的 handler 里逐条执行，缺一不可。</p>
+ * <p>只带方块位置与配方 id；服务端的校验链（是否正开着灌注机界面、菜单是否仍有效、
+ * 玩家是否在 8 格内、id 是否真实存在）在包处理逻辑里逐条执行，缺一不可。</p>
  */
 public record SelectImbuementRecipePayload(BlockPos pos, Optional<ResourceLocation> recipeId)
         implements CustomPacketPayload {

@@ -72,7 +72,7 @@ versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
-# Ars Nouveau：ISourceTile 是编译期硬引用，缺失会 NoClassDefFoundError（PLAN §7.7）
+# Ars Nouveau：魔源相关接口是编译期硬引用，缺失会 NoClassDefFoundError
 [[dependencies."${mod_id}"]]
 modId = "ars_nouveau"
 type = "required"
@@ -80,11 +80,11 @@ versionRange = "[5.13.0,)"
 ordering = "AFTER"
 side = "BOTH"
 
-# Mekanism：配方与贴图引用它的 id，缺失会缺贴图/配方（PLAN §7.7）
+# Mekanism：机器框架、配方与贴图都依赖它；只锁下限，超出实测区间的版本在启动时告警
 [[dependencies."${mod_id}"]]
 modId = "mekanism"
 type = "required"
-versionRange = "[10.7.0,)"
+versionRange = "[10.7.19,)"
 ordering = "AFTER"
 side = "BOTH"
 
