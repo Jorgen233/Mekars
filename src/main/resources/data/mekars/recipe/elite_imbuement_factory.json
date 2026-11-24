@@ -1,0 +1,27 @@
+{
+  "type": "mekanism:mek_data",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "IPI",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "tag": "mekanism:alloys/reinforced"
+    },
+    "C": {
+      "tag": "c:circuits/elite"
+    },
+    "I": {
+      "tag": "c:ingots/gold"
+    },
+    "P": {
+      "item": "mekars:advanced_imbuement_factory"
+    }
+  },
+  "result": {
+    "id": "mekars:elite_imbuement_factory",
+    "count": 1
+  }
+}

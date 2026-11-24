@@ -72,6 +72,15 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // 隔离冒烟测试用的服务端：同样只用 libs/ 里的前置，用于验证数据包（配方 / 战利品表 / 标签）
+        // 在服务端能否正常加载；runServer 会因为 run/mods 里的纯客户端模组在加载阶段崩掉
+        smokeServer {
+            server()
+            gameDirectory = project.file('run-smoke')
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
         // applies to all the run configs above
         configureEach {
             // Recommended logging data for a userdev environment

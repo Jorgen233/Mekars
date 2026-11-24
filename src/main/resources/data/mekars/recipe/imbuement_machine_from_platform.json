@@ -2,22 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
+    "ses",
     "bgb",
-    "*a*",
-    "bgb"
+    "ses"
   ],
   "key": {
+    "s": {
+      "item": "ars_nouveau:arcane_platform"
+    },
+    "e": {
+      "tag": "c:ingots/osmium"
+    },
     "b": {
       "item": "ars_nouveau:source_gem"
     },
     "g": {
       "item": "ars_nouveau:imbuement_chamber"
-    },
-    "*": {
-      "item": "ars_nouveau:arcane_platform"
-    },
-    "a": {
-      "tag": "c:ingots/osmium"
     }
   },
   "result": {
