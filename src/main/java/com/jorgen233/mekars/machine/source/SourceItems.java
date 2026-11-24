@@ -1,0 +1,79 @@
+package com.jorgen233.mekars.machine.source;
+
+import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
+import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
+import com.jorgen233.mekars.MekArsMod;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 「能注入魔源的物品」清单。
+ *
+ * <p>清单本身是数据包标签 {@code mekars:source_items}，不是写死的常量：往
+ * {@code data/mekars/tags/item/source_items.json} 里加注册名即可，整合包也能覆盖。</p>
+ *
+ * <p>标签里的物品还必须在 {@link SourceInputSlot} 那边有折算方式，否则机器不会真的收：
+ * 魔源宝石 / 魔源宝石块按注册名折算，容器类（如 Ars 的源罐）靠 {@code ars_nouveau:block_fill_contents}
+ * 数据组件。配方查看器里容器会显示成装满的样子，这样玩家一眼看得出它是个容器。</p>
+ */
+public final class SourceItems {
+
+    /** 可注入魔源的物品标签。 */
+    public static final TagKey<Item> TAG = TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_items"));
+
+    /** 展示用填充量：容器类物品在配方查看器里按满罐显示。 */
+    private static final int DISPLAY_FILL = 10_000;
+
+    /**
+     * 配方查看器用的代表栈（每个物品一个）。
+     *
+     * <p>标签为空时退回内置的两种宝石，保证界面不会空掉。</p>
+     */
+    public static List<ItemStack> representatives() {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (Holder<Item> holder : BuiltInRegistries.ITEM.getTagOrEmpty(TAG)) {
+            stacks.add(displayStack(holder.value()));
+        }
+        if (stacks.isEmpty()) {
+            stacks.add(new ItemStack(Items.SOURCE_GEM));
+            stacks.add(new ItemStack(Items.SOURCE_GEM_BLOCK));
+        }
+        return stacks;
+    }
+
+    /** 单个物品的展示栈：宝石类原样，容器类补一个满罐的填充量。 */
+    private static ItemStack displayStack(Item item) {
+        ItemStack stack = new ItemStack(item);
+        if (SourceInputSlot.getConversionValue(stack) > 0) {
+            return stack;
+        }
+        stack.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(DISPLAY_FILL));
+        return stack;
+    }
+
+    private SourceItems() {
+    }
+
+    /** 内置物品引用：只用于标签为空时的兜底，正常走标签。 */
+    private static final class Items {
+
+        private static final Item SOURCE_GEM = item("ars_nouveau", "source_gem");
+        private static final Item SOURCE_GEM_BLOCK = item("ars_nouveau", "source_gem_block");
+
+        private static Item item(String namespace, String path) {
+            return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(namespace, path));
+        }
+
+        private Items() {
+        }
+    }
+}

@@ -1,7 +1,7 @@
 package com.jorgen233.mekars.client.jei;
 
-import com.hollingsworth.arsnouveau.setup.registry.ItemsRegistry;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.source.SourceItems;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.GuiUtils.TilingDirection;
@@ -117,7 +117,6 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
     private final IDrawable extraSlot;
     private final IDrawable normalSlot;
     private final IDrawable powerSlot;
-    private final ItemStack sourceIcon;
     @Nullable
     private TextureAtlasSprite manaSprite;
 
@@ -128,7 +127,6 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
         this.extraSlot = slotDrawable(helper, SLOT_EXTRA);
         this.normalSlot = slotDrawable(helper, SLOT_NORMAL);
         this.powerSlot = slotDrawable(helper, SLOT_POWER);
-        this.sourceIcon = new ItemStack(ItemsRegistry.SOURCE_GEM.asItem());
     }
 
     /**
@@ -179,6 +177,13 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
         builder.addOutputSlot(OUTPUT_X, IO_Y)
                 .setBackground(outputSlot, SLOT_OFFSET, SLOT_OFFSET)
                 .addIngredient(VanillaTypes.ITEM_STACK, recipe.output());
+        // 魔源槽：把标签里所有能注入魔源的物品都塞进去，JEI 会自动轮询展示（与 Mek 的化学品输入槽一样）
+        List<ItemStack> sourceItems = SourceItems.representatives();
+        if (!sourceItems.isEmpty()) {
+            builder.addSlot(RecipeIngredientRole.CATALYST, SOURCE_SLOT_X, SLOT_Y)
+                    .setBackground(extraSlot, SLOT_OFFSET, SLOT_OFFSET)
+                    .addItemStacks(sourceItems);
+        }
         List<List<ItemStack>> pedestals = recipe.pedestals();
         for (int i = 0; i < Math.min(pedestals.size(), ImbuementJeiRecipe.MAX_PEDESTALS); i++) {
             List<ItemStack> stacks = pedestals.get(i);
@@ -200,9 +205,6 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
         // 能量条：同一张底纹 + Mek 自带的 FE 绿纹理
         drawBarFrame(graphics, ENERGY_BAR_X, BAR_Y);
         graphics.blit(ENERGY_FILL, ENERGY_BAR_X + 1, BAR_Y + 1, 0, 0, BAR_WIDTH, BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT);
-        // 魔源槽：黄色（SlotType.EXTRA）+ 源宝石图标，纯装饰，消耗量走 tooltip
-        extraSlot.draw(graphics, SOURCE_SLOT_X + SLOT_OFFSET, SLOT_Y + SLOT_OFFSET);
-        graphics.renderItem(sourceIcon, SOURCE_SLOT_X, SLOT_Y);
         // 电力槽：绿框 + Mek 的闪电叠层（SlotType.POWER + SlotOverlay.POWER），纯装饰
         powerSlot.draw(graphics, POWER_SLOT_X + SLOT_OFFSET, SLOT_Y + SLOT_OFFSET);
         graphics.blit(SLOT_OVERLAY_POWER, POWER_SLOT_X + SLOT_OFFSET, SLOT_Y + SLOT_OFFSET, 0, 0,
