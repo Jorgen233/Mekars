@@ -27,7 +27,8 @@
             "mekanism:side_config",
             "mekanism:upgrades",
             "mekanism:energy",
-            "mekanism:items"
+            "mekanism:items",
+            "mekars:machine_state"
           ]
         }
       ],

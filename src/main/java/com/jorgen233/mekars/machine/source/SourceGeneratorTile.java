@@ -3,7 +3,9 @@ package com.jorgen233.mekars.machine.source;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
+import com.jorgen233.mekars.machine.MachineItemState;
 import com.jorgen233.mekars.registry.ModBlocks;
+import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -24,11 +26,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -324,12 +328,38 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
     @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putInt(NBT_SOURCE, source);
+        writeItemState(tag);
     }
 
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        readItemState(tag);
+    }
+
+    /**
+     * 拆下时把魔源缓存写进物品组件（{@code mekars:machine_state}），放下时再装回来。
+     *
+     * <p>本机不继承本模组的机器基类（直接是 {@link TileEntityMekanism}），所以自己接这两个钩子。</p>
+     */
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        MachineItemState.collect(builder, this::writeItemState);
+    }
+
+    @Override
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
+    }
+
+    /** 魔源缓存同时写进方块存档与物品组件，拆下再放下不丢。 */
+    private void writeItemState(CompoundTag tag) {
+        tag.putInt(NBT_SOURCE, source);
+    }
+
+    private void readItemState(CompoundTag tag) {
         setSource(tag.getInt(NBT_SOURCE));
     }
 }

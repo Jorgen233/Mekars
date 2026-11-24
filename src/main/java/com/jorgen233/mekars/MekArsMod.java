@@ -3,7 +3,9 @@ package com.jorgen233.mekars;
 import com.jorgen233.mekars.registry.ModBlockEntities;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.registry.ModCreativeTabs;
+import com.jorgen233.mekars.registry.ModDataComponents;
 import com.jorgen233.mekars.registry.ModMenus;
+import com.jorgen233.mekars.registry.ModRecipeSerializers;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -39,6 +41,10 @@ public class MekArsMod {
         ModBlockEntities.TYPES.register(modEventBus);
         // 容器/菜单类型
         ModMenus.CONTAINERS.register(modEventBus);
+        // 物品数据组件（机器拆装时随身携带的自有状态）
+        ModDataComponents.COMPONENTS.register(modEventBus);
+        // 配方序列化器（灌注工厂的工作台升级配方）
+        ModRecipeSerializers.RECIPE_SERIALIZERS.register(modEventBus);
         // 创造页签
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
 

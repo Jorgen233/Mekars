@@ -28,7 +28,8 @@
             "mekanism:sorting",
             "mekanism:upgrades",
             "mekanism:energy",
-            "mekanism:items"
+            "mekanism:items",
+            "mekars:machine_state"
           ]
         }
       ],

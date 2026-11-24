@@ -745,17 +745,34 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        writeItemState(tag);
+    }
+
+    @Override
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        readItemState(tag);
+    }
+
+    /**
+     * 魔源 / 进度 / 选中配方同时写进方块存档与物品组件（{@code mekars:machine_state}）。
+     *
+     * <p>三者都不在 Mek 的容器模型里，不这样写的话机器被拆下再放下就会丢：玩家选好的配方要重选、
+     * 灌进去的魔源归零。</p>
+     */
+    @Override
+    protected void writeItemState(CompoundTag tag) {
         tag.putInt(NBT_SOURCE, source);
         tag.putInt(NBT_PROGRESS, progress);
         tag.putString(NBT_SELECTED, selectedRecipeId);
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void readItemState(CompoundTag tag) {
         setSource(tag.getInt(NBT_SOURCE));
         progress = Mth.clamp(tag.getInt(NBT_PROGRESS), 0, getProcessTicks());
-        selectedRecipeId = tag.contains(NBT_SELECTED) ? tag.getString(NBT_SELECTED) : "";
+        // 空串在旧存档里表示「未选择」，与缺失键同义
+        selectedRecipeId = tag.getString(NBT_SELECTED);
         // 运行期缓存全部失效，交给下一次 tick 重新解析
         selectedRecipe = null;
         recipeGeneration = -1;

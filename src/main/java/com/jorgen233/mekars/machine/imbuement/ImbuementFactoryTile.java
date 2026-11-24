@@ -3,8 +3,10 @@ package com.jorgen233.mekars.machine.imbuement;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
+import com.jorgen233.mekars.machine.MachineItemState;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
+import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -39,12 +41,14 @@ import mekanism.common.upgrade.IUpgradeData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -910,15 +914,47 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putInt(NBT_SOURCE, source);
-        tag.putString(NBT_SELECTED, selectedRecipeId);
+        writeItemState(tag);
     }
 
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        readItemState(tag);
+    }
+
+    /**
+     * 拆下时收集随身状态。
+     *
+     * <p>工厂不能继承本模组的机器基类（{@link TileEntityFactory} 在上游），所以这两个钩子在这里单独接一次，
+     * 逻辑与单方块灌注机相同。</p>
+     */
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        MachineItemState.collect(builder, this::writeItemState);
+    }
+
+    /** 放下时把随身状态装回方块实体（在 Mek 恢复容器 / 能量 / 升级卡之后调用）。 */
+    @Override
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
+    }
+
+    /**
+     * 魔源与选中配方同时写进方块存档与物品组件（{@code mekars:machine_state}）。
+     *
+     * <p>并行槽进度由 Mek 的工厂基类存在方块 NBT 里、不进物品，拆下即丢——与 Mek 自家工厂一致。</p>
+     */
+    private void writeItemState(CompoundTag tag) {
+        tag.putInt(NBT_SOURCE, source);
+        tag.putString(NBT_SELECTED, selectedRecipeId);
+    }
+
+    private void readItemState(CompoundTag tag) {
         setSource(tag.getInt(NBT_SOURCE));
-        selectedRecipeId = tag.contains(NBT_SELECTED) ? tag.getString(NBT_SELECTED) : "";
+        selectedRecipeId = tag.getString(NBT_SELECTED);
         selectedRecipe = null;
         recipeGeneration = -1;
         appliedSpeedUpgrades = -1;

@@ -1,12 +1,16 @@
 package com.jorgen233.mekars.machine;
 
+import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.IContentsListener;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -42,6 +46,38 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine im
     @Override
     protected boolean onUpdateServer() {
         return super.onUpdateServer();
+    }
+
+    /**
+     * 写「跟着机器走」的自有状态：机器被拆下时写进物品的 {@code mekars:machine_state} 组件。
+     *
+     * <p>默认什么都不写。子类把魔源、进度、选中配方这类<b>不进容器</b>的字段写在这里，
+     * 并让 {@code saveAdditional} 复用同一段逻辑，保证「方块存档」与「物品组件」两边字段一致。</p>
+     */
+    protected void writeItemState(CompoundTag tag) {
+    }
+
+    /** 读回 {@link #writeItemState(CompoundTag)} 写下的内容（机器重新放下时调用）。 */
+    protected void readItemState(CompoundTag tag) {
+    }
+
+    /**
+     * 拆下时收集随身状态。
+     *
+     * <p>战利品表的 {@code copy_components} 会从这个列表里按白名单取组件写进掉落物，
+     * 所以新增字段要同时加进对应方块战利品表的 {@code include}。</p>
+     */
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        MachineItemState.collect(builder, this::writeItemState);
+    }
+
+    /** 放下时把随身状态装回方块实体（在 Mek 恢复容器 / 能量 / 升级卡之后调用）。 */
+    @Override
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
     }
 
     /**
