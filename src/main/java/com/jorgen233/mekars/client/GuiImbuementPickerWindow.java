@@ -135,14 +135,16 @@ public class GuiImbuementPickerWindow extends GuiWindow {
                 && page * capacity + index == tile.getSelectedIndex();
     }
 
-    /** 发选择包并关窗；服务端会校验并把旧配方的基座物品退回玩家。 */
+    /**
+     * 发选择包；窗口**不关闭**，玩家可以接着点别的配方连续切换（关窗靠 ESC 或右上角叉）。
+     * 服务端会校验并把旧配方的基座物品退回玩家。
+     */
     private boolean select(int index) {
         SyncImbuementRecipesPayload.RecipeEntry entry = entryFor(index);
         if (entry == null) {
             return false;
         }
         PacketDistributor.sendToServer(new SelectImbuementRecipePayload(tile.getBlockPos(), Optional.of(entry.id())));
-        close();
         return true;
     }
 

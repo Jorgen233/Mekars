@@ -14,6 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -69,6 +71,23 @@ public class GuiImbuementTab extends GuiWindowCreatorTab<IImbuementRecipeHolder,
             return;
         }
         gui().renderItem(guiGraphics, entry.output(), getButtonX() + 1, getButtonY() + 1);
+        // 右下角 1/4 画主输入，与选择面板里的格子同一套几何：同产物的多条配方靠它区分
+        RecipeInputBadge.render(gui(), guiGraphics, entry.inputGhost(), getButtonX(), getButtonY());
+    }
+
+    /** 页签提示：固定标题 + 当前选中配方的产物与主输入（未选中时只有标题）。 */
+    @Override
+    public void updateTooltip(int mouseX, int mouseY) {
+        SyncImbuementRecipesPayload.RecipeEntry entry = selectedEntry();
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("mekars.gui.select_recipe"));
+        if (entry != null && !entry.output().isEmpty()) {
+            lines.add(Component.translatable("mekars.gui.recipe_output", entry.output().getHoverName()));
+            if (!entry.inputGhost().isEmpty()) {
+                lines.add(Component.translatable("mekars.gui.recipe_input", entry.inputGhost().getHoverName()));
+            }
+        }
+        setTooltip(TooltipUtils.create(lines));
     }
 
     /** 当前选中的配方条目；未选中或代际对不上返回 null。 */

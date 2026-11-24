@@ -4,10 +4,15 @@ import com.jorgen233.mekars.network.SyncImbuementRecipesPayload;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.GuiElement;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
@@ -33,9 +38,9 @@ final class GuiRecipeCell extends GuiElement {
 
     /** 悬停时的白色提亮（与 Mek 槽位悬停色一致）。 */
     private static final int HOVER_TINT = 0x80FFFFFF;
-    /** 选中格的蓝底与白边。 */
+    /** 选中格的亮蓝底与描边（描边与底同色系，比白色更贴合蓝底高亮）。 */
     private static final int SELECTED_TINT = 0x602F6FB5;
-    private static final int SELECTED_BORDER = 0xFFFFFFFF;
+    private static final int SELECTED_BORDER = 0xFF3F9BFF;
 
     private final Supplier<SyncImbuementRecipesPayload.RecipeEntry> entrySupplier;
     private final BooleanSupplier selected;
@@ -79,6 +84,12 @@ final class GuiRecipeCell extends GuiElement {
             guiGraphics.fill(innerLeft, innerTop, innerRight, innerBottom, HOVER_TINT);
         }
         gui().renderItem(guiGraphics, entry.output(), innerLeft, innerTop);
+        // 右下角 1/4 画主输入：同一个产物可能对应多条配方（例如青金石 / 紫水晶 → 源宝石），
+        // 只看产物图标分不出来，缩略的主输入才是区分点
+        ItemStack input = entry.inputGhost();
+        if (!input.isEmpty()) {
+            RecipeInputBadge.render(gui(), guiGraphics, input, relativeX, relativeY);
+        }
     }
 
     /** 只有确实存在配方的格子才吃掉点击。 */
@@ -92,10 +103,10 @@ final class GuiRecipeCell extends GuiElement {
     }
 
     /**
-     * 悬停提示只显示物品名。
+     * 悬停提示：产物 + 主输入 + 基座 + 魔源。
      *
-     * <p>Mek 在屏幕的最上层批次里调用本方法，该批次已把坐标原点移回屏幕左上角，
-     * 所以这里可以直接用绝对鼠标坐标绘制。</p>
+     * <p>光看图标仍可能分不清同类配方，所以把原材料写全；Mek 在屏幕的最上层批次里调用本方法，
+     * 该批次已把坐标原点移回屏幕左上角，所以这里可以直接用绝对鼠标坐标绘制。</p>
      */
     @Override
     public void renderToolTip(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
@@ -103,6 +114,27 @@ final class GuiRecipeCell extends GuiElement {
         if (entry == null || entry.output().isEmpty()) {
             return;
         }
-        guiGraphics.renderTooltip(font(), entry.output().getHoverName(), mouseX, mouseY);
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("mekars.gui.recipe_output", entry.output().getHoverName()));
+        if (!entry.inputGhost().isEmpty()) {
+            lines.add(Component.translatable("mekars.gui.recipe_input", entry.inputGhost().getHoverName()));
+        }
+        if (!entry.pedestalGhosts().isEmpty()) {
+            lines.add(Component.translatable("mekars.gui.recipe_pedestals", joinNames(entry.pedestalGhosts())));
+        }
+        lines.add(Component.translatable("mekars.gui.recipe_source", entry.source()));
+        guiGraphics.renderTooltip(font(), lines, entry.output().getTooltipImage(), entry.output(), mouseX, mouseY);
+    }
+
+    /** 把若干物品名拼成一行（分隔符走语言文件，中英文用各自的标点）。 */
+    private static Component joinNames(List<ItemStack> stacks) {
+        MutableComponent joined = Component.empty();
+        for (int i = 0; i < stacks.size(); i++) {
+            if (i > 0) {
+                joined.append(Component.translatable("mekars.gui.list_separator"));
+            }
+            joined.append(stacks.get(i).getHoverName());
+        }
+        return joined;
     }
 }
