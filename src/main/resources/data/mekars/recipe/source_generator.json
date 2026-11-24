@@ -2,19 +2,25 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "GSG",
-    "SCS",
-    "GSG"
+    "###",
+    "*a*",
+    "brb"
   ],
   "key": {
-    "G": {
+    "#": {
+      "tag": "c:ingots/iron"
+    },
+    "*": {
+      "item": "ars_nouveau:archwood_planks"
+    },
+    "a": {
+      "tag": "c:ingots/osmium"
+    },
+    "b": {
       "item": "ars_nouveau:source_gem"
     },
-    "S": {
-      "item": "mekanism:basic_control_circuit"
-    },
-    "C": {
-      "item": "mekanism:steel_casing"
+    "r": {
+      "item": "minecraft:furnace"
     }
   },
   "result": {

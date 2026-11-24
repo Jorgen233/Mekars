@@ -1,57 +1,79 @@
 package com.jorgen233.mekars.machine.source;
 
-import com.hollingsworth.arsnouveau.api.source.ISourceTile;
+import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
-import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
+import mekanism.common.capabilities.energy.BasicEnergyContainer;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
-import mekanism.common.lib.transmitter.TransmissionType;
-import mekanism.common.tile.component.TileComponentEjector;
-import mekanism.common.tile.component.config.ConfigInfo;
-import mekanism.common.tile.component.config.DataType;
+import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
+import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
+import mekanism.common.integration.energy.BlockEnergyCapabilityCache;
+import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.sync.SyncableInt;
+import mekanism.common.inventory.slot.EnergyInventorySlot;
+import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.util.CableUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 魔源发电机方块实体：{@code mekars:source_generator}。
  *
- * <ol>
- *   <li>魔源不足时节流扫描附近的 {@link ISourceTile}（源罐 / 源井 / 继电器）拉取魔源；</li>
- *   <li>每 tick 消耗 {@code Config.sourcePerTick} 点魔源，把 {@code Config.energyPerTick} FE 写进
- *       {@link MachineEnergyContainer}（容量 = {@code Config.energyCapacity}）；</li>
- *   <li>对外送电交给 {@link TileComponentEjector}（默认六面可输出 + 已开启弹出，速率 = 30 FE/t），
- *       不再自己遍历邻居推电；</li>
- *   <li>运行状态 → {@code setActive(running)}，方块状态用 Mek 的 {@code active} 属性。</li>
- * </ol>
+ * <p>结构照 Mek 的热力发电机：</p>
+ * <ul>
+ *   <li>能量只从<b>正面</b>（机器朝向那一面）输出，{@link BasicEnergyContainer#output} 只挂在
+ *       {@link RelativeSide#FRONT} 上，每 tick 由 {@link CableUtils#emit} 主动推给正面的邻居；</li>
+ *   <li>没有侧配置组件与弹出组件，界面也不再有侧配置 / 物流页签；</li>
+ *   <li>物品槽两格：魔源输入槽 {@code (17,35)} 与充电槽 {@code (143,35)}；</li>
+ *   <li>魔源来自输入槽（宝石 500、宝石块 2000、源罐逐 tick 抽干）与 Ars 中继器推送
+ *       （实现 {@link ISourceCap}，能力注册见 {@code ModCapabilities}）。</li>
+ * </ul>
  */
-public class SourceGeneratorTile extends MekarsMachineTile {
+public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCap, ISourceMachine {
 
     /** NBT 键：魔源缓存。 */
     public static final String NBT_SOURCE = "Source";
 
+    /** 能量的唯一输出面：机器正面。 */
+    private static final RelativeSide[] ENERGY_SIDES = {RelativeSide.FRONT};
+
+    /** 魔源输入槽坐标（与界面一致）。 */
+    public static final int SOURCE_SLOT_X = 17;
+    public static final int SOURCE_SLOT_Y = 35;
+
+    /** 充电槽坐标（与界面一致）。 */
+    public static final int CHARGE_SLOT_X = 143;
+    public static final int CHARGE_SLOT_Y = 35;
+
     /** 魔源缓存（Source）。 */
     private int source;
 
-    /** 拉取扫描节流计数器（不持久化）。 */
-    private int pullCooldown;
+    private BasicEnergyContainer energyContainer;
+    private SourceInputSlot sourceSlot;
+    private EnergyInventorySlot energySlot;
 
-    /**
-     * 能量容器：{@code internal} 语义 = 外部既不能插也不能抽，只准自发自用 + 弹出组件外送。
-     */
-    private MachineEnergyContainer<SourceGeneratorTile> energyContainer;
+    /** 正面对外送电的目标缓存，朝向变化时置空重建。 */
+    @Nullable
+    private List<BlockEnergyCapabilityCache> outputCaches;
 
     public SourceGeneratorTile(BlockPos pos, BlockState state) {
         this(ModBlocks.SOURCE_GENERATOR, pos, state);
@@ -59,53 +81,154 @@ public class SourceGeneratorTile extends MekarsMachineTile {
 
     public SourceGeneratorTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
-        // energyContainer 在 super(...) 期间由 getInitialEnergyContainers 赋值，所以配置只能写在这里
-        configComponent.setupOutputConfig(TransmissionType.ENERGY, energyContainer);
-        ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
-        if (energy != null) {
-            // 六面默认都设为输出，并开启弹出：否则机器只发电不送电
-            for (RelativeSide side : RelativeSide.values()) {
-                energy.setDataType(DataType.OUTPUT, side);
-            }
-            energy.setEjecting(true);
-        }
-        ejectorComponent = new TileComponentEjector(this, () -> (long) Math.max(1, Config.energyPerTick), true);
-        ejectorComponent.setOutputData(configComponent, TransmissionType.ENERGY);
+    }
+
+    // ------------------------------------------------------------------
+    // Mek 初始化钩子（在 super(...) 期间调用，字段不要在声明处初始化）
+    // ------------------------------------------------------------------
+
+    @Override
+    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSide(facingSupplier);
+        // 容量与方块属性里声明的能量配置保持一致；output 语义 = 外部只能取、插入只允许机器自己
+        energyContainer = builder.addContainer(
+                BasicEnergyContainer.output(MachineEnergyContainer.validateBlock(this).getStorage(), listener),
+                ENERGY_SIDES);
+        return builder.build();
+    }
+
+    @Override
+    protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
+        // 这里依赖 energyContainer：Mek 先建能量容器、后建物品槽
+        InventorySlotHelper builder = InventorySlotHelper.forSide(facingSupplier);
+        sourceSlot = builder.addSlot(SourceInputSlot.at(listener, SOURCE_SLOT_X, SOURCE_SLOT_Y));
+        energySlot = builder.addSlot(EnergyInventorySlot.drain(energyContainer, listener, CHARGE_SLOT_X, CHARGE_SLOT_Y));
+        return builder.build();
     }
 
     // ------------------------------------------------------------------
     // 方块属性驱动的能量参数（withEnergyConfig(usage, storage)）
     // ------------------------------------------------------------------
 
-    /** 基础耗电：发电机不耗电。 */
+    /** 发电机不耗电。 */
     public static long getBaseEnergyUsage() {
         return 0L;
     }
 
-    /** 基础能量容量（FE）。 */
+    /** 内部能量缓存（FE）。 */
     public static long getBaseEnergyCapacity() {
         return Math.max(1, Config.energyCapacity);
     }
 
-    /** 本机的能量容器（GUI 能量条与侧配置的 IO 角色都用它）。 */
-    public MachineEnergyContainer<SourceGeneratorTile> getEnergyContainer() {
+    /** 本机的能量容器（界面能量条与充电槽都用它）。 */
+    public BasicEnergyContainer getEnergyContainer() {
         return energyContainer;
     }
 
-    // ------------------------------------------------------------------
-    // Mek 初始化钩子
-    // ------------------------------------------------------------------
-
-    @Override
-    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
-        energyContainer = MachineEnergyContainer.internal(this, listener);
-        builder.addContainer(energyContainer);
-        return builder.build();
+    /** 单 tick 最多往外送多少 FE：发电量的两倍，避免满电时被单 tick 速率卡住。 */
+    public long getMaxOutput() {
+        return Math.max(1L, Config.energyPerTick) * 2L;
     }
 
     // ------------------------------------------------------------------
-    // 魔源缓存
+    // 服务端 tick
+    // ------------------------------------------------------------------
+
+    @Override
+    protected boolean onUpdateServer() {
+        boolean sendUpdatePacket = super.onUpdateServer();
+
+        // 1) 充电槽：把机器内部 FE 灌进可充能物品
+        energySlot.drainContainer();
+
+        // 2) 输入槽：源罐逐 tick 抽，宝石 / 宝石块按整件折算
+        boolean changed = absorbSourceFromSlot();
+
+        // 3) 发电：红石条件不满足（canFunction 为 false）就不发电；魔源够且电池没满时每 tick 产电
+        final int perTick = getSourcePerTick();
+        final long needed = energyContainer.getMaxEnergy() - energyContainer.getEnergy();
+        boolean running = false;
+        if (canFunction() && needed > 0L && source >= perTick) {
+            source -= perTick;
+            long produced = Math.min(Math.max(1L, Config.energyPerTick), needed);
+            energyContainer.insert(produced, Action.EXECUTE, AutomationType.INTERNAL);
+            running = true;
+            changed = true;
+        }
+
+        if (changed) {
+            setChanged();
+        }
+        if (getActive() != running) {
+            setActive(running);
+        }
+
+        // 4) 正面对外送电
+        emitEnergy();
+        return sendUpdatePacket;
+    }
+
+    /**
+     * 从输入槽吸收魔源。
+     *
+     * @return 是否真的发生了搬运（调用方据此标脏）
+     */
+    private boolean absorbSourceFromSlot() {
+        if (sourceSlot == null || sourceSlot.isEmpty() || source >= getSourceCapacity()) {
+            return false;
+        }
+        ItemStack stack = sourceSlot.getStack();
+        int jarAmount = SourceInputSlot.getJarAmount(stack);
+        if (jarAmount > 0) {
+            int moved = Math.min(jarAmount, getSourceCapacity() - source);
+            if (moved <= 0) {
+                return false;
+            }
+            source += moved;
+            // 抽空后空罐仍留在槽里，由玩家自己取回
+            sourceSlot.setJarAmount(jarAmount - moved);
+            return true;
+        }
+        // 宝石 / 宝石块：只有整件折算值装得下才消耗，避免溢出浪费
+        int value = SourceInputSlot.getConversionValue(stack);
+        if (value > 0 && source + value <= getSourceCapacity()) {
+            source += value;
+            sourceSlot.shrinkStack(1, Action.EXECUTE);
+            return true;
+        }
+        return false;
+    }
+
+    /** 把内部能量推给正面相邻的方块 / 电缆。 */
+    private void emitEnergy() {
+        if (!canFunction()) {
+            return;
+        }
+        if (outputCaches == null) {
+            Direction facing = getDirection();
+            outputCaches = new ArrayList<>(ENERGY_SIDES.length);
+            for (RelativeSide side : ENERGY_SIDES) {
+                Direction direction = side.getDirection(facing);
+                outputCaches.add(BlockEnergyCapabilityCache.create(
+                        (ServerLevel) level, worldPosition.relative(direction), direction.getOpposite()));
+            }
+        }
+        CableUtils.emit(outputCaches, energyContainer, getMaxOutput());
+    }
+
+    @Override
+    protected void invalidateDirectionCaches(Direction newDirection) {
+        super.invalidateDirectionCaches(newDirection);
+        outputCaches = null;
+    }
+
+    /** 每 tick 消耗的魔源量，clamp 到 [1, 缓存上限]。 */
+    public int getSourcePerTick() {
+        return Mth.clamp(Config.sourcePerTick, 1, getSourceCapacity());
+    }
+
+    // ------------------------------------------------------------------
+    // 魔源（ISourceCap）
     // ------------------------------------------------------------------
 
     @Override
@@ -118,7 +241,13 @@ public class SourceGeneratorTile extends MekarsMachineTile {
         return Math.max(1, Config.sourceCapacity);
     }
 
-    /** 直接设置魔源缓存（自动夹到 [0, 容量]）。 */
+    @Override
+    public int getMaxSource() {
+        // 容量由配置决定，不交给调用方改写
+        return getSourceCapacity();
+    }
+
+    @Override
     public void setSource(int value) {
         int clamped = Mth.clamp(value, 0, getSourceCapacity());
         if (clamped != source) {
@@ -128,125 +257,83 @@ public class SourceGeneratorTile extends MekarsMachineTile {
     }
 
     @Override
-    public int addSourceFromGem(int amount) {
-        if (amount <= 0) {
+    public void setMaxSource(int value) {
+        // 只夹紧当前值，不改容量
+        setSource(Math.min(source, Math.max(0, value)));
+    }
+
+    @Override
+    public boolean canAcceptSource(int amount) {
+        return amount > 0 && source < getSourceCapacity();
+    }
+
+    @Override
+    public boolean canProvideSource(int amount) {
+        // 本机是魔源消耗方，不对外供源
+        return false;
+    }
+
+    @Override
+    public int getMaxExtract() {
+        return 0;
+    }
+
+    @Override
+    public int getMaxReceive() {
+        return Math.max(1, Config.sourceMaxReceive);
+    }
+
+    @Override
+    public boolean canExtract() {
+        return false;
+    }
+
+    @Override
+    public boolean canReceive() {
+        return true;
+    }
+
+    @Override
+    public int receiveSource(int amount, boolean simulate) {
+        if (amount <= 0 || !canReceive()) {
             return 0;
         }
         int accepted = Math.min(amount, getSourceCapacity() - source);
         if (accepted <= 0) {
             return 0;
         }
-        setSource(source + accepted);
+        if (!simulate) {
+            source += accepted;
+            setChanged();
+        }
         return accepted;
     }
 
-    /** 每 tick 消耗的魔源量，clamp 到 [1, 缓存上限]。 */
-    public int getSourcePerTick() {
-        return Mth.clamp(Config.sourcePerTick, 1, getSourceCapacity());
+    @Override
+    public int extractSource(int amount, boolean simulate) {
+        return 0;
     }
 
-    /** 剩余扫描冷却 tick。 */
-    public int getPullCooldown() {
-        return pullCooldown;
+    @Override
+    public int addSourceFromGem(int amount) {
+        return receiveSource(amount, false);
+    }
+
+    /** 发电机只走界面槽位与中继器，不接受手持宝石右键。 */
+    @Override
+    public boolean acceptsSourceGemInjection() {
+        return false;
     }
 
     // ------------------------------------------------------------------
-    // 服务端 tick
+    // 同步与存档
     // ------------------------------------------------------------------
 
     @Override
-    protected boolean onUpdateServer() {
-        // 必须先走基类：TileEntityConfigurableMachine 在里面 tick 弹出组件
-        boolean packet = super.onUpdateServer();
-
-        boolean changed = false;
-        final int capacity = getSourceCapacity();
-        final int perTick = getSourcePerTick();
-
-        // 1) 补魔源：只在「不够发电」且冷却结束时扫描一次，避免每 tick 扫一遍立方区域
-        if (source < perTick && pullCooldown <= 0) {
-            int want = capacity - source;
-            if (want > 0) {
-                int got = pullSourceFromNearby(level, want);
-                if (got > 0) {
-                    source += got;
-                    changed = true;
-                }
-            }
-            pullCooldown = Math.max(1, Config.sourcePullInterval);
-        }
-        pullCooldown = Math.max(0, pullCooldown - 1);
-
-        // 2) 发电：魔源够且电池未满；满电即停、掉 1 FE 即续（无滞回）
-        boolean running = false;
-        final long energyCapacity = Math.max(1L, energyContainer.getMaxEnergy());
-        final long energyPerTick = Math.max(1L, Math.min((long) Config.energyPerTick, energyCapacity));
-        if (energyContainer.getEnergy() < energyCapacity && source >= perTick) {
-            source -= perTick;
-            energyContainer.insert(energyPerTick, Action.EXECUTE, AutomationType.INTERNAL);
-            running = true;
-            changed = true;
-        }
-
-        if (changed) {
-            setChanged();
-        }
-
-        // 3) 主动态由基类属性管理（active 属性来自 Machine 的 ACTIVE_LIGHT）
-        if (getActive() != running) {
-            setActive(running);
-        }
-        return packet;
+    public void addContainerTrackers(MekanismContainer container) {
+        super.addContainerTrackers(container);
+        container.track(SyncableInt.create(this::getSource, this::setSource));
     }
-
-    /**
-     * 扫描以自身为中心的立方体区域，从实现 {@link ISourceTile} 的方块实体里抽取魔源。
-     *
-     * <p>只依赖 Ars 的公开接口，不引用任何 Ars 内部实现类。</p>
-     *
-     * @return 实际抽到的魔源量
-     */
-    protected int pullSourceFromNearby(Level level, int want) {
-        if (want <= 0 || level == null) {
-            return 0;
-        }
-        final int radius = Mth.clamp(Config.sourceSearchRadius, 1, 16);
-        final BlockPos origin = getBlockPos();
-        int remaining = want;
-        for (BlockPos cursor : BlockPos.betweenClosed(
-                origin.offset(-radius, -radius, -radius),
-                origin.offset(radius, radius, radius))) {
-            if (remaining <= 0) {
-                break;
-            }
-            if (cursor.equals(origin)) {
-                continue;
-            }
-            if (!level.isLoaded(cursor)) {
-                continue;
-            }
-            BlockEntity target = level.getBlockEntity(cursor);
-            if (!(target instanceof ISourceTile tile)) {
-                continue;
-            }
-            int available = tile.getSource();
-            if (available <= 0) {
-                continue;
-            }
-            // removeSource(int) 返回实际移除量
-            int taken = tile.removeSource(Math.min(available, remaining));
-            if (taken > 0) {
-                remaining -= taken;
-                // Ars 的 removeSource 不保证会标脏，这里补一次，避免源罐数值在存盘重载后回滚
-                target.setChanged();
-            }
-        }
-        return want - remaining;
-    }
-
-    // ------------------------------------------------------------------
-    // 存档：只加 Source（能量由 Mek 的容器负责）
-    // ------------------------------------------------------------------
 
     @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

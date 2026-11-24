@@ -19,12 +19,12 @@ import net.minecraft.world.level.block.state.BlockState;
  *   <li>默认没有物品槽（{@link #getInitialInventory} 返回 {@code null}）。有槽的机器覆写它，
  *       槽位坐标写在 BE 里，容器侧不再新建 {@code Slot}；</li>
  *   <li>{@link #onUpdateServer()} 必须以 {@code super.onUpdateServer()} 开头，基类在里面 tick 弹出组件；</li>
- *   <li>魔源相关的三个方法供机器方块与 GUI 使用，由子类实现。</li>
+ *   <li>魔源相关的三个方法供机器方块与 GUI 使用，由子类实现（见 {@link ISourceMachine}）。</li>
  * </ul>
  *
  * <p>本类及其子类不得引用 {@code net.minecraft.client.*}，否则专用服务器会 {@code NoClassDefFoundError}。</p>
  */
-public abstract class MekarsMachineTile extends TileEntityConfigurableMachine {
+public abstract class MekarsMachineTile extends TileEntityConfigurableMachine implements ISourceMachine {
 
     protected MekarsMachineTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
@@ -49,12 +49,15 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine {
      *
      * @return 实际注入量（0 表示已满或参数非法，调用方据此决定是否消耗物品）
      */
+    @Override
     public abstract int addSourceFromGem(int amount);
 
     /** 当前魔源缓存。 */
+    @Override
     public abstract int getSource();
 
     /** 魔源缓存上限（Config 驱动，至少为 1）。 */
+    @Override
     public abstract int getSourceCapacity();
 
     /** 判断某个方块实体是否为本模组机器。 */

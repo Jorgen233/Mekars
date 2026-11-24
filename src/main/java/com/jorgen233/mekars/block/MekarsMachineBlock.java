@@ -1,7 +1,7 @@
 package com.jorgen233.mekars.block;
 
 import com.jorgen233.mekars.Config;
-import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.ISourceMachine;
 import mekanism.common.block.prefab.BlockTile;
 import mekanism.common.content.blocktype.BlockTypeTile;
 import mekanism.common.tile.base.TileEntityMekanism;
@@ -45,7 +45,8 @@ public class MekarsMachineBlock<TILE extends TileEntityMekanism, TYPE extends Bl
     /**
      * 手持魔源宝石右键：注入 {@code Config.sourcePerGem} 点魔源（创造模式不消耗物品）。
      *
-     * <p>非宝石一律交给 {@code super}，保证 Mek 的扳手 / 配置卡逻辑不会被抢。</p>
+     * <p>只对声明接受这种注入的机器生效（灌注机接受、发电机拒绝）；其余机器与非宝石物品一律交给
+     * {@code super}，保证 Mek 的扳手 / 配置卡逻辑不会被抢。</p>
      */
     @Override
     public ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
@@ -53,12 +54,12 @@ public class MekarsMachineBlock<TILE extends TileEntityMekanism, TYPE extends Bl
         if (!isSourceGem(stack)) {
             return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
         }
+        if (!(level.getBlockEntity(pos) instanceof ISourceMachine machine) || !machine.acceptsSourceGemInjection()) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+        }
         if (level.isClientSide) {
             // 客户端返回 SUCCESS 让手臂摆动；真正逻辑在服务端
             return ItemInteractionResult.sidedSuccess(true);
-        }
-        if (!(level.getBlockEntity(pos) instanceof MekarsMachineTile machine)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         final int perGem = Math.max(0, Config.sourcePerGem);
         if (perGem <= 0) {

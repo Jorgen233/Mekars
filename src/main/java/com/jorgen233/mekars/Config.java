@@ -28,20 +28,16 @@ public class Config {
             .defineInRange("sourcePerTick", 2, 1, 10_000);
 
     private static final ModConfigSpec.IntValue SOURCE_CAPACITY = BUILDER
-            .comment("机器内部魔源缓存上限（Source）；需 >= sourcePerGem，否则一次宝石注入会被丢弃")
-            .defineInRange("sourceCapacity", 1_000, 100, 1_000_000);
+            .comment("机器内部魔源缓存上限（Source）；必须 >= 4 × sourcePerGem，否则一整块魔源宝石块会被浪费")
+            .defineInRange("sourceCapacity", 4_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue SOURCE_PER_GEM = BUILDER
-            .comment("右键一枚 ars_nouveau:source_gem 注入的魔源量")
+            .comment("一枚 ars_nouveau:source_gem 折算的魔源量（魔源宝石块按四倍计算）")
             .defineInRange("sourcePerGem", 500, 0, 100_000);
 
-    private static final ModConfigSpec.IntValue SOURCE_SEARCH_RADIUS = BUILDER
-            .comment("拉取附近魔源方块实体时的立方半径（格）")
-            .defineInRange("sourceSearchRadius", 4, 1, 16);
-
-    private static final ModConfigSpec.IntValue SOURCE_PULL_INTERVAL = BUILDER
-            .comment("拉取扫描的节流间隔（tick）")
-            .defineInRange("sourcePullInterval", 10, 1, 200);
+    private static final ModConfigSpec.IntValue SOURCE_MAX_RECEIVE = BUILDER
+            .comment("中继器等外部来源单次可推入的魔源上限（ISourceCap#getMaxReceive）")
+            .defineInRange("sourceMaxReceive", 1_000, 1, 1_000_000);
 
     // ------------------------------------------------------------------
     // 魔源灌注机（前缀 imbuement*，与发电机的键互不 clamp）
@@ -76,13 +72,11 @@ public class Config {
     /** 每 tick 消耗的魔源。 */
     public static int sourcePerTick = 2;
     /** 魔源缓存上限。 */
-    public static int sourceCapacity = 1_000;
-    /** 每枚魔源宝石注入的魔源量。 */
+    public static int sourceCapacity = 4_000;
+    /** 每枚魔源宝石折算的魔源量。 */
     public static int sourcePerGem = 500;
-    /** 拉取半径（格）。 */
-    public static int sourceSearchRadius = 4;
-    /** 拉取扫描间隔（tick）。 */
-    public static int sourcePullInterval = 10;
+    /** 外部单次推入的魔源上限。 */
+    public static int sourceMaxReceive = 1_000;
 
     // ---- 魔源灌注机（静态默认值与 defineInRange 默认值保持一致）----
 
@@ -107,8 +101,7 @@ public class Config {
         sourcePerTick = SOURCE_PER_TICK.get();
         sourceCapacity = SOURCE_CAPACITY.get();
         sourcePerGem = SOURCE_PER_GEM.get();
-        sourceSearchRadius = SOURCE_SEARCH_RADIUS.get();
-        sourcePullInterval = SOURCE_PULL_INTERVAL.get();
+        sourceMaxReceive = SOURCE_MAX_RECEIVE.get();
 
         imbuementProcessTicks = IMBUEMENT_PROCESS_TICKS.get();
         imbuementEnergyPerTick = IMBUEMENT_ENERGY_PER_TICK.get();

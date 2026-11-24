@@ -13,8 +13,8 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
  * 在注册方块实体类型时已经挂好安全、化学、热、物品、流体、能量，重复注册会让 NeoForge 因重复
  * provider 抛异常。</p>
  *
- * <p>这里只负责 Mek 不管的第三方能力：Ars Nouveau 的魔源能力（灌注机收取魔源）。
- * 中继器 / ArsEng 的 ME 源导出都通过这个能力令牌灌源。</p>
+ * <p>这里只负责 Mek 不管的第三方能力：Ars Nouveau 的魔源能力。中继器 / ArsEng 的 ME 源导出都通过
+ * 这个能力令牌灌源；发电机只收不放，灌注机与发电机都注册。</p>
  */
 @EventBusSubscriber(modid = MekArsMod.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class ModCapabilities {
@@ -27,6 +27,10 @@ public final class ModCapabilities {
         event.registerBlockEntity(
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.IMBUEMENT_MACHINE.get(),
+                (blockEntity, side) -> blockEntity);
+        event.registerBlockEntity(
+                CapabilityRegistry.SOURCE_CAPABILITY,
+                ModBlockEntities.SOURCE_GENERATOR.get(),
                 (blockEntity, side) -> blockEntity);
     }
 }
