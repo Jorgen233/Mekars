@@ -1,9 +1,15 @@
 package com.jorgen233.mekars.client;
 
+import mekanism.client.gui.GuiUtils;
+import mekanism.client.gui.GuiUtils.TilingDirection;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.bar.GuiBar;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,14 +19,25 @@ import java.util.function.IntSupplier;
  * 魔源条。竖向用于单方块灌注机（4×52，与冶金灌注机的化学品条同位置同尺寸），
  * 横向用于灌注工厂（底部 138×4，与 Mek 工厂的横向化学品条同位同尺寸）。
  *
- * <p>魔源不是流体也不是化学品，所以不接 {@code GuiTankBar}：外框用 Mek 的 bar 底纹，
- * 填充自己画成紫色。底纹、警告闪烁、tooltip 排版都由 {@link GuiBar} 负责，
- * 只需要提供 {@code getLevel()} 并实现 {@code renderBarOverlay}。</p>
+ * <p>外框、警告闪烁与 tooltip 排版都由 Mek 的 {@link GuiBar} 负责；填充部分平铺新生魔艺的魔源贴图
+ * （{@code ars_nouveau:block/mana_still}），与发电机里的魔源表是同一张图，观感统一。</p>
+ *
+ * <p>平铺方向：{@code GuiUtils.drawTiledSprite} 的 y 起点**永远是被填区域的底边**（内部按
+ * {@code yStart - (tile+1) * textureHeight} 向上算每块位置），方向参数只决定贴图正放还是倒放；
+ * 竖向条按当前魔源高度铺，横向条按宽度铺、高度取内腔高。</p>
  */
 public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
 
-    /** 魔源紫色（与页签、发电机魔源表同一色）。 */
+    /** 魔源紫色（贴图取不到时的兜底填充色）。 */
     private static final int COLOR_SOURCE = 0xFF8A4FD0;
+    private static final ResourceLocation MANA_STILL =
+            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "block/mana_still");
+    /** 魔源贴图边长。 */
+    private static final int SPRITE_SIZE = 16;
+
+    @Nullable
+    private TextureAtlasSprite manaSprite;
+    private boolean manaSpriteResolved;
 
     public GuiSourceBar(IGuiWrapper gui, int x, int y, int width, int height,
                         IntSupplier sourceSupplier, IntSupplier capacitySupplier) {
@@ -58,14 +75,40 @@ public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
             if (filled <= 0) {
                 return;
             }
-            guiGraphics.fill(relativeX + 1, relativeY + 1, relativeX + 1 + filled, relativeY + 1 + innerHeight, COLOR_SOURCE);
+            TextureAtlasSprite sprite = manaSprite();
+            if (sprite == null) {
+                guiGraphics.fill(relativeX + 1, relativeY + 1, relativeX + 1 + filled, relativeY + 1 + innerHeight, COLOR_SOURCE);
+                return;
+            }
+            // 平铺的 y 起点始终是"被填区域的底边"，横条也一样
+            GuiUtils.drawTiledSprite(guiGraphics, relativeX + 1, relativeY + 1 + innerHeight, 0, filled, innerHeight,
+                    sprite, SPRITE_SIZE, SPRITE_SIZE, 0, TilingDirection.DOWN_RIGHT);
             return;
         }
         int filled = calculateScaled(handlerLevel, innerHeight);
         if (filled <= 0) {
             return;
         }
-        int bottom = relativeY + 1 + innerHeight;
-        guiGraphics.fill(relativeX + 1, bottom - filled, relativeX + 1 + innerWidth, bottom, COLOR_SOURCE);
+        TextureAtlasSprite sprite = manaSprite();
+        if (sprite == null) {
+            int bottom = relativeY + 1 + innerHeight;
+            guiGraphics.fill(relativeX + 1, bottom - filled, relativeX + 1 + innerWidth, bottom, COLOR_SOURCE);
+            return;
+        }
+        // 竖条从底边往上铺
+        GuiUtils.drawTiledSprite(guiGraphics, relativeX + 1, relativeY + 1 + innerHeight, 0, innerWidth, filled,
+                sprite, SPRITE_SIZE, SPRITE_SIZE, 0, TilingDirection.UP_RIGHT);
+    }
+
+    /** 魔源贴图；取不到（例如客户端贴图集还没加载）时返回 null，调用方退回纯色填充。 */
+    @Nullable
+    private TextureAtlasSprite manaSprite() {
+        if (!manaSpriteResolved) {
+            manaSpriteResolved = true;
+            manaSprite = Minecraft.getInstance()
+                    .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
+                    .apply(MANA_STILL);
+        }
+        return manaSprite;
     }
 }
