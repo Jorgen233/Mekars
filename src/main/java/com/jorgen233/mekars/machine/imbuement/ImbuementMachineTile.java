@@ -31,6 +31,7 @@ import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.upgrade.IUpgradeData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -39,7 +40,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -266,16 +266,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     }
 
     private boolean isValidPedestal(int index, ItemStack stack) {
-        if (index < 0 || index >= pedestalCount || stack.isEmpty()) {
-            return false;
-        }
-        if (selectedRecipe == null || isClientSide()) {
-            // 客户端没有配方快照（只同步了基座数量）：本地一律放行，否则玩家根本放不进去；
-            // 真正的原料校验在服务端 tick 里按快照做
-            return true;
-        }
-        List<Ingredient> ingredients = selectedRecipe.pedestals();
-        return index < ingredients.size() && ingredients.get(index).test(stack);
+        return ImbuementPedestalRules.isValid(index, selectedRecipe, stack, isClientSide());
     }
 
     /** 当前是否运行在客户端（方块实体构建期间 level 还是 null，按服务端处理）。 */
@@ -346,6 +337,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
      * <p>若主输入槽里的物品不适用于新配方（例如从「金锭」换成「紫水晶」这类输入不同的配方），
      * 也把输入槽的物品一并退回玩家，避免它卡在一个永远放不进新配方原料的槽里。</p>
      */
+    @Override
     public void setSelectedRecipe(@Nullable ResourceLocation recipeId, @Nullable net.minecraft.server.level.ServerPlayer player) {
         String newId = recipeId == null ? "" : recipeId.toString();
         if (newId.equals(selectedRecipeId)) {
@@ -361,7 +353,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         selectedRecipeId = newId;
         selectedRecipe = snapshot;
         recipeGeneration = snapshot == null ? -1 : ImbuementRecipes.generation();
-        pedestalCount = snapshot == null ? 0 : Math.min(snapshot.pedestalCount(), PEDESTAL_MAX);
+        pedestalCount = ImbuementPedestalRules.clampCount(snapshot);
         selectedIndex = snapshot == null ? -1 : ImbuementRecipes.indexOf(server, recipeId);
         // 用新快照判断输入槽是否还适用；清空选择（无配方）时输入不设限，保持原物
         refundMismatchedInput(player);
@@ -372,16 +364,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     /** 把基座槽里的物品退回玩家背包；玩家不在时掉在方块位置。 */
     private void refundPedestals(@Nullable net.minecraft.server.level.ServerPlayer player) {
-        for (BasicInventorySlot slot : pedestalSlots) {
-            ItemStack stack = slot.getStack();
-            if (stack.isEmpty()) {
-                continue;
-            }
-            ItemStack refund = stack.copy();
-            // 清空必须真正生效：否则退还与槽内留存会同时成立，变成复制
-            slot.setStackUnchecked(ItemStack.EMPTY);
-            giveBack(player, refund);
-        }
+        ImbuementPedestalRules.refund(pedestalSlots, refund -> giveBack(player, refund));
     }
 
     /** 主输入槽的物品不适用于当前选中配方时退回玩家；没有配方或仍然适用则原地保留。 */
@@ -428,7 +411,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         ResourceLocation id = ResourceLocation.tryParse(selectedRecipeId);
         selectedRecipe = ImbuementRecipes.resolve(server, id);
         recipeGeneration = generation;
-        pedestalCount = selectedRecipe == null ? 0 : Math.min(selectedRecipe.pedestalCount(), PEDESTAL_MAX);
+        pedestalCount = ImbuementPedestalRules.clampCount(selectedRecipe);
         selectedIndex = selectedRecipe == null ? -1 : ImbuementRecipes.indexOf(server, id);
     }
 
@@ -560,17 +543,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     /** 基座槽里的物品是否与配方的基座原料一一对应（不消耗，但必须齐备）。 */
     private boolean pedestalsMatch(SelectedImbuement recipe) {
-        List<Ingredient> ingredients = recipe.pedestals();
-        if (ingredients.size() > pedestalSlots.size()) {
-            return false;
-        }
-        for (int i = 0; i < ingredients.size(); i++) {
-            ItemStack stack = pedestalSlots.get(i).getStack();
-            if (stack.isEmpty() || !ingredients.get(i).test(stack)) {
-                return false;
-            }
-        }
-        return true;
+        return ImbuementPedestalRules.match(recipe, pedestalSlots);
     }
 
     /** 输出槽能否收下产物（空格，或同物品且未超上限）。 */
@@ -641,6 +614,27 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         container.track(SyncableInt.create(this::getSelectedIndex, value -> selectedIndex = value));
         container.track(SyncableInt.create(ImbuementRecipes::generation, value -> catalogGeneration = value));
         container.track(SyncableInt.create(this::getProcessTicks, value -> processTicks = Math.max(1, value)));
+    }
+
+    // ------------------------------------------------------------------
+    // 安装器升级的数据迁移
+    // ------------------------------------------------------------------
+
+    /**
+     * 供安装器升级到灌注工厂时搬运内容。
+     *
+     * <p>基座槽不在 {@code MachineUpgradeData} 的搬运范围内，所以用带基座的子类；
+     * 目标机器（工厂）的 {@code parseUpgradeData} 会按槽位下标把基座放回。</p>
+     */
+    @Nullable
+    @Override
+    public IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+        List<ItemStack> pedestals = new ArrayList<>(PEDESTAL_MAX);
+        for (BasicInventorySlot slot : pedestalSlots) {
+            pedestals.add(slot.getStack().copy());
+        }
+        return new ImbuementFactoryUpgradeData(provider, redstone, getControlType(), energyContainer, new int[]{progress}, energySlot,
+                List.of(inputSlot), List.of(outputSlot), false, getComponents(), pedestals, selectedRecipeId, source);
     }
 
     // ------------------------------------------------------------------

@@ -23,6 +23,7 @@ public final class ClientSetup {
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.SOURCE_GENERATOR.get(), SourceGeneratorScreen::new);
         event.register(ModMenus.IMBUEMENT_MACHINE.get(), ImbuementScreen::new);
+        event.register(ModMenus.BASIC_IMBUEMENT_FACTORY.get(), ImbuementFactoryScreen::new);
         event.register(ModMenus.DEBUG_MACHINE.get(), DebugMachineScreen::new);
     }
 }

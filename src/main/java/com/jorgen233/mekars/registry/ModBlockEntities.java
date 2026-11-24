@@ -2,9 +2,11 @@ package com.jorgen233.mekars.registry;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.machine.debug.DebugMachineTile;
+import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
 import mekanism.common.capabilities.Capabilities;
+import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.registration.impl.TileEntityTypeDeferredRegister;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import mekanism.common.tile.base.TileEntityMekanism;
@@ -49,6 +51,23 @@ public final class ModBlockEntities {
             .serverTicker(TileEntityMekanism::tickServer)
             .withSimple(Capabilities.CONFIG_CARD)
             .build();
+
+    /** 基础魔源灌注工厂的方块实体类型：{@code mekars:basic_imbuement_factory}。 */
+    public static final TileEntityTypeRegistryObject<ImbuementFactoryTile> BASIC_IMBUEMENT_FACTORY = registerImbuementFactory(ModBlocks.BASIC_IMBUEMENT_FACTORY);
+
+    /**
+     * 注册一档魔源灌注工厂的方块实体。
+     *
+     * <p>方块实体走 Mek 的 {@code mekBuilder}：安全、物品、能量等能力自动挂好；
+     * 四档共用同一个 {@link ImbuementFactoryTile}，等级由方块属性决定，所以这里只需把方块传进去。</p>
+     */
+    private static TileEntityTypeRegistryObject<ImbuementFactoryTile> registerImbuementFactory(BlockRegistryObject<?, ?> block) {
+        return TYPES.mekBuilder(block, (pos, state) -> new ImbuementFactoryTile(block, pos, state))
+                .clientTicker(TileEntityMekanism::tickClient)
+                .serverTicker(TileEntityMekanism::tickServer)
+                .withSimple(Capabilities.CONFIG_CARD)
+                .build();
+    }
 
     private ModBlockEntities() {
     }

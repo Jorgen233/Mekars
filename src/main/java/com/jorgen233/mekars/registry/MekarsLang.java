@@ -17,6 +17,8 @@ public enum MekarsLang implements ILangEntry {
     DESCRIPTION_SOURCE_GENERATOR("description.source_generator"),
     /** 魔源灌注机的方块描述（物品 tooltip）。 */
     DESCRIPTION_IMBUEMENT_MACHINE("description.imbuement_machine"),
+    /** 魔源灌注工厂的方块描述（四档共用，物品 tooltip）。 */
+    DESCRIPTION_IMBUEMENT_FACTORY("description.imbuement_factory"),
     /** 调试机器的方块描述（物品 tooltip）。 */
     DESCRIPTION_DEBUG_MACHINE("description.debug_machine"),
     /** 魔源发电机界面的容器标题。 */

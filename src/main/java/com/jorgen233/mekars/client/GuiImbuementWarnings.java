@@ -12,11 +12,14 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
 /**
- * 魔源灌注机的警告内容：把机器同步过来的状态位翻译成人能读的问题列表。
+ * 灌注类机器的警告内容：把机器同步过来的状态位、以及红石控制条件翻译成人能读的问题列表。
  *
  * <p>Mek 的 {@code WarningType} 是固定枚举、无法扩展，所以要自定义文案就得自己实现
  * {@link IWarningTracker}，再交给 Mek 的 {@code GuiWarningTab} 显示——页签的显隐、
  * 「问题」标题、tooltip 排版仍然由 Mek 负责。</p>
+ *
+ * <p>红石这一条本来由 Mek 自己的警告页签给出；本模组的界面把那个页签让位给「选择配方」了，
+ * 所以在这里一并报出来，玩家看到的仍然是一条完整的停机原因列表。</p>
  */
 public class GuiImbuementWarnings implements IWarningTracker {
 
@@ -33,9 +36,19 @@ public class GuiImbuementWarnings implements IWarningTracker {
             | ImbuementMachineTile.FLAG_NO_ENERGY;
 
     private final IntSupplier flags;
+    private final BooleanSupplier redstoneBlocked;
 
     public GuiImbuementWarnings(IntSupplier flags) {
+        this(flags, () -> false);
+    }
+
+    /**
+     * @param redstoneBlocked 红石控制条件未满足时返回 {@code true}
+     *                        （高电平无信号 / 低电平有信号 / 脉冲无信号）
+     */
+    public GuiImbuementWarnings(IntSupplier flags, BooleanSupplier redstoneBlocked) {
         this.flags = flags;
+        this.redstoneBlocked = redstoneBlocked;
     }
 
     @Override
@@ -46,7 +59,7 @@ public class GuiImbuementWarnings implements IWarningTracker {
 
     @Override
     public boolean hasWarning() {
-        return (flags.getAsInt() & PROBLEM_FLAGS) != 0;
+        return redstoneBlocked.getAsBoolean() || (flags.getAsInt() & PROBLEM_FLAGS) != 0;
     }
 
     @Override
@@ -67,6 +80,9 @@ public class GuiImbuementWarnings implements IWarningTracker {
         }
         if ((value & ImbuementMachineTile.FLAG_OUTPUT_BLOCKED) != 0) {
             warnings.add(Component.translatable("mekars.status.imbuement.output_blocked"));
+        }
+        if (redstoneBlocked.getAsBoolean()) {
+            warnings.add(Component.translatable("mekars.status.imbuement.redstone"));
         }
         return warnings;
     }

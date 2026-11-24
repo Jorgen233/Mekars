@@ -6,6 +6,7 @@ import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import mekanism.common.inventory.warning.IWarningTracker;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.interfaces.ISideConfiguration;
 import net.minecraft.client.gui.GuiGraphics;
@@ -77,6 +78,20 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
     /** 挂上「选择配方」页签并记进字段，子类在 {@code addGuiElements} 里调一次。 */
     protected void addPickerTab() {
         this.pickerTab = addRenderableWidget(new GuiImbuementTab(this, tile, pickerTabY(), () -> this.pickerTab));
+    }
+
+    /**
+     * 不挂 Mek 自动生成的警告页签。
+     *
+     * <p>Mek 会把容器追踪到的警告（缺红石信号、缺电等）做成页签放在左侧栏 <b>y=109</b>，
+     * 而「选择配方」页签要占左侧 97 起的 26 格高，两者会叠在一起。</p>
+     *
+     * <p>这些警告不会丢：本机自己的警告页签（右侧 109）由 {@link GuiImbuementWarnings} 提供内容，
+     * 其中已经包含红石控制条件与停机原因，所以这里直接吞掉 Mek 的那个，避免同一屏出现两个警告页签。</p>
+     */
+    @Override
+    protected void addWarningTab(IWarningTracker warningTracker) {
+        // 见方法注释：内容已并入本机自己的警告页签
     }
 
     /** 建一个槽底（槽底比物品坐标左上各多 1px）。 */

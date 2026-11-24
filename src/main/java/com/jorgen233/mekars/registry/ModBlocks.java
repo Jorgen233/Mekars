@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.registry;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.block.ItemBlockImbuementFactory;
 import com.jorgen233.mekars.block.MekarsMachineBlock;
 import mekanism.common.registration.impl.BlockDeferredRegister;
 import mekanism.common.registration.impl.BlockRegistryObject;
@@ -34,6 +35,12 @@ public final class ModBlocks {
     public static final BlockRegistryObject<?, ?> DEBUG_MACHINE = MACHINES.registerDetails(
             "debug_machine",
             () -> new MekarsMachineBlock<>(ModBlockTypes.DEBUG_MACHINE_TYPE, props -> props.mapColor(MapColor.METAL)));
+
+    /** 基础魔源灌注工厂方块：{@code mekars:basic_imbuement_factory}。物品名按等级着色。 */
+    public static final BlockRegistryObject<?, ?> BASIC_IMBUEMENT_FACTORY = MACHINES.register(
+            "basic_imbuement_factory",
+            () -> new MekarsMachineBlock<>(ModBlockTypes.BASIC_IMBUEMENT_FACTORY_TYPE, props -> props.mapColor(MapColor.METAL)),
+            ItemBlockImbuementFactory::new);
 
     private ModBlocks() {
     }

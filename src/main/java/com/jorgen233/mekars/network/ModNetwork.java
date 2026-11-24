@@ -2,8 +2,8 @@ package com.jorgen233.mekars.network;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.ClientImbuementData;
-import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
-import com.jorgen233.mekars.menu.ImbuementMachineContainer;
+import com.jorgen233.mekars.machine.imbuement.IImbuementRecipeHolder;
+import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -65,8 +65,8 @@ public final class ModNetwork {
             if (!(context.player() instanceof ServerPlayer player)) {
                 return;
             }
-            // 1) 必须正开着灌注机的界面（伪造包被挡）
-            if (!(player.containerMenu instanceof ImbuementMachineContainer menu)) {
+            // 1) 必须正开着灌注类机器的界面（伪造包被挡）
+            if (!(player.containerMenu instanceof MekanismTileContainer<?> menu)) {
                 return;
             }
             // 2) 菜单仍然有效（方块还在、玩家在 8 格内）
@@ -79,11 +79,14 @@ public final class ModNetwork {
                     payload.pos().getZ() + 0.5D) > 64.0D) {
                 return;
             }
-            // 3) 目标方块必须是灌注机；配方 id 的真实性由 setSelectedRecipe 内部解析时校验
-            if (!(player.level().getBlockEntity(payload.pos()) instanceof ImbuementMachineTile machine)) {
+            // 3) 目标方块必须是灌注类机器，且就是当前界面开着的那台；配方 id 的真实性由 setSelectedRecipe 内部解析时校验
+            if (!(player.level().getBlockEntity(payload.pos()) instanceof IImbuementRecipeHolder holder)) {
                 return;
             }
-            machine.setSelectedRecipe(payload.recipeId().orElse(null), player);
+            if (!holder.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {
+                return;
+            }
+            holder.setSelectedRecipe(payload.recipeId().orElse(null), player);
         });
     }
 }

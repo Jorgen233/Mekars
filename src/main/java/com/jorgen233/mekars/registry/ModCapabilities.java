@@ -30,6 +30,10 @@ public final class ModCapabilities {
                 (blockEntity, side) -> blockEntity);
         event.registerBlockEntity(
                 CapabilityRegistry.SOURCE_CAPABILITY,
+                ModBlockEntities.BASIC_IMBUEMENT_FACTORY.get(),
+                (blockEntity, side) -> blockEntity);
+        event.registerBlockEntity(
+                CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.SOURCE_GENERATOR.get(),
                 (blockEntity, side) -> blockEntity);
     }

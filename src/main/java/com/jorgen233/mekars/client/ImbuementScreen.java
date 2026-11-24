@@ -84,8 +84,8 @@ public class ImbuementScreen extends AbstractImbuementScreen<ImbuementMachineTil
                 tile::getSource, tile::getSourceCapacity));
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
         addRenderableWidget(new GuiProgress(tile::getScaledProgress, ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
-        // 停机原因：右侧警告页签
-        addRenderableWidget(new GuiWarningTab(this, new GuiImbuementWarnings(tile::getFlags), false));
+        // 停机原因：右侧（含红石控制条件）
+        addRenderableWidget(new GuiWarningTab(this, new GuiImbuementWarnings(tile::getFlags, ImbuementWarnings.redstoneBlocked(tile)), false));
         addMachineSlots();
         addPlayerInventorySlots(INVENTORY_X, INVENTORY_Y);
         addPedestalSlots();

@@ -28,6 +28,7 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModBlocks.SOURCE_GENERATOR.get());
                         output.accept(ModBlocks.IMBUEMENT_MACHINE.get());
+                        output.accept(ModBlocks.BASIC_IMBUEMENT_FACTORY.get());
                         output.accept(ModBlocks.DEBUG_MACHINE.get());
                     })
                     .build());
