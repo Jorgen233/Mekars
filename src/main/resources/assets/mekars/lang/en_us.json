@@ -44,6 +44,8 @@
   "mekars.gui.recipe_pedestals": "Pedestals: %s",
   "mekars.gui.recipe_source": "Source: %s",
   "mekars.gui.list_separator": ", ",
+  "mekars.jei.imbuement": "Source Imbuement",
+  "mekars.jei.source": "Source %s",
   "mekars.gui.prev_page": "Previous page",
   "mekars.gui.next_page": "Next page",
   "mekars.gui.test_tab": "Test",

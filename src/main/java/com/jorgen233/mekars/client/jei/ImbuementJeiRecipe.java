@@ -1,0 +1,32 @@
+package com.jorgen233.mekars.client.jei;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
+
+/**
+ * JEI 侧的一条灌注配方快照。
+ *
+ * <p>不把 {@code RecipeHolder} 直接交给 JEI：JEI 会缓存注册进来的列表，而 {@code /reload} 后配方对象整体换新。
+ * 存不可变快照既避开过期引用，也让类别绘制时不必再解析 ingredient。</p>
+ *
+ * <p>主输入与基座都按「代表栈」解析（多选一的 ingredient 取第一项），与选择面板幽灵图标的口径一致。</p>
+ *
+ * @param id        配方 id
+ * @param inputs    主输入代表栈
+ * @param pedestals 每个基座位的代表栈，下标即基座顺序
+ * @param source    单次消耗的魔源量
+ * @param output    产物
+ */
+public record ImbuementJeiRecipe(ResourceLocation id, List<ItemStack> inputs,
+                                 List<List<ItemStack>> pedestals, int source, ItemStack output) {
+
+    public static final int MAX_PEDESTALS = 8;
+
+    public ImbuementJeiRecipe {
+        inputs = inputs == null ? List.of() : List.copyOf(inputs);
+        pedestals = pedestals == null ? List.of() : List.copyOf(pedestals);
+        output = output == null ? ItemStack.EMPTY : output;
+    }
+}

@@ -88,6 +88,14 @@ versionRange = "[10.7.19,)"
 ordering = "AFTER"
 side = "BOTH"
 
+# JEI：只用于配方查看器的配方页，未安装时插件类不会被加载
+[[dependencies."${mod_id}"]]
+modId = "jei"
+type = "optional"
+versionRange = "[19,)"
+ordering = "AFTER"
+side = "CLIENT"
+
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
 # stop your mod loading on the server for example.
