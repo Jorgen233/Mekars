@@ -46,7 +46,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Predicate;
 
 /**
  * 魔源灌注机的方块实体：{@code mekars:imbuement_machine}。
@@ -66,7 +65,7 @@ import java.util.function.Predicate;
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
-public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCap, IHasDumpButton {
+public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCap, IHasDumpButton, IImbuementPedestals {
 
     // ------------------------------------------------------------------
     // 存档键
@@ -83,8 +82,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     // 槽位坐标（容器基类按 BE 的槽位自动建槽，界面用同一组常量画槽底）
     // ------------------------------------------------------------------
 
-    /** 基座槽上限。 */
-    public static final int PEDESTAL_MAX = 8;
+    /** 基座槽上限（与 {@link IImbuementPedestals#PEDESTAL_MAX} 同值，供本机既有调用点使用）。 */
+    public static final int PEDESTAL_MAX = IImbuementPedestals.PEDESTAL_MAX;
     /** 魔源输入槽坐标（黄色 EXTRA 槽）。 */
     public static final int SLOT_SOURCE_X = 17;
     public static final int SLOT_SOURCE_Y = 35;
@@ -240,28 +239,18 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     }
 
     /**
-     * 基座槽：每格最多 1 个、只允许玩家手动放取（自动化一律拒绝）、内容必须匹配配方对应下标的基座原料。
+     * 基座槽 {@code index} 的界面 x 坐标：一排从左到右。
      *
-     * <p>基座物品在灌注过程中不消耗，只是"摆在那里"；换配方时由
-     * {@link ImbuementMachineTile#setSelectedRecipe} 退回玩家。</p>
+     * <p>自动化规则见 {@link PedestalSlot}：每格最多 1 个、只允许玩家手动放取。</p>
      */
-    private static class PedestalSlot extends BasicInventorySlot {
-        private PedestalSlot(Predicate<ItemStack> isValid, IContentsListener listener, int x, int y) {
-            super(1,
-                    (stack, automation) -> automation == AutomationType.MANUAL,
-                    (stack, automation) -> automation == AutomationType.MANUAL,
-                    isValid,
-                    listener, x, y);
-        }
-    }
-
-    /** 基座槽 {@code index} 的界面 x 坐标：一排从左到右。 */
-    public static int pedestalX(int index) {
+    @Override
+    public int pedestalX(int index) {
         return SLOT_PEDESTAL_X + SLOT_PEDESTAL_STEP * index;
     }
 
     /** 基座槽 {@code index} 的界面 y 坐标：整排同一行。 */
-    public static int pedestalY(int index) {
+    @Override
+    public int pedestalY(int index) {
         return SLOT_PEDESTAL_Y;
     }
 

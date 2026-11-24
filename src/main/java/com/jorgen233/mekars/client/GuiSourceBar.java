@@ -10,7 +10,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.IntSupplier;
 
 /**
- * 灌注机左侧的魔源条（4×52 的窄竖条，与冶金灌注机的化学品条同位置同尺寸）。
+ * 魔源条。竖向用于单方块灌注机（4×52，与冶金灌注机的化学品条同位置同尺寸），
+ * 横向用于灌注工厂（底部 138×4，与 Mek 工厂的横向化学品条同位同尺寸）。
  *
  * <p>魔源不是流体也不是化学品，所以不接 {@code GuiTankBar}：外框用 Mek 的 bar 底纹，
  * 填充自己画成紫色。底纹、警告闪烁、tooltip 排版都由 {@link GuiBar} 负责，
@@ -23,6 +24,15 @@ public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
 
     public GuiSourceBar(IGuiWrapper gui, int x, int y, int width, int height,
                         IntSupplier sourceSupplier, IntSupplier capacitySupplier) {
+        this(gui, x, y, width, height, sourceSupplier, capacitySupplier, false);
+    }
+
+    /**
+     * @param horizontal {@code true} = 横向条（从左往右填充，元素尺寸 width+2 × height+2）：
+     *                   工厂里当底部魔源条用；{@code false} = 竖向条（从下往上填充）。
+     */
+    public GuiSourceBar(IGuiWrapper gui, int x, int y, int width, int height,
+                        IntSupplier sourceSupplier, IntSupplier capacitySupplier, boolean horizontal) {
         super(GuiBar.BAR, gui, new IBarInfoHandler() {
             @Nullable
             @Override
@@ -36,13 +46,21 @@ public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
                 int capacity = Math.max(1, capacitySupplier.getAsInt());
                 return Mth.clamp(sourceSupplier.getAsInt() / (double) capacity, 0.0D, 1.0D);
             }
-        }, x, y, width, height, false);
+        }, x, y, width, height, horizontal);
     }
 
     @Override
     protected void renderBarOverlay(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks, double handlerLevel) {
         int innerWidth = width - 2;
         int innerHeight = height - 2;
+        if (horizontal) {
+            int filled = calculateScaled(handlerLevel, innerWidth);
+            if (filled <= 0) {
+                return;
+            }
+            guiGraphics.fill(relativeX + 1, relativeY + 1, relativeX + 1 + filled, relativeY + 1 + innerHeight, COLOR_SOURCE);
+            return;
+        }
         int filled = calculateScaled(handlerLevel, innerHeight);
         if (filled <= 0) {
             return;

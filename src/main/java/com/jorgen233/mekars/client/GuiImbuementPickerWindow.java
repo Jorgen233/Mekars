@@ -1,6 +1,6 @@
 package com.jorgen233.mekars.client;
 
-import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
+import com.jorgen233.mekars.machine.imbuement.IImbuementRecipeHolder;
 import com.jorgen233.mekars.network.SelectImbuementRecipePayload;
 import com.jorgen233.mekars.network.SyncImbuementRecipesPayload;
 import mekanism.client.gui.IGuiWrapper;
@@ -56,7 +56,7 @@ public class GuiImbuementPickerWindow extends GuiWindow {
     private static int savedX = Integer.MIN_VALUE;
     private static int savedY = Integer.MIN_VALUE;
 
-    private final ImbuementMachineTile tile;
+    private final IImbuementRecipeHolder tile;
     private final int columns;
     private final int rows;
     /** 每页格子数。 */
@@ -71,7 +71,7 @@ public class GuiImbuementPickerWindow extends GuiWindow {
     /**
      * 打开窗口：尺寸按当前配方数量算，位置沿用上次（按面板矩形夹紧），没有记录时水平居中、贴靠面板顶部。
      */
-    public static GuiImbuementPickerWindow open(IGuiWrapper gui, ImbuementMachineTile tile, SelectedWindowData windowData) {
+    public static GuiImbuementPickerWindow open(IGuiWrapper gui, IImbuementRecipeHolder tile, SelectedWindowData windowData) {
         int count = ClientImbuementData.recipes().size();
         int columns = Mth.clamp(count, MIN_COLUMNS, MAX_COLUMNS);
         int rows = Mth.clamp(ceilDiv(Math.max(count, 1), columns), 1, MAX_ROWS);
@@ -89,7 +89,7 @@ public class GuiImbuementPickerWindow extends GuiWindow {
     }
 
     private GuiImbuementPickerWindow(IGuiWrapper gui, int x, int y, int width, int height, int columns, int rows,
-                                     ImbuementMachineTile tile, SelectedWindowData windowData) {
+                                     IImbuementRecipeHolder tile, SelectedWindowData windowData) {
         super(gui, x, y, width, height, windowData);
         // 窗外点击放行：开着窗口还要能点面板、背包与其它页签
         this.interactionStrategy = InteractionStrategy.ALL;
