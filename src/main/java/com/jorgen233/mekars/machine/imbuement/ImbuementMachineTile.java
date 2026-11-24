@@ -728,12 +728,6 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         return 0;
     }
 
-    /** 右键魔源宝石：注入 {@code amount} 点魔源，返回实际注入量。 */
-    @Override
-    public int addSourceFromGem(int amount) {
-        return receiveSource(amount, false);
-    }
-
     /** 界面的 DUMP 按钮：把魔源缓存直接清零。 */
     @Override
     public void dump() {

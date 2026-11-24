@@ -818,9 +818,17 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         return source;
     }
 
+    /**
+     * 魔源缓存上限。
+     *
+     * <p>沿用 Mek 工厂的做法：单机容量 × 并行槽数 → 基础 60,000 / 高级 100,000 / 精英 140,000 / 终极 180,000
+     * （单方块灌注机仍是配置里的单机值）。客户端从方块属性拿得到档位，算出来与服务端一致，不需要额外同步。</p>
+     */
     @Override
     public int getSourceCapacity() {
-        return Math.max(1, Config.imbuementSourceCapacity);
+        int base = Math.max(1, Config.imbuementSourceCapacity);
+        int processes = tier == null ? 1 : Math.max(1, tier.processes);
+        return base * processes;
     }
 
     @Override
@@ -891,17 +899,6 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     @Override
     public int extractSource(int amount, boolean simulate) {
         return 0;
-    }
-
-    @Override
-    public int addSourceFromGem(int amount) {
-        return receiveSource(amount, false);
-    }
-
-    /** 灌注工厂与单方块灌注机一样接受手持魔源宝石右键注入。 */
-    @Override
-    public boolean acceptsSourceGemInjection() {
-        return true;
     }
 
     @Override

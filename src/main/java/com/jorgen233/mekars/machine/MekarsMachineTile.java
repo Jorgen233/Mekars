@@ -80,14 +80,6 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine im
         MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
     }
 
-    /**
-     * 从魔源宝石注入魔源。
-     *
-     * @return 实际注入量（0 表示已满或参数非法，调用方据此决定是否消耗物品）
-     */
-    @Override
-    public abstract int addSourceFromGem(int amount);
-
     /** 当前魔源缓存。 */
     @Override
     public abstract int getSource();

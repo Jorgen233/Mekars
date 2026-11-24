@@ -304,17 +304,6 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
         return 0;
     }
 
-    @Override
-    public int addSourceFromGem(int amount) {
-        return receiveSource(amount, false);
-    }
-
-    /** 发电机只走界面槽位与中继器，不接受手持宝石右键。 */
-    @Override
-    public boolean acceptsSourceGemInjection() {
-        return false;
-    }
-
     // ------------------------------------------------------------------
     // 同步与存档
     // ------------------------------------------------------------------

@@ -112,20 +112,6 @@ public class DebugMachineTile extends MekarsMachineTile {
         return SOURCE_CAPACITY;
     }
 
-    @Override
-    public int addSourceFromGem(int amount) {
-        if (amount <= 0) {
-            return 0;
-        }
-        int accepted = Math.min(amount, SOURCE_CAPACITY - source);
-        if (accepted <= 0) {
-            return 0;
-        }
-        source += accepted;
-        setChanged();
-        return accepted;
-    }
-
     /** 直接设置惰性魔源缓存（自动夹到 [0, 容量]）。 */
     public void setSource(int value) {
         int clamped = Mth.clamp(value, 0, SOURCE_CAPACITY);
