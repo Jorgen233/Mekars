@@ -2,19 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "GSG",
-    "CSC",
-    "GSG"
+    "bgb",
+    "*a*",
+    "bgb"
   ],
   "key": {
-    "G": {
+    "b": {
       "item": "ars_nouveau:source_gem"
     },
-    "S": {
-      "item": "mekanism:steel_casing"
+    "g": {
+      "item": "ars_nouveau:imbuement_chamber"
     },
-    "C": {
-      "item": "mekanism:basic_control_circuit"
+    "*": {
+      "item": "ars_nouveau:arcane_pedestal"
+    },
+    "a": {
+      "tag": "c:ingots/osmium"
     }
   },
   "result": {

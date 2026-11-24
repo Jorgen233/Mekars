@@ -3,6 +3,7 @@ package com.jorgen233.mekars.machine.imbuement;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
@@ -10,6 +11,7 @@ import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
+import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
@@ -17,8 +19,10 @@ import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.slot.BasicInventorySlot;
+import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
@@ -26,6 +30,7 @@ import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
+import mekanism.common.tile.interfaces.IHasDumpButton;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -61,7 +66,7 @@ import java.util.function.Predicate;
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
-public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCap {
+public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCap, IHasDumpButton {
 
     // ------------------------------------------------------------------
     // 存档键
@@ -80,17 +85,22 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     /** 基座槽上限。 */
     public static final int PEDESTAL_MAX = 8;
-    /** 主输入槽坐标。 */
-    public static final int SLOT_INPUT_X = 26;
-    public static final int SLOT_INPUT_Y = 20;
-    /** 输出槽坐标。 */
-    public static final int SLOT_OUTPUT_X = 72;
-    public static final int SLOT_OUTPUT_Y = 20;
-    /** 基座槽网格：每行 4 格，格距 20。 */
-    public static final int SLOT_PEDESTAL_X = 26;
-    public static final int SLOT_PEDESTAL_Y = 48;
+    /** 魔源输入槽坐标（黄色 EXTRA 槽）。 */
+    public static final int SLOT_SOURCE_X = 17;
+    public static final int SLOT_SOURCE_Y = 35;
+    /** 主输入槽坐标（红色 INPUT 槽）。 */
+    public static final int SLOT_INPUT_X = 51;
+    public static final int SLOT_INPUT_Y = 43;
+    /** 输出槽坐标（蓝色 OUTPUT 槽）。 */
+    public static final int SLOT_OUTPUT_X = 109;
+    public static final int SLOT_OUTPUT_Y = 43;
+    /** 电力槽坐标（绿色 POWER 槽）：只收能往外放电的物品。 */
+    public static final int SLOT_ENERGY_X = 143;
+    public static final int SLOT_ENERGY_Y = 35;
+    /** 基座槽：一排 {@link #PEDESTAL_MAX} 格放在面板底部，格距 20。 */
+    public static final int SLOT_PEDESTAL_X = 9;
+    public static final int SLOT_PEDESTAL_Y = 72;
     public static final int SLOT_PEDESTAL_STEP = 20;
-    public static final int SLOT_PEDESTAL_COLUMNS = 4;
 
     // ------------------------------------------------------------------
     // 状态位（界面据此显示停机原因）
@@ -112,6 +122,10 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     private InputInventorySlot inputSlot;
     private OutputInventorySlot outputSlot;
+    /** 魔源输入槽（宝石 / 宝石块 / 源罐）。 */
+    private SourceInputSlot sourceSlot;
+    /** 电力槽：只接受自身带能量、能往外放电的物品。 */
+    private EnergyInventorySlot energySlot;
     /**
      * 基座槽，唯一赋值点是 {@link #getInitialInventory(IContentsListener)}。
      *
@@ -153,11 +167,15 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     public ImbuementMachineTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
         // 槽位与能量容器在 super(...) 期间由 getInitial* 建好，侧配置只能写在这里
-        // 物品：主输入只进、输出只出；本机没有充能槽，因此不传空的能量槽
-        configComponent.setupInputConfig(TransmissionType.ITEM, inputSlot);
+        // 物品：主输入与魔源输入只进、输出只出，另外提供一个「输入/输出」模式，让一面能同时推料与抽产物
         ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
         if (itemConfig != null) {
+            List<IInventorySlot> inputSlots = List.of(sourceSlot, inputSlot);
+            itemConfig.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, inputSlots));
             itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputSlot));
+            List<IInventorySlot> ioSlots = new ArrayList<>(inputSlots);
+            ioSlots.add(outputSlot);
+            itemConfig.addSlotInfo(DataType.INPUT_OUTPUT, new InventorySlotInfo(true, true, ioSlots));
         }
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
@@ -206,6 +224,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
+        sourceSlot = builder.addSlot(SourceInputSlot.at(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
         inputSlot = builder.addSlot(InputInventorySlot.at(this::isValidInput, listener, SLOT_INPUT_X, SLOT_INPUT_Y));
         List<BasicInventorySlot> pedestals = new ArrayList<>(PEDESTAL_MAX);
         for (int i = 0; i < PEDESTAL_MAX; i++) {
@@ -216,6 +235,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         }
         pedestalSlots = List.copyOf(pedestals);
         outputSlot = builder.addSlot(OutputInventorySlot.at(listener, SLOT_OUTPUT_X, SLOT_OUTPUT_Y));
+        energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener, SLOT_ENERGY_X, SLOT_ENERGY_Y));
         return builder.build();
     }
 
@@ -235,14 +255,14 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         }
     }
 
-    /** 基座槽 {@code index} 的界面 x 坐标。 */
+    /** 基座槽 {@code index} 的界面 x 坐标：一排从左到右。 */
     public static int pedestalX(int index) {
-        return SLOT_PEDESTAL_X + SLOT_PEDESTAL_STEP * (index % SLOT_PEDESTAL_COLUMNS);
+        return SLOT_PEDESTAL_X + SLOT_PEDESTAL_STEP * index;
     }
 
-    /** 基座槽 {@code index} 的界面 y 坐标。 */
+    /** 基座槽 {@code index} 的界面 y 坐标：整排同一行。 */
     public static int pedestalY(int index) {
-        return SLOT_PEDESTAL_Y + SLOT_PEDESTAL_STEP * (index / SLOT_PEDESTAL_COLUMNS);
+        return SLOT_PEDESTAL_Y;
     }
 
     // ------------------------------------------------------------------
@@ -441,6 +461,15 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         boolean running = false;
         boolean changed = false;
         SelectedImbuement recipe = selectedRecipe;
+
+        // 电力槽：把物品里的电灌进机器缓存
+        energySlot.fillContainer();
+        // 魔源输入槽：源罐逐 tick 抽干、宝石 / 宝石块整件折算
+        int fed = sourceSlot.feed(source, getSourceCapacity());
+        if (fed != SourceInputSlot.NOTHING_FED) {
+            source = fed;
+            changed = true;
+        }
 
         if (recipe == null) {
             newFlags |= FLAG_NO_RECIPE;
@@ -716,6 +745,13 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     @Override
     public int addSourceFromGem(int amount) {
         return receiveSource(amount, false);
+    }
+
+    /** 界面的 DUMP 按钮：把魔源缓存直接清零。 */
+    @Override
+    public void dump() {
+        setSource(0);
+        setChanged();
     }
 
     // ------------------------------------------------------------------

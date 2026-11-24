@@ -169,34 +169,20 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
     }
 
     /**
-     * 从输入槽吸收魔源。
+     * 从输入槽吸收魔源（罐逐 tick 抽干、宝石 / 宝石块整件折算，逻辑见 {@link SourceInputSlot#feed(int, int)}）。
      *
      * @return 是否真的发生了搬运（调用方据此标脏）
      */
     private boolean absorbSourceFromSlot() {
-        if (sourceSlot == null || sourceSlot.isEmpty() || source >= getSourceCapacity()) {
+        if (sourceSlot == null) {
             return false;
         }
-        ItemStack stack = sourceSlot.getStack();
-        int jarAmount = SourceInputSlot.getJarAmount(stack);
-        if (jarAmount > 0) {
-            int moved = Math.min(jarAmount, getSourceCapacity() - source);
-            if (moved <= 0) {
-                return false;
-            }
-            source += moved;
-            // 抽空后空罐仍留在槽里，由玩家自己取回
-            sourceSlot.setJarAmount(jarAmount - moved);
-            return true;
+        int fed = sourceSlot.feed(source, getSourceCapacity());
+        if (fed == SourceInputSlot.NOTHING_FED) {
+            return false;
         }
-        // 宝石 / 宝石块：只有整件折算值装得下才消耗，避免溢出浪费
-        int value = SourceInputSlot.getConversionValue(stack);
-        if (value > 0 && source + value <= getSourceCapacity()) {
-            source += value;
-            sourceSlot.shrinkStack(1, Action.EXECUTE);
-            return true;
-        }
-        return false;
+        source = fed;
+        return true;
     }
 
     /** 把内部能量推给正面相邻的方块 / 电缆。 */

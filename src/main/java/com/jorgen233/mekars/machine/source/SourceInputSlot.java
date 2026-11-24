@@ -3,15 +3,17 @@ package com.jorgen233.mekars.machine.source;
 import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
 import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
 import com.jorgen233.mekars.Config;
+import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
+import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 发电机的魔源输入槽。
+ * 机器的魔源输入槽。
  *
  * <p>接受三类物品：魔源宝石、魔源宝石块、以及任何带 {@code ars_nouveau:block_fill_contents}
  * 数据组件的容器（Ars 的源罐就是这一类，其他模组只要复用同一个组件、装上更大的容量也一样认得）。</p>
@@ -19,6 +21,8 @@ import net.minecraft.world.item.ItemStack;
  * <p>物品不会被自动消耗或弹出：宝石由机器按整枚折算，源罐留在槽里被逐 tick 抽干，
  * 空罐同样留在原位等玩家取回。因此只有玩家手动（{@link AutomationType#MANUAL}）能取走物品，
  * 漏斗/管道既插不进来也抽不出去。</p>
+ *
+ * <p>槽框类型由调用方指定：发电机沿用普通槽底纹，灌注机用 Mek 的黄色 {@code EXTRA} 底纹。</p>
  */
 public class SourceInputSlot extends BasicInventorySlot {
 
@@ -29,8 +33,17 @@ public class SourceInputSlot extends BasicInventorySlot {
     private static final ResourceLocation SOURCE_GEM_BLOCK =
             ResourceLocation.fromNamespaceAndPath("ars_nouveau", "source_gem_block");
 
+    /** 没有可搬的魔源时 {@link #feed(int, int)} 的返回值。 */
+    public static final int NOTHING_FED = -1;
+
     public static SourceInputSlot at(IContentsListener listener, int x, int y) {
-        return new SourceInputSlot(listener, x, y);
+        return at(listener, x, y, ContainerSlotType.NORMAL);
+    }
+
+    public static SourceInputSlot at(IContentsListener listener, int x, int y, ContainerSlotType slotType) {
+        SourceInputSlot slot = new SourceInputSlot(listener, x, y);
+        slot.setSlotType(slotType);
+        return slot;
     }
 
     private SourceInputSlot(IContentsListener listener, int x, int y) {
@@ -40,7 +53,7 @@ public class SourceInputSlot extends BasicInventorySlot {
                 listener, x, y);
     }
 
-    /** 槽里的物品能否提供魔源（含只剩空壳的源罐以外的一切）。 */
+    /** 槽里的物品能否提供魔源。 */
     public static boolean isSourceItem(ItemStack stack) {
         return !stack.isEmpty() && (getConversionValue(stack) > 0 || getJarAmount(stack) > 0);
     }
@@ -80,5 +93,38 @@ public class SourceInputSlot extends BasicInventorySlot {
         }
         current.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(Math.max(0, amount)));
         onContentsChanged();
+    }
+
+    /**
+     * 把槽里的魔源搬进机器缓存。
+     *
+     * <p>容器逐 tick 抽干（有多少搬多少，受缓存上限限制）；宝石与宝石块按整件折算，
+     * 装得下才消耗，避免溢出浪费。</p>
+     *
+     * @param current  当前缓存
+     * @param capacity 缓存上限
+     * @return 搬运后的缓存值；没有可搬的东西时返回 {@link #NOTHING_FED}
+     */
+    public int feed(int current, int capacity) {
+        if (isEmpty() || current >= capacity) {
+            return NOTHING_FED;
+        }
+        ItemStack stack = getStack();
+        int jarAmount = getJarAmount(stack);
+        if (jarAmount > 0) {
+            int moved = Math.min(jarAmount, capacity - current);
+            if (moved <= 0) {
+                return NOTHING_FED;
+            }
+            // 抽空后空罐仍留在槽里，由玩家自己取回
+            setJarAmount(jarAmount - moved);
+            return current + moved;
+        }
+        int value = getConversionValue(stack);
+        if (value > 0 && current + value <= capacity) {
+            shrinkStack(1, Action.EXECUTE);
+            return current + value;
+        }
+        return NOTHING_FED;
     }
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bgb",
+    "*a*",
+    "bgb"
+  ],
+  "key": {
+    "b": {
+      "item": "ars_nouveau:source_gem"
+    },
+    "g": {
+      "item": "ars_nouveau:imbuement_chamber"
+    },
+    "*": {
+      "item": "ars_nouveau:arcane_platform"
+    },
+    "a": {
+      "tag": "c:ingots/osmium"
+    }
+  },
+  "result": {
+    "id": "mekars:imbuement_machine",
+    "count": 1
+  }
+}
