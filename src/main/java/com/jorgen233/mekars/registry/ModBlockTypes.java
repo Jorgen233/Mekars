@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.registry;
 
+import com.jorgen233.mekars.machine.debug.DebugMachineTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
 import mekanism.common.content.blocktype.Machine;
@@ -48,6 +49,19 @@ public final class ModBlockTypes {
             .withGui(() -> ModMenus.IMBUEMENT_MACHINE)
             .withEnergyConfig(ImbuementMachineTile::getBaseEnergyUsage, ImbuementMachineTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.ENERGY)
+            .build();
+
+    /**
+     * 调试机器方块类型：{@code mekars:debug_machine}。
+     *
+     * <p>魔源灌注机的空副本：机械框架照旧（{@code withGui} 提供界面与侧栏页签），但不耗电、没有物品槽，
+     * 也不参与任何配方。侧配置只声明能量——Mek 的侧配置窗口要求至少一种传输类型存在。</p>
+     */
+    public static final Machine<DebugMachineTile> DEBUG_MACHINE_TYPE = Machine.MachineBuilder
+            .createMachine(() -> ModBlockEntities.DEBUG_MACHINE, MekarsLang.DESCRIPTION_DEBUG_MACHINE)
+            .withGui(() -> ModMenus.DEBUG_MACHINE)
+            .withEnergyConfig(DebugMachineTile::getBaseEnergyUsage, DebugMachineTile::getBaseEnergyCapacity)
+            .withSideConfig(TransmissionType.ENERGY)
             .build();
 
     private ModBlockTypes() {

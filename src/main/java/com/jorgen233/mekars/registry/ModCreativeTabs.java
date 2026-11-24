@@ -12,7 +12,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * 创造模式页签注册表。
  *
  * <p>使用模组自己的页签，不往 Mek / Ars 或原版页签里塞东西。
- * 两台机器都取 Mek 注册器产出的方块对象（BlockItem 由 {@code BlockDeferredRegister} 自动注册）。</p>
+ * 各机器都取 Mek 注册器产出的方块对象（BlockItem 由 {@code BlockDeferredRegister} 自动注册）。</p>
  */
 public final class ModCreativeTabs {
     /** 页签注册表。 */
@@ -28,6 +28,7 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModBlocks.SOURCE_GENERATOR.get());
                         output.accept(ModBlocks.IMBUEMENT_MACHINE.get());
+                        output.accept(ModBlocks.DEBUG_MACHINE.get());
                     })
                     .build());
 

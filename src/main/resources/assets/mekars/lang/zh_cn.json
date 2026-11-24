@@ -2,12 +2,16 @@
   "itemGroup.mekars": "通用机械-新生魔艺",
   "block.mekars.source_generator": "魔源发电机",
   "block.mekars.imbuement_machine": "魔源灌注机",
+  "block.mekars.debug_machine": "调试机器",
   "container.mekars.source_generator": "魔源发电机",
   "container.mekars.imbuement_machine": "魔源灌注机",
+  "container.mekars.debug_machine": "调试机器",
   "mekars.description.source_generator": "从附近的 Ars Nouveau 魔源方块抽取魔源并发电（Forge Energy）。",
   "description.mekars.source_generator": "从附近的 Ars Nouveau 魔源方块抽取魔源并发电（Forge Energy）。",
   "mekars.description.imbuement_machine": "以魔源与基座材料灌注物品，基座上的物品不会被消耗。",
   "description.mekars.imbuement_machine": "以魔源与基座材料灌注物品，基座上的物品不会被消耗。",
+  "mekars.description.debug_machine": "只用来验证界面绘制的空机器，不执行任何加工。",
+  "description.mekars.debug_machine": "只用来验证界面绘制的空机器，不执行任何加工。",
   "mekars.status.energy": "能量：%s / %s FE",
   "mekars.status.source": "魔源：%s",
   "mekars.status.source_value": "魔源：%s / %s",
@@ -24,5 +28,8 @@
   "mekars.status.imbuement.output_blocked": "输出被占用",
   "mekars.status.imbuement.no_energy": "能量不足",
   "mekars.gui.page": "第 %s / %s 页",
-  "mekars.gui.select_recipe": "选择配方"
+  "mekars.gui.select_recipe": "选择配方",
+  "mekars.gui.test_tab": "测试",
+  "mekars.gui.test_window": "测试窗口",
+  "mekars.gui.test_button": "测试按钮 %s（无功能）"
 }

@@ -1,8 +1,10 @@
 package com.jorgen233.mekars.registry;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.debug.DebugMachineTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
+import com.jorgen233.mekars.menu.DebugMachineContainer;
 import com.jorgen233.mekars.menu.ImbuementMachineContainer;
 import com.jorgen233.mekars.menu.SourceGeneratorContainer;
 import mekanism.common.registration.impl.ContainerTypeDeferredRegister;
@@ -27,6 +29,10 @@ public final class ModMenus {
     /** 魔源灌注机的容器类型：{@code mekars:imbuement_machine}。 */
     public static final ContainerTypeRegistryObject<ImbuementMachineContainer> IMBUEMENT_MACHINE =
             CONTAINERS.register("imbuement_machine", ImbuementMachineTile.class, ImbuementMachineContainer::new);
+
+    /** 调试机器的容器类型：{@code mekars:debug_machine}。 */
+    public static final ContainerTypeRegistryObject<DebugMachineContainer> DEBUG_MACHINE =
+            CONTAINERS.register("debug_machine", DebugMachineTile.class, DebugMachineContainer::new);
 
     private ModMenus() {
     }
