@@ -19,7 +19,8 @@ import net.minecraft.world.entity.player.Inventory;
 public class ImbuementFactoryContainer extends MekanismTileContainer<ImbuementFactoryTile> {
 
     public ImbuementFactoryContainer(int id, Inventory inventory, ImbuementFactoryTile tile) {
-        super(ModMenus.BASIC_IMBUEMENT_FACTORY, id, inventory, tile);
+        // 容器类型有四份（每档一个），按方块实体的等级挑：标题与菜单 id 都跟着档位走
+        super(ModMenus.getImbuementFactory(tile.tier), id, inventory, tile);
     }
 
     @Override

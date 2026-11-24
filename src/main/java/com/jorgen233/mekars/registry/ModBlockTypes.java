@@ -12,6 +12,9 @@ import mekanism.common.content.blocktype.Machine;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tier.FactoryTier;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 /**
  * 机器 {@code BlockType} 注册表。
  *
@@ -55,7 +58,7 @@ public final class ModBlockTypes {
             .withEnergyConfig(ImbuementMachineTile::getBaseEnergyUsage, ImbuementMachineTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.ENERGY)
             // 基础等级安装器：单方块灌注机 → 基础魔源灌注工厂
-            .with(new AttributeUpgradeable(() -> ModBlocks.BASIC_IMBUEMENT_FACTORY))
+            .with(new AttributeUpgradeable(() -> ModBlocks.getImbuementFactory(FactoryTier.BASIC)))
             .build();
 
     /**
@@ -72,7 +75,7 @@ public final class ModBlockTypes {
             .build();
 
     /**
-     * 基础魔源灌注工厂方块类型：{@code mekars:basic_imbuement_factory}。
+     * 四档魔源灌注工厂方块类型：{@code mekars:<tier>_imbuement_factory}。
      *
      * <p>工厂沿用普通机器的一切（朝向、激活状态、安全、红石、比较器、默认升级支持），
      * 额外挂三样 Mek 工厂需要的东西：</p>
@@ -82,20 +85,36 @@ public final class ModBlockTypes {
      *   <li>{@code AttributeEnergy}：耗电沿用单槽值，容量按 Mek 工厂公式随并行数放大。</li>
      * </ul>
      *
-     * <p>安装器升级：本机的方块类型挂 {@code AttributeUpgradeable} 指向基础工厂，
-     * 基础工厂暂时不挂（高级档还没做）。</p>
+     * <p>安装器升级链：单方块灌注机 → 基础 → 高级 → 精英 → 终极，终极档不挂 {@code AttributeUpgradeable}。</p>
      */
-    public static final Machine<ImbuementFactoryTile> BASIC_IMBUEMENT_FACTORY_TYPE = createImbuementFactoryType(FactoryTier.BASIC);
+    private static final Map<FactoryTier, Machine<ImbuementFactoryTile>> IMBUEMENT_FACTORY_TYPES = createImbuementFactoryTypes();
 
-    private static Machine<ImbuementFactoryTile> createImbuementFactoryType(FactoryTier tier) {
-        return Machine.MachineBuilder
-                .<ImbuementFactoryTile>createMachine(() -> ModBlockEntities.BASIC_IMBUEMENT_FACTORY, MekarsLang.DESCRIPTION_IMBUEMENT_FACTORY)
-                .withGui(() -> ModMenus.BASIC_IMBUEMENT_FACTORY)
-                .withEnergyConfig(ImbuementFactoryTile::getBaseEnergyUsage, () -> ImbuementFactoryTile.getBaseEnergyCapacity(tier))
-                .withSideConfig(TransmissionType.ITEM, TransmissionType.ENERGY)
-                .with(new AttributeFactoryType(FactoryType.INFUSING))
-                .with(new AttributeTier<>(tier))
-                .build();
+    private static Map<FactoryTier, Machine<ImbuementFactoryTile>> createImbuementFactoryTypes() {
+        Map<FactoryTier, Machine<ImbuementFactoryTile>> types = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : FactoryTier.values()) {
+            types.put(tier, Machine.MachineBuilder
+                    .<ImbuementFactoryTile>createMachine(() -> ModBlockEntities.getImbuementFactory(tier), MekarsLang.DESCRIPTION_IMBUEMENT_FACTORY)
+                    .withGui(() -> ModMenus.getImbuementFactory(tier))
+                    .withEnergyConfig(ImbuementFactoryTile::getBaseEnergyUsage, () -> ImbuementFactoryTile.getBaseEnergyCapacity(tier))
+                    .withSideConfig(TransmissionType.ITEM, TransmissionType.ENERGY)
+                    .with(new AttributeFactoryType(FactoryType.INFUSING))
+                    .with(new AttributeTier<>(tier))
+                    .build());
+        }
+        // 升级链：除终极档外都指向下一档；终极档不挂，canBeUpgraded() 自然为 false
+        FactoryTier[] tiers = FactoryTier.values();
+        for (FactoryTier tier : tiers) {
+            if (tier.ordinal() < tiers.length - 1) {
+                FactoryTier next = tiers[tier.ordinal() + 1];
+                types.get(tier).add(new AttributeUpgradeable(() -> ModBlocks.getImbuementFactory(next)));
+            }
+        }
+        return types;
+    }
+
+    /** 取某一档的工厂方块类型。 */
+    public static Machine<ImbuementFactoryTile> getImbuementFactoryType(FactoryTier tier) {
+        return IMBUEMENT_FACTORY_TYPES.get(tier);
     }
 
     private ModBlockTypes() {

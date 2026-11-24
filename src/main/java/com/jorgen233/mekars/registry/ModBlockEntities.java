@@ -9,7 +9,11 @@ import mekanism.common.capabilities.Capabilities;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.registration.impl.TileEntityTypeDeferredRegister;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
+import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.base.TileEntityMekanism;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * 方块实体类型注册表。
@@ -52,21 +56,34 @@ public final class ModBlockEntities {
             .withSimple(Capabilities.CONFIG_CARD)
             .build();
 
-    /** 基础魔源灌注工厂的方块实体类型：{@code mekars:basic_imbuement_factory}。 */
-    public static final TileEntityTypeRegistryObject<ImbuementFactoryTile> BASIC_IMBUEMENT_FACTORY = registerImbuementFactory(ModBlocks.BASIC_IMBUEMENT_FACTORY);
-
     /**
-     * 注册一档魔源灌注工厂的方块实体。
+     * 四档魔源灌注工厂的方块实体类型：{@code mekars:<tier>_imbuement_factory}。
      *
-     * <p>方块实体走 Mek 的 {@code mekBuilder}：安全、物品、能量等能力自动挂好；
-     * 四档共用同一个 {@link ImbuementFactoryTile}，等级由方块属性决定，所以这里只需把方块传进去。</p>
+     * <p>四档共用同一个 {@link ImbuementFactoryTile}，等级由方块属性决定，所以这里只是把方块传进去。</p>
      */
-    private static TileEntityTypeRegistryObject<ImbuementFactoryTile> registerImbuementFactory(BlockRegistryObject<?, ?> block) {
-        return TYPES.mekBuilder(block, (pos, state) -> new ImbuementFactoryTile(block, pos, state))
-                .clientTicker(TileEntityMekanism::tickClient)
-                .serverTicker(TileEntityMekanism::tickServer)
-                .withSimple(Capabilities.CONFIG_CARD)
-                .build();
+    private static final Map<FactoryTier, TileEntityTypeRegistryObject<ImbuementFactoryTile>> IMBUEMENT_FACTORIES = registerImbuementFactories();
+
+    private static Map<FactoryTier, TileEntityTypeRegistryObject<ImbuementFactoryTile>> registerImbuementFactories() {
+        Map<FactoryTier, TileEntityTypeRegistryObject<ImbuementFactoryTile>> factories = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : FactoryTier.values()) {
+            BlockRegistryObject<?, ?> block = ModBlocks.getImbuementFactory(tier);
+            factories.put(tier, TYPES.mekBuilder(block, (pos, state) -> new ImbuementFactoryTile(block, pos, state))
+                    .clientTicker(TileEntityMekanism::tickClient)
+                    .serverTicker(TileEntityMekanism::tickServer)
+                    .withSimple(Capabilities.CONFIG_CARD)
+                    .build());
+        }
+        return factories;
+    }
+
+    /** 取某一档的工厂方块实体类型。 */
+    public static TileEntityTypeRegistryObject<ImbuementFactoryTile> getImbuementFactory(FactoryTier tier) {
+        return IMBUEMENT_FACTORIES.get(tier);
+    }
+
+    /** 全部四档工厂方块实体类型（按等级顺序）。 */
+    public static Iterable<TileEntityTypeRegistryObject<ImbuementFactoryTile>> getImbuementFactories() {
+        return IMBUEMENT_FACTORIES.values();
     }
 
     private ModBlockEntities() {

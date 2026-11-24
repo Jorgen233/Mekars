@@ -11,6 +11,10 @@ import com.jorgen233.mekars.menu.ImbuementMachineContainer;
 import com.jorgen233.mekars.menu.SourceGeneratorContainer;
 import mekanism.common.registration.impl.ContainerTypeDeferredRegister;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
+import mekanism.common.tier.FactoryTier;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * 容器（菜单）类型注册表。
@@ -36,9 +40,32 @@ public final class ModMenus {
     public static final ContainerTypeRegistryObject<DebugMachineContainer> DEBUG_MACHINE =
             CONTAINERS.register("debug_machine", DebugMachineTile.class, DebugMachineContainer::new);
 
-    /** 基础魔源灌注工厂的容器类型：{@code mekars:basic_imbuement_factory}。 */
-    public static final ContainerTypeRegistryObject<ImbuementFactoryContainer> BASIC_IMBUEMENT_FACTORY =
-            CONTAINERS.register("basic_imbuement_factory", ImbuementFactoryTile.class, ImbuementFactoryContainer::new);
+    /**
+     * 四档魔源灌注工厂的容器类型：{@code mekars:<tier>_imbuement_factory}。
+     *
+     * <p>四个容器类型共用一个容器类，容器在构造时按方块实体的等级挑对应类型。</p>
+     */
+    private static final Map<FactoryTier, ContainerTypeRegistryObject<ImbuementFactoryContainer>> IMBUEMENT_FACTORIES =
+            registerImbuementFactories();
+
+    private static Map<FactoryTier, ContainerTypeRegistryObject<ImbuementFactoryContainer>> registerImbuementFactories() {
+        Map<FactoryTier, ContainerTypeRegistryObject<ImbuementFactoryContainer>> factories = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : FactoryTier.values()) {
+            factories.put(tier, CONTAINERS.register(tier.getBaseTier().getLowerName() + "_imbuement_factory",
+                    ImbuementFactoryTile.class, ImbuementFactoryContainer::new));
+        }
+        return factories;
+    }
+
+    /** 取某一档的工厂容器类型（容器构造时用）。 */
+    public static ContainerTypeRegistryObject<ImbuementFactoryContainer> getImbuementFactory(FactoryTier tier) {
+        return IMBUEMENT_FACTORIES.get(tier);
+    }
+
+    /** 全部四档工厂容器类型（按等级顺序，注册屏幕用）。 */
+    public static Iterable<ContainerTypeRegistryObject<ImbuementFactoryContainer>> getImbuementFactories() {
+        return IMBUEMENT_FACTORIES.values();
+    }
 
     private ModMenus() {
     }

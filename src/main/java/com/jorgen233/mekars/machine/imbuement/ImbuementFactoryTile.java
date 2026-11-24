@@ -609,13 +609,15 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             if (!sourceOk) {
                 newFlags |= FLAG_MISSING_SOURCE;
             }
+            // 红石条件未满足时整机暂停：不推进进度、不耗电，已有进度保留
+            boolean redstoneOk = canFunction();
             for (int i = 0; i < progress.length; i++) {
                 boolean running = false;
                 boolean inputOk = recipe.input().test(inputs[i].getStack());
                 if (!inputOk) {
                     newFlags |= FLAG_MISSING_INPUT;
                 }
-                if (inputOk && pedestalsOk && sourceOk) {
+                if (inputOk && pedestalsOk && sourceOk && redstoneOk) {
                     if (!canOutput(i, recipe.output())) {
                         newFlags |= FLAG_OUTPUT_BLOCKED;
                         progress[i] = 0;

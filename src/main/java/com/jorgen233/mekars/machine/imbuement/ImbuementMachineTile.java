@@ -465,7 +465,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
             if (!outputOk) {
                 newFlags |= FLAG_OUTPUT_BLOCKED;
             }
-            if (inputOk && pedestalsOk && source >= recipe.source()) {
+            boolean materialOk = inputOk && pedestalsOk && source >= recipe.source();
+            if (materialOk && canFunction()) {
                 if (outputOk) {
                     long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
                     if (energyContainer.getEnergy() >= perTick) {
@@ -481,7 +482,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
                         newFlags |= FLAG_NO_ENERGY;
                     }
                 }
-            } else if (progress != 0) {
+            } else if (!materialOk && progress != 0) {
                 // 物料/魔源条件破裂：进度归零；输出被挡时停在原地，不倒退
                 progress = 0;
                 changed = true;

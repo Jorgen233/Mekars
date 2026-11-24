@@ -2,6 +2,8 @@ package com.jorgen233.mekars.registry;
 
 import com.hollingsworth.arsnouveau.setup.registry.CapabilityRegistry;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
+import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -28,10 +30,13 @@ public final class ModCapabilities {
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.IMBUEMENT_MACHINE.get(),
                 (blockEntity, side) -> blockEntity);
-        event.registerBlockEntity(
-                CapabilityRegistry.SOURCE_CAPABILITY,
-                ModBlockEntities.BASIC_IMBUEMENT_FACTORY.get(),
-                (blockEntity, side) -> blockEntity);
+        // 四档工厂同样吃魔源：支配之杖 / 中继器 / ArsEng 都要能认出它们
+        for (TileEntityTypeRegistryObject<ImbuementFactoryTile> factory : ModBlockEntities.getImbuementFactories()) {
+            event.registerBlockEntity(
+                    CapabilityRegistry.SOURCE_CAPABILITY,
+                    factory.get(),
+                    (blockEntity, side) -> blockEntity);
+        }
         event.registerBlockEntity(
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.SOURCE_GENERATOR.get(),

@@ -5,7 +5,11 @@ import com.jorgen233.mekars.block.ItemBlockImbuementFactory;
 import com.jorgen233.mekars.block.MekarsMachineBlock;
 import mekanism.common.registration.impl.BlockDeferredRegister;
 import mekanism.common.registration.impl.BlockRegistryObject;
+import mekanism.common.tier.FactoryTier;
 import net.minecraft.world.level.material.MapColor;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * 方块注册表。
@@ -36,11 +40,33 @@ public final class ModBlocks {
             "debug_machine",
             () -> new MekarsMachineBlock<>(ModBlockTypes.DEBUG_MACHINE_TYPE, props -> props.mapColor(MapColor.METAL)));
 
-    /** 基础魔源灌注工厂方块：{@code mekars:basic_imbuement_factory}。物品名按等级着色。 */
-    public static final BlockRegistryObject<?, ?> BASIC_IMBUEMENT_FACTORY = MACHINES.register(
-            "basic_imbuement_factory",
-            () -> new MekarsMachineBlock<>(ModBlockTypes.BASIC_IMBUEMENT_FACTORY_TYPE, props -> props.mapColor(MapColor.METAL)),
-            ItemBlockImbuementFactory::new);
+    /**
+     * 四档魔源灌注工厂方块：{@code mekars:<tier>_imbuement_factory}。
+     *
+     * <p>方块物品用 {@link ItemBlockImbuementFactory}，物品名按等级着色。</p>
+     */
+    private static final Map<FactoryTier, BlockRegistryObject<?, ?>> IMBUEMENT_FACTORIES = registerImbuementFactories();
+
+    private static Map<FactoryTier, BlockRegistryObject<?, ?>> registerImbuementFactories() {
+        Map<FactoryTier, BlockRegistryObject<?, ?>> factories = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : FactoryTier.values()) {
+            factories.put(tier, MACHINES.register(
+                    tier.getBaseTier().getLowerName() + "_imbuement_factory",
+                    () -> new MekarsMachineBlock<>(ModBlockTypes.getImbuementFactoryType(tier), props -> props.mapColor(MapColor.METAL)),
+                    ItemBlockImbuementFactory::new));
+        }
+        return factories;
+    }
+
+    /** 取某一档的魔源灌注工厂方块。 */
+    public static BlockRegistryObject<?, ?> getImbuementFactory(FactoryTier tier) {
+        return IMBUEMENT_FACTORIES.get(tier);
+    }
+
+    /** 全部四档工厂方块（按等级顺序）。 */
+    public static Iterable<BlockRegistryObject<?, ?>> getImbuementFactories() {
+        return IMBUEMENT_FACTORIES.values();
+    }
 
     private ModBlocks() {
     }

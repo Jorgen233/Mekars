@@ -1,7 +1,9 @@
 package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.registry.ModMenus;
+import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,7 +25,10 @@ public final class ClientSetup {
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.SOURCE_GENERATOR.get(), SourceGeneratorScreen::new);
         event.register(ModMenus.IMBUEMENT_MACHINE.get(), ImbuementScreen::new);
-        event.register(ModMenus.BASIC_IMBUEMENT_FACTORY.get(), ImbuementFactoryScreen::new);
+        // 四档工厂共用一个屏幕类
+        for (ContainerTypeRegistryObject<ImbuementFactoryContainer> factory : ModMenus.getImbuementFactories()) {
+            event.register(factory.get(), ImbuementFactoryScreen::new);
+        }
         event.register(ModMenus.DEBUG_MACHINE.get(), DebugMachineScreen::new);
     }
 }
