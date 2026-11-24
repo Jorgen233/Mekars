@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.setup.registry.ItemsRegistry;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.client.gui.GuiUtils;
+import mekanism.client.gui.GuiUtils.TilingDirection;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -14,19 +15,26 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
 /**
  * JEI 的「魔源灌注」配方页。
  *
- * <p>布局与配色全部沿用机器的 GUI：左侧魔源条 + 黄色魔源槽（{@code SlotType.EXTRA}）、中间红框输入 →
+ * <p>布局与配色沿用机器的 GUI：左侧魔源条 + 黄色魔源槽（{@code SlotType.EXTRA}）、中间红框输入 →
  * Mek 的进度箭头 → 蓝框输出、右侧绿框电力槽 + 能量条，最下面一行是基座槽（灰框，与机器界面同坐标）。</p>
+ *
+ * <p>魔源条用新生魔艺的魔源贴图平铺（与发电机里的魔源表同一张），能量条用 Mek 的 FE 绿纹理，
+ * 两条底纹都是 Mek 的 {@code gui/bar/base.png}，观感与机器界面一致。</p>
  *
  * <p>不放的：魔源消耗不做常驻文字，悬停左侧魔源条时用 tooltip 给出；电力槽只是装饰，没有交互；
  * 处理时间不显示（Mek 自己的配方页也不显示，时间属于机器配置而不是配方属性）。</p>
@@ -73,11 +81,20 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
     /** 箭头的循环填充周期：1 秒走满一圈。 */
     private static final long ARROW_CYCLE_MS = 1000L;
 
+    /**
+     * 槽底贴图的偏移。
+     *
+     * <p>JEI 的槽坐标是「物品位置」，18×18 的槽底要从 -1 开始画，物品才会落在槽内而不是压在左边框上。</p>
+     */
+    private static final int SLOT_OFFSET = -1;
+
     private static final ResourceLocation ARROW_TEXTURE =
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/progress/right.png");
-    /** Mek 的条底纹（与机器界面里 {@code GuiBar} 用的是同一张）。 */
     private static final ResourceLocation BAR_TEXTURE =
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/bar/base.png");
+    /** Mek 的 FE 能量条填充纹理（4×52，自带明暗分段）。 */
+    private static final ResourceLocation ENERGY_FILL =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/bar/vertical_power.png");
     private static final ResourceLocation SLOT_INPUT =
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/input.png");
     private static final ResourceLocation SLOT_OUTPUT =
@@ -88,10 +105,11 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/normal.png");
     private static final ResourceLocation SLOT_POWER =
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/power.png");
-
-    private static final int SOURCE_COLOR = 0xFF8A4FD0;
-    private static final int ENERGY_COLOR = 0xFF3FBF5F;
-    private static final int BOLT_COLOR = 0xFF1E1E1E;
+    private static final ResourceLocation SLOT_OVERLAY_POWER =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/overlay_power.png");
+    /** 新生魔艺的魔源贴图（与发电机魔源表同一张）。 */
+    private static final ResourceLocation MANA_STILL =
+            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "block/mana_still");
 
     private final IDrawable icon;
     private final IDrawable inputSlot;
@@ -100,6 +118,18 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
     private final IDrawable normalSlot;
     private final IDrawable powerSlot;
     private final ItemStack sourceIcon;
+    @Nullable
+    private TextureAtlasSprite manaSprite;
+
+    public ImbuementRecipeCategory(IGuiHelper helper) {
+        this.icon = helper.createDrawableItemStack(new ItemStack(ModBlocks.IMBUEMENT_MACHINE.get()));
+        this.inputSlot = slotDrawable(helper, SLOT_INPUT);
+        this.outputSlot = slotDrawable(helper, SLOT_OUTPUT);
+        this.extraSlot = slotDrawable(helper, SLOT_EXTRA);
+        this.normalSlot = slotDrawable(helper, SLOT_NORMAL);
+        this.powerSlot = slotDrawable(helper, SLOT_POWER);
+        this.sourceIcon = new ItemStack(ItemsRegistry.SOURCE_GEM.asItem());
+    }
 
     /**
      * 取一张 18×18 的 Mek 槽贴图。
@@ -111,16 +141,6 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
         return helper.drawableBuilder(texture, 0, 0, SLOT_SIZE, SLOT_SIZE)
                 .setTextureSize(SLOT_SIZE, SLOT_SIZE)
                 .build();
-    }
-
-    public ImbuementRecipeCategory(IGuiHelper helper) {
-        this.icon = helper.createDrawableItemStack(new ItemStack(ModBlocks.IMBUEMENT_MACHINE.get()));
-        this.inputSlot = slotDrawable(helper, SLOT_INPUT);
-        this.outputSlot = slotDrawable(helper, SLOT_OUTPUT);
-        this.extraSlot = slotDrawable(helper, SLOT_EXTRA);
-        this.normalSlot = slotDrawable(helper, SLOT_NORMAL);
-        this.powerSlot = slotDrawable(helper, SLOT_POWER);
-        this.sourceIcon = new ItemStack(ItemsRegistry.SOURCE_GEM.asItem());
     }
 
     @NotNull
@@ -154,10 +174,10 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
     @Override
     public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull ImbuementJeiRecipe recipe, @NotNull IFocusGroup focuses) {
         builder.addInputSlot(INPUT_X, IO_Y)
-                .setBackground(inputSlot, 0, 0)
+                .setBackground(inputSlot, SLOT_OFFSET, SLOT_OFFSET)
                 .addItemStacks(recipe.inputs());
         builder.addOutputSlot(OUTPUT_X, IO_Y)
-                .setBackground(outputSlot, 0, 0)
+                .setBackground(outputSlot, SLOT_OFFSET, SLOT_OFFSET)
                 .addIngredient(VanillaTypes.ITEM_STACK, recipe.output());
         List<List<ItemStack>> pedestals = recipe.pedestals();
         for (int i = 0; i < Math.min(pedestals.size(), ImbuementJeiRecipe.MAX_PEDESTALS); i++) {
@@ -166,7 +186,7 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
                 continue;
             }
             builder.addSlot(RecipeIngredientRole.CATALYST, PEDESTAL_X + i * PEDESTAL_STEP, PEDESTAL_Y)
-                    .setBackground(normalSlot, 0, 0)
+                    .setBackground(normalSlot, SLOT_OFFSET, SLOT_OFFSET)
                     .addItemStacks(stacks);
         }
     }
@@ -174,32 +194,45 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
     @Override
     public void draw(@NotNull ImbuementJeiRecipe recipe, @NotNull IRecipeSlotsView slots,
                      @NotNull GuiGraphics graphics, double mouseX, double mouseY) {
-        // 两条竖条照 Mek 配方页的做法画成"满格"：深色边框 + 暗底 + 内侧填充，只表示这台机器吃魔源与电
-        bar(graphics, BAR_X, BAR_Y, BAR_WIDTH, BAR_HEIGHT, SOURCE_COLOR);
-        bar(graphics, ENERGY_BAR_X, BAR_Y, BAR_WIDTH, BAR_HEIGHT, ENERGY_COLOR);
+        // 魔源条：Mek 的凹槽底纹 + 新生魔艺的魔源贴图平铺（动态流动，与发电机里的魔源表同一张）
+        drawBarFrame(graphics, BAR_X, BAR_Y);
+        drawMana(graphics, BAR_X + 1, BAR_Y + 1);
+        // 能量条：同一张底纹 + Mek 自带的 FE 绿纹理
+        drawBarFrame(graphics, ENERGY_BAR_X, BAR_Y);
+        graphics.blit(ENERGY_FILL, ENERGY_BAR_X + 1, BAR_Y + 1, 0, 0, BAR_WIDTH, BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT);
         // 魔源槽：黄色（SlotType.EXTRA）+ 源宝石图标，纯装饰，消耗量走 tooltip
-        extraSlot.draw(graphics, SOURCE_SLOT_X, SLOT_Y);
-        graphics.renderItem(sourceIcon, SOURCE_SLOT_X + 1, SLOT_Y + 1);
-        // 电力槽：绿框 + 深色闪电（SlotType.POWER + SlotOverlay.POWER 的配色），纯装饰
-        powerSlot.draw(graphics, POWER_SLOT_X, SLOT_Y);
-        drawBolt(graphics, POWER_SLOT_X, SLOT_Y, BOLT_COLOR);
+        extraSlot.draw(graphics, SOURCE_SLOT_X + SLOT_OFFSET, SLOT_Y + SLOT_OFFSET);
+        graphics.renderItem(sourceIcon, SOURCE_SLOT_X, SLOT_Y);
+        // 电力槽：绿框 + Mek 的闪电叠层（SlotType.POWER + SlotOverlay.POWER），纯装饰
+        powerSlot.draw(graphics, POWER_SLOT_X + SLOT_OFFSET, SLOT_Y + SLOT_OFFSET);
+        graphics.blit(SLOT_OVERLAY_POWER, POWER_SLOT_X + SLOT_OFFSET, SLOT_Y + SLOT_OFFSET, 0, 0,
+                SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE);
         drawArrow(graphics);
     }
 
-    /**
-     * 竖向满格条：底纹直接用 Mek 自己的 bar 贴图（{@code GuiUtils.renderExtendedTexture} 的 9 宫格拉伸），
-     * 与机器界面里 {@code GuiBar} 画出来的完全一样；内侧按 {@code GuiSourceBar} 的做法填 1px 缩进的色块。
-     */
-    private static void bar(GuiGraphics graphics, int x, int y, int width, int height, int fill) {
-        GuiUtils.renderExtendedTexture(graphics, BAR_TEXTURE, 2, 2, x, y, width + 2, height + 2);
-        graphics.fill(x + 1, y + 1, x + width + 1, y + height + 1, fill);
+    /** Mek 的条底纹：9 宫格拉伸，长宽各留 1px 给内侧内容。 */
+    private static void drawBarFrame(GuiGraphics graphics, int x, int y) {
+        GuiUtils.renderExtendedTexture(graphics, BAR_TEXTURE, 2, 2, x, y, BAR_WIDTH + 2, BAR_HEIGHT + 2);
     }
 
-    /** 电力槽里的闪电：深色三段落差，压在亮绿槽底上才看得清。 */
-    private static void drawBolt(GuiGraphics graphics, int x, int y, int color) {
-        graphics.fill(x + 9, y + 4, x + 12, y + 9, color);
-        graphics.fill(x + 6, y + 9, x + 12, y + 12, color);
-        graphics.fill(x + 8, y + 12, x + 11, y + 15, color);
+    /**
+     * 把魔源贴图平铺进条的内部（满格）。
+     *
+     * <p>{@code GuiUtils.drawTiledSprite} 是**从 y 起点向上**铺的，所以起点要给条的底边，
+     * 否则整块贴图会跑到条的正上方去。</p>
+     */
+    private void drawMana(GuiGraphics graphics, int x, int y) {
+        GuiUtils.drawTiledSprite(graphics, x, y + BAR_HEIGHT, 0, BAR_WIDTH, BAR_HEIGHT,
+                manaSprite(), 16, 16, 0, TilingDirection.UP_RIGHT);
+    }
+
+    private TextureAtlasSprite manaSprite() {
+        if (manaSprite == null) {
+            manaSprite = Minecraft.getInstance()
+                    .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
+                    .apply(MANA_STILL);
+        }
+        return manaSprite;
     }
 
     /** Mek 的进度箭头：先画空箭头，再按时间比例把填充行贴上去，循环 0→1。 */
