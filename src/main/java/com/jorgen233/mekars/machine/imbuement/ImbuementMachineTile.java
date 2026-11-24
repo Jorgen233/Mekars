@@ -51,6 +51,7 @@ import java.util.function.Predicate;
  * <ol>
  *   <li>按玩家选中的配方校验主输入、基座原料与魔源；</li>
  *   <li>有电时推进进度，完成时扣 1 个主输入、扣配方的魔源、产物进输出槽，基座物品不消耗；</li>
+ *   <li>换配方时把基座物品、以及不再适用于新配方的主输入一并退回玩家；</li>
  *   <li>进度/魔源/基座数/状态位/选中索引/配方代际通过容器追踪器同步给界面，不再单独发包。</li>
  * </ol>
  *
@@ -111,7 +112,15 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     private InputInventorySlot inputSlot;
     private OutputInventorySlot outputSlot;
-    private List<BasicInventorySlot> pedestalSlots = List.of();
+    /**
+     * 基座槽，唯一赋值点是 {@link #getInitialInventory(IContentsListener)}。
+     *
+     * <p>本字段<b>不得</b>写实例初始化器（例如 {@code = List.of()}）：Mek 在 {@code super(...)} 期间
+     * 就会调用 {@link #getInitialInventory(IContentsListener)}，而实例初始化器在 {@code super(...)}
+     * 返回之后才执行，会把刚赋好的槽位列表整条覆盖成空表——表现为放对基座仍报「基座不齐」、
+     * 换配方不退物。</p>
+     */
+    private List<BasicInventorySlot> pedestalSlots;
 
     /** 魔源缓存。 */
     private int source;
@@ -322,7 +331,12 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         return selectedRecipeId;
     }
 
-    /** 换配方：先把基座物品退回玩家，再复位进度并按新配方重算基座数量。 */
+    /**
+     * 换配方：先把基座物品退回玩家，再复位进度并按新配方重算基座数量。
+     *
+     * <p>若主输入槽里的物品不适用于新配方（例如从「金锭」换成「紫水晶」这类输入不同的配方），
+     * 也把输入槽的物品一并退回玩家，避免它卡在一个永远放不进新配方原料的槽里。</p>
+     */
     public void setSelectedRecipe(@Nullable ResourceLocation recipeId, @Nullable net.minecraft.server.level.ServerPlayer player) {
         String newId = recipeId == null ? "" : recipeId.toString();
         if (newId.equals(selectedRecipeId)) {
@@ -340,6 +354,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         recipeGeneration = snapshot == null ? -1 : ImbuementRecipes.generation();
         pedestalCount = snapshot == null ? 0 : Math.min(snapshot.pedestalCount(), PEDESTAL_MAX);
         selectedIndex = snapshot == null ? -1 : ImbuementRecipes.indexOf(server, recipeId);
+        // 用新快照判断输入槽是否还适用；清空选择（无配方）时输入不设限，保持原物
+        refundMismatchedInput(player);
         progress = 0;
         flags = 0;
         setChanged();
@@ -355,12 +371,35 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
             ItemStack refund = stack.copy();
             // 清空必须真正生效：否则退还与槽内留存会同时成立，变成复制
             slot.setStackUnchecked(ItemStack.EMPTY);
-            if (player != null) {
-                // 背包放不下的部分由 placeItemBackInInventory 掉在玩家脚下，不会丢失
-                player.getInventory().placeItemBackInInventory(refund);
-            } else if (level != null && !level.isClientSide) {
-                Block.popResource(level, worldPosition, refund);
-            }
+            giveBack(player, refund);
+        }
+    }
+
+    /** 主输入槽的物品不适用于当前选中配方时退回玩家；没有配方或仍然适用则原地保留。 */
+    private void refundMismatchedInput(@Nullable net.minecraft.server.level.ServerPlayer player) {
+        ItemStack stack = inputSlot.getStack();
+        if (stack.isEmpty()) {
+            return;
+        }
+        if (selectedRecipe != null && selectedRecipe.input().test(stack)) {
+            return;
+        }
+        // 新配方确实不认这堆原料：同样先清槽再退还，顺序不能反
+        ItemStack refund = stack.copy();
+        inputSlot.setStackUnchecked(ItemStack.EMPTY);
+        giveBack(player, refund);
+    }
+
+    /** 把一份物品交给玩家（背包放不下就掉在脚下）；玩家不在时直接掉在方块位置。 */
+    private void giveBack(@Nullable net.minecraft.server.level.ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        if (player != null) {
+            // 背包放不下的部分由 placeItemBackInInventory 掉在玩家脚下，不会丢失
+            player.getInventory().placeItemBackInInventory(stack);
+        } else if (level != null && !level.isClientSide) {
+            Block.popResource(level, worldPosition, stack);
         }
     }
 
