@@ -453,19 +453,22 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
             boolean inputOk = recipe.input().test(inputSlot.getStack());
             boolean pedestalsOk = pedestalsMatch(recipe);
             boolean outputOk = canOutput(recipe.output());
+            boolean sourceOk = source >= recipe.source();
             if (!inputOk) {
                 newFlags |= FLAG_MISSING_INPUT;
             }
             if (!pedestalsOk) {
                 newFlags |= FLAG_MISSING_PEDESTALS;
             }
-            if (source < recipe.source()) {
+            // 魔源只在「有料可做、基座齐、输出收得下、红石允许」时才报：
+            // 空转或别的条件先卡住时，魔源低于一次消耗并不影响机器，报出来只会是噪音
+            if (!sourceOk && inputOk && pedestalsOk && outputOk && canFunction()) {
                 newFlags |= FLAG_MISSING_SOURCE;
             }
             if (!outputOk) {
                 newFlags |= FLAG_OUTPUT_BLOCKED;
             }
-            boolean materialOk = inputOk && pedestalsOk && source >= recipe.source();
+            boolean materialOk = inputOk && pedestalsOk && sourceOk;
             if (materialOk && canFunction()) {
                 if (outputOk) {
                     long perTick = Math.max(1L, energyContainer.getEnergyPerTick());

@@ -610,16 +610,19 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
                 newFlags |= FLAG_MISSING_PEDESTALS;
             }
             boolean sourceOk = source >= recipe.source();
-            if (!sourceOk) {
-                newFlags |= FLAG_MISSING_SOURCE;
-            }
             // 红石条件未满足时整机暂停：不推进进度、不耗电，已有进度保留
             boolean redstoneOk = canFunction();
             for (int i = 0; i < progress.length; i++) {
                 boolean running = false;
                 boolean inputOk = recipe.input().test(inputs[i].getStack());
+                boolean outputOk = canOutput(i, recipe.output());
                 if (!inputOk) {
                     newFlags |= FLAG_MISSING_INPUT;
+                }
+                // 魔源只在「有料可做、基座齐、输出收得下」时才报：空转或别的条件先卡住时，
+                // 魔源低于一次消耗并不影响机器，报出来只会是噪音
+                if (!sourceOk && inputOk && pedestalsOk && outputOk && redstoneOk) {
+                    newFlags |= FLAG_MISSING_SOURCE;
                 }
                 if (inputOk && pedestalsOk && sourceOk && redstoneOk) {
                     if (!canOutput(i, recipe.output())) {
