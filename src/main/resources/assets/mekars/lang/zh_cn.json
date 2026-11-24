@@ -29,6 +29,8 @@
   "mekars.status.imbuement.no_energy": "能量不足",
   "mekars.gui.page": "第 %s / %s 页",
   "mekars.gui.select_recipe": "选择配方",
+  "mekars.gui.prev_page": "上一页",
+  "mekars.gui.next_page": "下一页",
   "mekars.gui.test_tab": "测试",
   "mekars.gui.test_window": "测试窗口",
   "mekars.gui.test_button": "测试按钮 %s（无功能）"

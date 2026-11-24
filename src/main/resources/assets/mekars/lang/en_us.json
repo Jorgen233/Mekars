@@ -29,6 +29,8 @@
   "mekars.status.imbuement.no_energy": "Not enough energy",
   "mekars.gui.page": "Page %s / %s",
   "mekars.gui.select_recipe": "Select recipe",
+  "mekars.gui.prev_page": "Previous page",
+  "mekars.gui.next_page": "Next page",
   "mekars.gui.test_tab": "Test",
   "mekars.gui.test_window": "Test Window",
   "mekars.gui.test_button": "Test button %s (no function)"
