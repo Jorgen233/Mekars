@@ -26,11 +26,13 @@ import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.upgrade.IUpgradeData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -40,6 +42,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -467,6 +470,50 @@ public class SourceConverterTile extends MekarsMachineTile
     public void dump() {
         setSource(0);
         setChanged();
+    }
+
+    // ------------------------------------------------------------------
+    // 安装器升级的数据迁移
+    // ------------------------------------------------------------------
+
+    /**
+     * 安装器升级时把能量、进度、槽位内容、侧配置与魔源一起交出去。
+     *
+     * <p>基类的 {@code MachineUpgradeData} 不含魔源，所以用 {@link ConverterUpgradeData} 多带一份；
+     * 目标机器（转化工厂）也是按这个类型取回魔源。</p>
+     */
+    @Nullable
+    @Override
+    public IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+        return new ConverterUpgradeData(provider, redstone, getControlType(), energyContainer, new int[]{progress},
+                energySlot, List.of(inputSlot), List.of(jarSlot), false, getComponents(), new int[]{source});
+    }
+
+    @Override
+    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+        if (upgradeData instanceof ConverterUpgradeData data) {
+            redstone = data.redstone;
+            setControlType(data.controlType);
+            energyContainer.setEnergy(data.energyContainer.getEnergy());
+            if (data.progress.length > 0) {
+                progress = Mth.clamp(data.progress[0], 0, getProcessTicks());
+            }
+            energySlot.deserializeNBT(provider, data.energySlot.serializeNBT(provider));
+            if (!data.inputSlots.isEmpty()) {
+                inputSlot.deserializeNBT(provider, data.inputSlots.getFirst().serializeNBT(provider));
+            }
+            if (!data.outputSlots.isEmpty()) {
+                jarSlot.setStack(data.outputSlots.getFirst().getStack());
+            }
+            for (ITileComponent component : getComponents()) {
+                component.read(data.components, provider);
+            }
+            setSource(data.source.length > 0 ? data.source[0] : 0);
+            appliedSpeedUpgrades = -1;
+            setChanged();
+        } else {
+            super.parseUpgradeData(provider, upgradeData);
+        }
     }
 
     // ------------------------------------------------------------------

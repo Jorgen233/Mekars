@@ -15,7 +15,6 @@ import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.base.TileEntityMekanism;
 
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -98,7 +97,7 @@ public final class ModBlockEntities {
     }
 
     /**
-     * 魔源转化工厂的方块实体类型：目前只放出基础档 {@code mekars:basic_source_converter_factory}。
+     * 四档魔源转化工厂的方块实体类型：{@code mekars:<tier>_source_converter_factory}。
      *
      * <p>各档共用同一个 {@link SourceConverterFactoryTile}，等级由方块属性决定，所以这里只是把方块传进去。</p>
      */
@@ -107,7 +106,7 @@ public final class ModBlockEntities {
 
     private static Map<FactoryTier, TileEntityTypeRegistryObject<SourceConverterFactoryTile>> registerSourceConverterFactories() {
         Map<FactoryTier, TileEntityTypeRegistryObject<SourceConverterFactoryTile>> factories = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : List.of(FactoryTier.BASIC)) {
+        for (FactoryTier tier : FactoryTier.values()) {
             BlockRegistryObject<?, ?> block = ModBlocks.getSourceConverterFactory(tier);
             factories.put(tier, TYPES.mekBuilder(block, (pos, state) -> new SourceConverterFactoryTile(block, pos, state))
                     .clientTicker(TileEntityMekanism::tickClient)
@@ -123,7 +122,7 @@ public final class ModBlockEntities {
         return SOURCE_CONVERTER_FACTORIES.get(tier);
     }
 
-    /** 已放出资源的魔源转化工厂方块实体类型（按等级顺序）。 */
+    /** 四档魔源转化工厂方块实体类型（按等级顺序）。 */
     public static Iterable<TileEntityTypeRegistryObject<SourceConverterFactoryTile>> getSourceConverterFactories() {
         return SOURCE_CONVERTER_FACTORIES.values();
     }

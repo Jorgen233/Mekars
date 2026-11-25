@@ -15,7 +15,6 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tier.FactoryTier;
 
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -73,13 +72,14 @@ public final class ModBlockTypes {
      * 顺序即界面页签顺序：物品 → 魔源 → 电力。魔源这一页是「输出 / 无」六面开关，
      * 由 {@code SourceFaces#setupOutput} 承载，自动弹出可用。</p>
      *
-     * <p>安装器升级链（→ 基础魔源转化工厂）在工厂落地时再挂。</p>
+     * <p>安装器升级链：本机 → 基础魔源转化工厂。</p>
      */
     public static final Machine<SourceConverterTile> SOURCE_CONVERTER_TYPE = Machine.MachineBuilder
             .createMachine(() -> ModBlockEntities.SOURCE_CONVERTER, MekarsLang.DESCRIPTION_SOURCE_CONVERTER)
             .withGui(() -> ModMenus.SOURCE_CONVERTER)
             .withEnergyConfig(SourceConverterTile::getBaseEnergyUsage, SourceConverterTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
+            .with(new AttributeUpgradeable(() -> ModBlocks.getSourceConverterFactory(FactoryTier.BASIC)))
             .build();
 
     /**
@@ -139,20 +139,20 @@ public final class ModBlockTypes {
     }
 
     /**
-     * 魔源转化工厂方块类型：目前只放出基础档 {@code mekars:basic_source_converter_factory}。
+     * 四档魔源转化工厂方块类型：{@code mekars:<tier>_source_converter_factory}。
      *
      * <p>工厂沿用普通机器的一切（朝向、激活状态、安全、红石、比较器、默认升级支持），
      * 额外挂三样 Mek 工厂需要的东西：{@code AttributeFactoryType}（构造 {@code TileEntityFactory} 时必需）、
      * {@code AttributeTier<FactoryTier>}（并行槽数）与 {@code AttributeEnergy}（耗电按单列值、容量随并行数放大）。</p>
      *
-     * <p>安装器升级链（单方块转化机 → 基础 → 高级 → 精英 → 终极）在四档齐备时再接。</p>
+     * <p>安装器升级链：单方块转化机 → 基础 → 高级 → 精英 → 终极，终极档不挂 {@code AttributeUpgradeable}。</p>
      */
     private static final Map<FactoryTier, Machine<SourceConverterFactoryTile>> SOURCE_CONVERTER_FACTORY_TYPES =
             createSourceConverterFactoryTypes();
 
     private static Map<FactoryTier, Machine<SourceConverterFactoryTile>> createSourceConverterFactoryTypes() {
         Map<FactoryTier, Machine<SourceConverterFactoryTile>> types = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : List.of(FactoryTier.BASIC)) {
+        for (FactoryTier tier : FactoryTier.values()) {
             types.put(tier, Machine.MachineBuilder
                     .<SourceConverterFactoryTile>createMachine(() -> ModBlockEntities.getSourceConverterFactory(tier),
                             MekarsLang.DESCRIPTION_SOURCE_CONVERTER_FACTORY)
@@ -163,6 +163,14 @@ public final class ModBlockTypes {
                     .with(new AttributeFactoryType(FactoryType.SMELTING))
                     .with(new AttributeTier<>(tier))
                     .build());
+        }
+        // 升级链：除终极档外都指向下一档；终极档不挂，canBeUpgraded() 自然为 false
+        FactoryTier[] tiers = FactoryTier.values();
+        for (FactoryTier tier : tiers) {
+            if (tier.ordinal() < tiers.length - 1) {
+                FactoryTier next = tiers[tier.ordinal() + 1];
+                types.get(tier).add(new AttributeUpgradeable(() -> ModBlocks.getSourceConverterFactory(next)));
+            }
         }
         return types;
     }

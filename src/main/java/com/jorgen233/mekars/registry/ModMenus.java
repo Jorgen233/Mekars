@@ -18,7 +18,6 @@ import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import mekanism.common.tier.FactoryTier;
 
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -77,7 +76,7 @@ public final class ModMenus {
     }
 
     /**
-     * 魔源转化工厂的容器类型：目前只放出基础档 {@code mekars:basic_source_converter_factory}。
+     * 四档魔源转化工厂的容器类型：{@code mekars:<tier>_source_converter_factory}。
      *
      * <p>各档共用一个容器类，容器在构造时按方块实体的等级挑对应类型。</p>
      */
@@ -86,7 +85,7 @@ public final class ModMenus {
 
     private static Map<FactoryTier, ContainerTypeRegistryObject<SourceConverterFactoryContainer>> registerSourceConverterFactories() {
         Map<FactoryTier, ContainerTypeRegistryObject<SourceConverterFactoryContainer>> factories = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : List.of(FactoryTier.BASIC)) {
+        for (FactoryTier tier : FactoryTier.values()) {
             factories.put(tier, CONTAINERS.register(tier.getBaseTier().getLowerName() + "_source_converter_factory",
                     SourceConverterFactoryTile.class, SourceConverterFactoryContainer::new));
         }
@@ -98,7 +97,7 @@ public final class ModMenus {
         return SOURCE_CONVERTER_FACTORIES.get(tier);
     }
 
-    /** 已放出资源的魔源转化工厂容器类型（按等级顺序，注册屏幕用）。 */
+    /** 四档魔源转化工厂容器类型（按等级顺序，注册屏幕用）。 */
     public static Iterable<ContainerTypeRegistryObject<SourceConverterFactoryContainer>> getSourceConverterFactories() {
         return SOURCE_CONVERTER_FACTORIES.values();
     }

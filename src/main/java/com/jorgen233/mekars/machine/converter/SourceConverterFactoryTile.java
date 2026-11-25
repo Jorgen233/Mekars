@@ -26,6 +26,7 @@ import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.BasicInventorySlot;
+import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.FactoryInputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
@@ -36,6 +37,7 @@ import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.factory.TileEntityFactory;
 import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.upgrade.IUpgradeData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -575,6 +577,52 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
     @Override
     public long getLastUsage() {
         return lastUsage;
+    }
+
+    // ------------------------------------------------------------------
+    // 安装器升级的数据迁移
+    // ------------------------------------------------------------------
+
+    /**
+     * 找到基类在 {@code getInitialInventory} 里建的那个电力槽。
+     *
+     * <p>电力槽由 {@link TileEntityFactory} 自己创建，字段是包级私有的、本类访问不到，
+     * 所以按类型从物品槽列表里捞回来（槽位坐标是版面表里的 (7,13)）。</p>
+     */
+    @Nullable
+    private EnergyInventorySlot findEnergySlot() {
+        for (IInventorySlot slot : getInventorySlots(null)) {
+            if (slot instanceof EnergyInventorySlot energy) {
+                return energy;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    @Override
+    public IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+        EnergyInventorySlot energy = findEnergySlot();
+        if (energy == null) {
+            // 找不到电力槽就不提供升级数据：安装器会拒绝升级，而不是把物品弄丢
+            return null;
+        }
+        return new ConverterUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress,
+                energy, inputSlots, outputSlots, isSorting(), getComponents(), lanes());
+    }
+
+    @Override
+    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+        // 基类只认 MachineUpgradeData，子类的额外字段要在基类迁移完之后补
+        super.parseUpgradeData(provider, upgradeData);
+        if (upgradeData instanceof ConverterUpgradeData data) {
+            int[] lanes = lanes();
+            int capacity = getLaneCapacity();
+            for (int i = 0; i < lanes.length; i++) {
+                lanes[i] = i < data.source.length ? Mth.clamp(data.source[i], 0, capacity) : 0;
+            }
+            setChanged();
+        }
     }
 
     // ------------------------------------------------------------------

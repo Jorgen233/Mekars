@@ -9,7 +9,6 @@ import mekanism.common.tier.FactoryTier;
 import net.minecraft.world.level.material.MapColor;
 
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -75,15 +74,7 @@ public final class ModBlocks {
     }
 
     /**
-     * 目前放出资源的魔源转化工厂档位。
-     *
-     * <p>先只放基础档 {@code mekars:basic_source_converter_factory}，其余三档的方块、方块实体与资源
-     * 随档位一起补上。</p>
-     */
-    private static final List<FactoryTier> SOURCE_CONVERTER_FACTORY_TIERS = List.of(FactoryTier.BASIC);
-
-    /**
-     * 魔源转化工厂方块：{@code mekars:<tier>_source_converter_factory}。
+     * 四档魔源转化工厂方块：{@code mekars:<tier>_source_converter_factory}。
      *
      * <p>方块物品用 {@link ItemBlockImbuementFactory}，物品名按等级着色。</p>
      */
@@ -92,7 +83,7 @@ public final class ModBlocks {
 
     private static Map<FactoryTier, BlockRegistryObject<?, ?>> registerSourceConverterFactories() {
         Map<FactoryTier, BlockRegistryObject<?, ?>> factories = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : SOURCE_CONVERTER_FACTORY_TIERS) {
+        for (FactoryTier tier : FactoryTier.values()) {
             factories.put(tier, MACHINES.register(
                     tier.getBaseTier().getLowerName() + "_source_converter_factory",
                     () -> new MekarsMachineBlock<>(ModBlockTypes.getSourceConverterFactoryType(tier), props -> props.mapColor(MapColor.METAL)),
@@ -106,7 +97,7 @@ public final class ModBlocks {
         return SOURCE_CONVERTER_FACTORIES.get(tier);
     }
 
-    /** 已放出资源的魔源转化工厂方块（按等级顺序）。 */
+    /** 四档魔源转化工厂方块（按等级顺序）。 */
     public static Iterable<BlockRegistryObject<?, ?>> getSourceConverterFactories() {
         return SOURCE_CONVERTER_FACTORIES.values();
     }
