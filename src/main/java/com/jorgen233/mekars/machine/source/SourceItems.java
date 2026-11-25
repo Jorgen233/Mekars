@@ -21,7 +21,7 @@ import java.util.List;
  * {@code data/mekars/tags/item/source_items.json} 里加注册名即可，整合包也能覆盖。</p>
  *
  * <p>标签里的物品还必须在 {@link SourceInputSlot} 那边有折算方式，否则机器不会真的收：
- * 魔源宝石 / 魔源宝石块按注册名折算，容器类（如 Ars 的源罐）靠 {@code ars_nouveau:block_fill_contents}
+ * 魔源宝石 / 魔源宝石块 / 富集魔源宝石按注册名折算，容器类（如 Ars 的源罐）靠 {@code ars_nouveau:block_fill_contents}
  * 数据组件。配方查看器里容器会显示成装满的样子，这样玩家一眼看得出它是个容器。</p>
  */
 public final class SourceItems {
@@ -46,6 +46,7 @@ public final class SourceItems {
         if (stacks.isEmpty()) {
             stacks.add(new ItemStack(Items.SOURCE_GEM));
             stacks.add(new ItemStack(Items.SOURCE_GEM_BLOCK));
+            stacks.add(new ItemStack(Items.ENRICHED_SOURCE_GEM));
         }
         return stacks;
     }
@@ -68,6 +69,7 @@ public final class SourceItems {
 
         private static final Item SOURCE_GEM = item("ars_nouveau", "source_gem");
         private static final Item SOURCE_GEM_BLOCK = item("ars_nouveau", "source_gem_block");
+        private static final Item ENRICHED_SOURCE_GEM = item(MekArsMod.MODID, "enriched_source_gem");
 
         private static Item item(String namespace, String path) {
             return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(namespace, path));

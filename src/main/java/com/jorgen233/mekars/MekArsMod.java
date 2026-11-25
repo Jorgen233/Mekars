@@ -4,6 +4,7 @@ import com.jorgen233.mekars.registry.ModBlockEntities;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.registry.ModCreativeTabs;
 import com.jorgen233.mekars.registry.ModDataComponents;
+import com.jorgen233.mekars.registry.ModItems;
 import com.jorgen233.mekars.registry.ModMenus;
 import com.jorgen233.mekars.registry.ModRecipeSerializers;
 import com.mojang.logging.LogUtils;
@@ -35,6 +36,8 @@ public class MekArsMod {
     private static final String TESTED_MEKANISM_PREFIX = "10.7.";
 
     public MekArsMod(IEventBus modEventBus, ModContainer modContainer) {
+        // 物品（富集魔源宝石这类不依附方块的物品）
+        ModItems.ITEMS.register(modEventBus);
         // 方块（BlockItem 由 BlockDeferredRegister 自动注册）
         ModBlocks.MACHINES.register(modEventBus);
         // 方块实体类型

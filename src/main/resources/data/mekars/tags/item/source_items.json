@@ -3,6 +3,7 @@
   "values": [
     "ars_nouveau:source_gem",
     "ars_nouveau:source_gem_block",
-    "ars_nouveau:source_jar"
+    "ars_nouveau:source_jar",
+    "mekars:enriched_source_gem"
   ]
 }

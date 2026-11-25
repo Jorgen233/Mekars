@@ -3,6 +3,7 @@ package com.jorgen233.mekars.machine.source;
 import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
 import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
 import com.jorgen233.mekars.Config;
+import com.jorgen233.mekars.MekArsMod;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -33,6 +34,10 @@ public class SourceInputSlot extends BasicInventorySlot {
     private static final ResourceLocation SOURCE_GEM_BLOCK =
             ResourceLocation.fromNamespaceAndPath("ars_nouveau", "source_gem_block");
 
+    /** 富集魔源宝石的注册键（本模组物品，由 Mek 富集配方产出）。 */
+    private static final ResourceLocation ENRICHED_SOURCE_GEM =
+            ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "enriched_source_gem");
+
     /** 没有可搬的魔源时 {@link #feed(int, int)} 的返回值。 */
     public static final int NOTHING_FED = -1;
 
@@ -59,9 +64,9 @@ public class SourceInputSlot extends BasicInventorySlot {
     }
 
     /**
-     * 整件物品的魔源折算值：魔源宝石一枚 {@code sourcePerGem}，宝石块四倍。
+     * 整件物品的魔源折算值：魔源宝石一枚 {@code sourcePerGem}，宝石块四倍，富集魔源宝石八倍。
      *
-     * @return 0 表示不是这两种物品
+     * @return 0 表示不是这几种物品
      */
     public static int getConversionValue(ItemStack stack) {
         if (stack.isEmpty()) {
@@ -74,6 +79,9 @@ public class SourceInputSlot extends BasicInventorySlot {
         }
         if (SOURCE_GEM_BLOCK.equals(id)) {
             return perGem * 4;
+        }
+        if (ENRICHED_SOURCE_GEM.equals(id)) {
+            return perGem * 8;
         }
         return 0;
     }

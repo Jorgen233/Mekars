@@ -1,0 +1,11 @@
+{
+  "type": "mekanism:enriching",
+  "input": {
+    "count": 1,
+    "item": "ars_nouveau:source_gem"
+  },
+  "output": {
+    "count": 1,
+    "id": "mekars:enriched_source_gem"
+  }
+}

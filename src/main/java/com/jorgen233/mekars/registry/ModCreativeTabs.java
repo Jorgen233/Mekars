@@ -34,6 +34,8 @@ public final class ModCreativeTabs {
                             output.accept(factory.get());
                         }
                         output.accept(ModBlocks.DEBUG_MACHINE.get());
+                        // 富集魔源宝石（材料，由 Mek 富集配方产出）
+                        output.accept(ModItems.ENRICHED_SOURCE_GEM.get());
                     })
                     .build());
 
