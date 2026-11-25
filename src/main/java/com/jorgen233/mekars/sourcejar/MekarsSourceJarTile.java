@@ -2,6 +2,8 @@ package com.jorgen233.mekars.sourcejar;
 
 import com.hollingsworth.arsnouveau.api.client.ITooltipProvider;
 import com.hollingsworth.arsnouveau.api.source.AbstractSourceMachine;
+import com.hollingsworth.arsnouveau.api.source.ISpecialSourceProvider;
+import com.hollingsworth.arsnouveau.api.source.SourceManager;
 import com.hollingsworth.arsnouveau.common.capability.SourceStorage;
 import com.jorgen233.mekars.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -16,7 +18,8 @@ import java.util.List;
  *
  * <p>直接继承 Ars 的 {@link AbstractSourceMachine}，因此魔源 NBT 读写、{@code ISourceCap}、
  * 物品组件的 {@code applyImplicitComponents} / {@code collectImplicitComponents}（破坏 / 放置往返）
- * 全部与 Ars 源罐一致；本类只做两件事：按等级给出容量，以及把容量换算成 {@code fill} 方块状态。
+ * 全部与 Ars 源罐一致；本类做三件事：按等级给出容量、把容量换算成 {@code fill} 方块状态、
+ * 以及把自己登记成 Ars 的「特殊魔源提供者」让附魔装置认得它。
  * 另外实现 Ars 的 {@link ITooltipProvider}，让准心指向罐子时沿用 Ars 的「充满程度：x%」文本；
  * Jade 面板的容量条由客户端插件单独绘制。</p>
  */
@@ -24,9 +27,27 @@ public class MekarsSourceJarTile extends AbstractSourceMachine implements IToolt
 
     private final SourceJarTier tier;
 
+    /** 登记进 Ars {@code SourceManager} 的包装；只在服务端使用。 */
+    private final ISpecialSourceProvider provider = new MekarsSourceJarProvider(this);
+
     public MekarsSourceJarTile(SourceJarTier tier, BlockPos pos, BlockState state) {
         super(ModBlockEntities.sourceJar(tier), pos, state);
         this.tier = tier;
+    }
+
+    /**
+     * 罐子加载时登记为 Ars 的「特殊魔源提供者」。
+     *
+     * <p>Ars 的附魔装置与收集型 / 存放型中转器只扫描 {@code SourceJarTile} 与
+     * {@code SourceManager} 登记项，本模组的罐子必须自己登记才会被识别。失效（被拆、区块重载后换成
+     * 新实例）时由 {@code SourceManager} 每 60 tick 清理，不会从已消失的罐子里扣源。</p>
+     */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide) {
+            SourceManager.INSTANCE.addInterface(level, provider);
+        }
     }
 
     /** 本方块实体的等级。 */
