@@ -2,6 +2,7 @@ package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
+import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
 import com.jorgen233.mekars.registry.ModMenus;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import net.neoforged.api.distmarker.Dist;
@@ -29,6 +30,10 @@ public final class ClientSetup {
         // 四档工厂共用一个屏幕类
         for (ContainerTypeRegistryObject<ImbuementFactoryContainer> factory : ModMenus.getImbuementFactories()) {
             event.register(factory.get(), ImbuementFactoryScreen::new);
+        }
+        // 魔源转化工厂各档同样共用一个屏幕类
+        for (ContainerTypeRegistryObject<SourceConverterFactoryContainer> factory : ModMenus.getSourceConverterFactories()) {
+            event.register(factory.get(), SourceConverterFactoryScreen::new);
         }
         event.register(ModMenus.DEBUG_MACHINE.get(), DebugMachineScreen::new);
     }

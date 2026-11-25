@@ -289,9 +289,9 @@ public class SourceConverterTile extends MekarsMachineTile
             }
         }
 
-        // 自动弹出：把缓存推进输出面相邻的方块
+        // 自动弹出：把缓存推进输出面相邻的方块（一 tick 内推完，受目标容量限制）
         if (source > 0) {
-            int left = SourceEjector.push(level, worldPosition, this, source, Config.converterSourceMaxEmit);
+            int left = SourceEjector.push(level, worldPosition, this, source);
             if (left != source) {
                 source = left;
                 changed = true;

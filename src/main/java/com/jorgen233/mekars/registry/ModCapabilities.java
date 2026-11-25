@@ -2,6 +2,7 @@ package com.jorgen233.mekars.registry;
 
 import com.hollingsworth.arsnouveau.setup.registry.CapabilityRegistry;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -49,5 +50,12 @@ public final class ModCapabilities {
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.SOURCE_CONVERTER.get(),
                 SourceConverterTile::getSourceCapForSide);
+        // 魔源转化工厂同样是产出方，各档注册方式一致
+        for (TileEntityTypeRegistryObject<SourceConverterFactoryTile> factory : ModBlockEntities.getSourceConverterFactories()) {
+            event.registerBlockEntity(
+                    CapabilityRegistry.SOURCE_CAPABILITY,
+                    factory.get(),
+                    SourceConverterFactoryTile::getSourceCapForSide);
+        }
     }
 }

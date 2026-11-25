@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.registry;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.debug.DebugMachineTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
@@ -10,12 +11,14 @@ import com.jorgen233.mekars.menu.DebugMachineContainer;
 import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.menu.ImbuementMachineContainer;
 import com.jorgen233.mekars.menu.SourceConverterContainer;
+import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
 import com.jorgen233.mekars.menu.SourceGeneratorContainer;
 import mekanism.common.registration.impl.ContainerTypeDeferredRegister;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import mekanism.common.tier.FactoryTier;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -71,6 +74,33 @@ public final class ModMenus {
     /** 全部四档工厂容器类型（按等级顺序，注册屏幕用）。 */
     public static Iterable<ContainerTypeRegistryObject<ImbuementFactoryContainer>> getImbuementFactories() {
         return IMBUEMENT_FACTORIES.values();
+    }
+
+    /**
+     * 魔源转化工厂的容器类型：目前只放出基础档 {@code mekars:basic_source_converter_factory}。
+     *
+     * <p>各档共用一个容器类，容器在构造时按方块实体的等级挑对应类型。</p>
+     */
+    private static final Map<FactoryTier, ContainerTypeRegistryObject<SourceConverterFactoryContainer>> SOURCE_CONVERTER_FACTORIES =
+            registerSourceConverterFactories();
+
+    private static Map<FactoryTier, ContainerTypeRegistryObject<SourceConverterFactoryContainer>> registerSourceConverterFactories() {
+        Map<FactoryTier, ContainerTypeRegistryObject<SourceConverterFactoryContainer>> factories = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : List.of(FactoryTier.BASIC)) {
+            factories.put(tier, CONTAINERS.register(tier.getBaseTier().getLowerName() + "_source_converter_factory",
+                    SourceConverterFactoryTile.class, SourceConverterFactoryContainer::new));
+        }
+        return factories;
+    }
+
+    /** 取某一档的魔源转化工厂容器类型（容器构造时用）。 */
+    public static ContainerTypeRegistryObject<SourceConverterFactoryContainer> getSourceConverterFactory(FactoryTier tier) {
+        return SOURCE_CONVERTER_FACTORIES.get(tier);
+    }
+
+    /** 已放出资源的魔源转化工厂容器类型（按等级顺序，注册屏幕用）。 */
+    public static Iterable<ContainerTypeRegistryObject<SourceConverterFactoryContainer>> getSourceConverterFactories() {
+        return SOURCE_CONVERTER_FACTORIES.values();
     }
 
     private ModMenus() {

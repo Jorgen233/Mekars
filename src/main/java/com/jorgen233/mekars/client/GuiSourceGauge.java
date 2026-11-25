@@ -2,6 +2,7 @@ package com.jorgen233.mekars.client;
 
 import mekanism.client.gui.GuiUtils.TilingDirection;
 import mekanism.client.gui.IGuiWrapper;
+import mekanism.client.gui.element.GuiElement;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiGauge;
 import mekanism.common.lib.transmitter.TransmissionType;
@@ -14,6 +15,7 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
 /**
@@ -36,20 +38,35 @@ public class GuiSourceGauge extends GuiGauge<Void> {
 
     private final IntSupplier sourceSupplier;
     private final IntSupplier capacitySupplier;
+    /** 满仓判定；为 {@code null} 表示本表不叠警告。 */
+    @Nullable
+    private final BooleanSupplier warningSupplier;
 
     public GuiSourceGauge(IGuiWrapper gui, int x, int y, IntSupplier sourceSupplier, IntSupplier capacitySupplier) {
-        this(gui, GaugeType.WIDE, x, y, sourceSupplier, capacitySupplier);
+        this(gui, GaugeType.WIDE, x, y, sourceSupplier, capacitySupplier, null);
     }
 
     /**
      * @param type 表框种类：发电机用 {@link GaugeType#WIDE}（66×50 横表），
-     *             魔源转化机用 {@link GaugeType#STANDARD}（竖向表，照化学氧化机的化学品表）
+     *             魔源转化机用 {@link GaugeType#STANDARD}（竖向表，照化学氧化机的化学品表），
+     *             转化工厂用 {@link GaugeType#SMALL_MED}（每列一支，与输入槽同宽）
      */
     public GuiSourceGauge(IGuiWrapper gui, GaugeType type, int x, int y,
                           IntSupplier sourceSupplier, IntSupplier capacitySupplier) {
+        this(gui, type, x, y, sourceSupplier, capacitySupplier, null);
+    }
+
+    /**
+     * @param warningSupplier 满仓时返回 {@code true}：整表铺警告底纹，液面接近满时右半幅叠黄黑斜纹
+     *                        （与 Mek 的 {@code GuiGauge} 同一套做法）
+     */
+    public GuiSourceGauge(IGuiWrapper gui, GaugeType type, int x, int y,
+                          IntSupplier sourceSupplier, IntSupplier capacitySupplier,
+                          @Nullable BooleanSupplier warningSupplier) {
         super(type, gui, x, y);
         this.sourceSupplier = sourceSupplier;
         this.capacitySupplier = capacitySupplier;
+        this.warningSupplier = warningSupplier;
     }
 
     @Override
@@ -86,6 +103,12 @@ public class GuiSourceGauge extends GuiGauge<Void> {
 
     @Override
     public void renderContents(GuiGraphics guiGraphics) {
+        boolean warning = warningSupplier != null && warningSupplier.getAsBoolean();
+        if (warning) {
+            // 满仓：整表先铺一层警告底纹（Mek 的「空」部分看起来发花的原因就在这里）
+            guiGraphics.blit(GuiElement.WARNING_BACKGROUND_TEXTURE, relativeX + 1, relativeY + 1,
+                    0.0F, 0.0F, width - 2, height - 2, 256, 256);
+        }
         int filled = getScaledLevel();
         if (filled > 0) {
             TextureAtlasSprite sprite = sourceSprite();
@@ -96,6 +119,12 @@ public class GuiSourceGauge extends GuiGauge<Void> {
             } else {
                 int bottom = relativeY + height - 1;
                 guiGraphics.fill(relativeX + 1, bottom - filled, relativeX + width - 1, bottom, FALLBACK_COLOR);
+            }
+            if (warning && (double) filled / (double) (height - 2) > 0.98) {
+                // 液面接近满：右半幅叠黄黑斜纹
+                int half = (width - 2) / 2;
+                guiGraphics.blit(GuiElement.WARNING_TEXTURE, relativeX + 1 + half, relativeY + 1,
+                        (float) half, 0.0F, half, height - 2, 256, 256);
             }
         }
         // 表盘外框压在内容物之上

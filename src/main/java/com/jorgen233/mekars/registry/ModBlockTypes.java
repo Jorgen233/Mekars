@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.registry;
 
+import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.debug.DebugMachineTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
@@ -14,6 +15,7 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tier.FactoryTier;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -134,6 +136,40 @@ public final class ModBlockTypes {
     /** 取某一档的工厂方块类型。 */
     public static Machine<ImbuementFactoryTile> getImbuementFactoryType(FactoryTier tier) {
         return IMBUEMENT_FACTORY_TYPES.get(tier);
+    }
+
+    /**
+     * 魔源转化工厂方块类型：目前只放出基础档 {@code mekars:basic_source_converter_factory}。
+     *
+     * <p>工厂沿用普通机器的一切（朝向、激活状态、安全、红石、比较器、默认升级支持），
+     * 额外挂三样 Mek 工厂需要的东西：{@code AttributeFactoryType}（构造 {@code TileEntityFactory} 时必需）、
+     * {@code AttributeTier<FactoryTier>}（并行槽数）与 {@code AttributeEnergy}（耗电按单列值、容量随并行数放大）。</p>
+     *
+     * <p>安装器升级链（单方块转化机 → 基础 → 高级 → 精英 → 终极）在四档齐备时再接。</p>
+     */
+    private static final Map<FactoryTier, Machine<SourceConverterFactoryTile>> SOURCE_CONVERTER_FACTORY_TYPES =
+            createSourceConverterFactoryTypes();
+
+    private static Map<FactoryTier, Machine<SourceConverterFactoryTile>> createSourceConverterFactoryTypes() {
+        Map<FactoryTier, Machine<SourceConverterFactoryTile>> types = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : List.of(FactoryTier.BASIC)) {
+            types.put(tier, Machine.MachineBuilder
+                    .<SourceConverterFactoryTile>createMachine(() -> ModBlockEntities.getSourceConverterFactory(tier),
+                            MekarsLang.DESCRIPTION_SOURCE_CONVERTER_FACTORY)
+                    .withGui(() -> ModMenus.getSourceConverterFactory(tier))
+                    .withEnergyConfig(SourceConverterFactoryTile::getBaseEnergyUsage,
+                            () -> SourceConverterFactoryTile.getBaseEnergyCapacity(tier))
+                    .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
+                    .with(new AttributeFactoryType(FactoryType.SMELTING))
+                    .with(new AttributeTier<>(tier))
+                    .build());
+        }
+        return types;
+    }
+
+    /** 取某一档的魔源转化工厂方块类型。 */
+    public static Machine<SourceConverterFactoryTile> getSourceConverterFactoryType(FactoryTier tier) {
+        return SOURCE_CONVERTER_FACTORY_TYPES.get(tier);
     }
 
     private ModBlockTypes() {
