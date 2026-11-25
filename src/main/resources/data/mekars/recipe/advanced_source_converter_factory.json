@@ -1,0 +1,27 @@
+{
+  "type": "mekars:converter_upgrade",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "IPI",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "tag": "mekanism:alloys/infused"
+    },
+    "C": {
+      "tag": "c:circuits/advanced"
+    },
+    "I": {
+      "tag": "c:ingots/osmium"
+    },
+    "P": {
+      "item": "mekars:basic_source_converter_factory"
+    }
+  },
+  "result": {
+    "id": "mekars:advanced_source_converter_factory",
+    "count": 1
+  }
+}

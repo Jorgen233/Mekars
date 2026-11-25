@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.registry;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.recipe.ConverterUpgradeRecipe;
 import com.jorgen233.mekars.recipe.ImbuementUpgradeRecipe;
 import com.mojang.serialization.MapCodec;
 import mekanism.common.recipe.WrappedShapedRecipe;
@@ -14,9 +15,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * 配方序列化器注册表。
  *
- * <p>{@code mekars:imbuement_upgrade} 是灌注工厂的「工作台升级」配方：JSON 结构与普通 shaped 一致
+ * <p>两个「工作台升级」配方：{@code mekars:imbuement_upgrade}（灌注工厂）与
+ * {@code mekars:converter_upgrade}（魔源转化工厂）。JSON 结构与普通 shaped 一致
  * （沿用 {@link RecipeSerializer#SHAPED_RECIPE} 的编解码器），只是合成时额外搬运机器状态，
- * 见 {@link ImbuementUpgradeRecipe}。</p>
+ * 见 {@link ImbuementUpgradeRecipe} / {@link ConverterUpgradeRecipe} 与它们共同的基类
+ * {@code AbstractMachineUpgradeRecipe}。</p>
  */
 public final class ModRecipeSerializers {
 
@@ -39,6 +42,25 @@ public final class ModRecipeSerializers {
 
                 @Override
                 public StreamCodec<RegistryFriendlyByteBuf, ImbuementUpgradeRecipe> streamCodec() {
+                    return streamCodec;
+                }
+            });
+
+    /** 魔源转化工厂升级配方：{@code mekars:converter_upgrade}。 */
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ConverterUpgradeRecipe>> CONVERTER_UPGRADE =
+            RECIPE_SERIALIZERS.register("converter_upgrade", () -> new RecipeSerializer<>() {
+                private final MapCodec<ConverterUpgradeRecipe> codec = RecipeSerializer.SHAPED_RECIPE.codec()
+                        .xmap(ConverterUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
+                private final StreamCodec<RegistryFriendlyByteBuf, ConverterUpgradeRecipe> streamCodec = RecipeSerializer.SHAPED_RECIPE.streamCodec()
+                        .map(ConverterUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
+
+                @Override
+                public MapCodec<ConverterUpgradeRecipe> codec() {
+                    return codec;
+                }
+
+                @Override
+                public StreamCodec<RegistryFriendlyByteBuf, ConverterUpgradeRecipe> streamCodec() {
                     return streamCodec;
                 }
             });
