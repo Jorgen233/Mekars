@@ -63,6 +63,7 @@
   "mekars.gui.recipe_source": "魔源：%s",
   "mekars.gui.list_separator": "、",
   "mekars.jei.imbuement": "魔源灌注",
+  "mekars.jei.source_conversion": "魔源转化",
   "mekars.jei.source": "魔源 %s",
   "mekars.gui.prev_page": "上一页",
   "mekars.gui.next_page": "下一页",

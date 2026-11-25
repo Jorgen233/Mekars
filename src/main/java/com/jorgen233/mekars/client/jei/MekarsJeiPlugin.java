@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 本模组的 JEI 接入：只做一件事——给魔源灌注配一个自己的配方页，并让五台机器成为它的催化剂。
+ * 本模组的 JEI 接入：两个配方页——「魔源灌注」与「魔源转化」，各自把对应机器挂成催化剂。
  *
  * <p>不把机器挂到 Ars Nouveau 的灌注类别下：那会和 Ars 灌注室混在一起，玩家分不清谁吃 Mek 电；
  * 同一批配方在 JEI 里出现两次是模组间的正常现象。</p>
@@ -35,12 +35,14 @@ public class MekarsJeiPlugin implements IModPlugin {
     @Override
     public void registerCategories(@NotNull IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(
-                new ImbuementRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
+                new ImbuementRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
+                new SourceConversionRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
     public void registerRecipes(@NotNull IRecipeRegistration registration) {
         registration.addRecipes(ImbuementRecipeCategory.TYPE, ImbuementJeiRecipes.collect());
+        registration.addRecipes(SourceConversionRecipeCategory.TYPE, SourceConversionJeiRecipes.collect());
     }
 
     @Override
@@ -48,6 +50,11 @@ public class MekarsJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.IMBUEMENT_MACHINE.get()), ImbuementRecipeCategory.TYPE);
         for (BlockRegistryObject<?, ?> factory : ModBlocks.getImbuementFactories()) {
             registration.addRecipeCatalyst(new ItemStack(factory.get()), ImbuementRecipeCategory.TYPE);
+        }
+        // 魔源转化：单方块转化机与四档转化工厂都是它的催化剂
+        registration.addRecipeCatalyst(new ItemStack(ModBlocks.SOURCE_CONVERTER.get()), SourceConversionRecipeCategory.TYPE);
+        for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceConverterFactories()) {
+            registration.addRecipeCatalyst(new ItemStack(factory.get()), SourceConversionRecipeCategory.TYPE);
         }
     }
 }
