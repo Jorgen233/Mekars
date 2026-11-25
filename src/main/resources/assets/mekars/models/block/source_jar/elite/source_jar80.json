@@ -1,0 +1,7 @@
+{
+    "parent": "ars_nouveau:block/source_jar/source_jar80",
+    "render_type": "cutout",
+    "textures": {
+        "2": "mekars:block/source_jar/elite_source_jar"
+    }
+}

@@ -3,6 +3,9 @@ package com.jorgen233.mekars.registry;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.block.ItemBlockImbuementFactory;
 import com.jorgen233.mekars.block.MekarsMachineBlock;
+import com.jorgen233.mekars.sourcejar.MekarsSourceJarBlock;
+import com.jorgen233.mekars.sourcejar.MekarsSourceJarItem;
+import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.common.registration.impl.BlockDeferredRegister;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.tier.FactoryTier;
@@ -24,6 +27,9 @@ public final class ModBlocks {
 
     /** Mek 方块注册器（同时持有 Block 与 Item 两个 DeferredRegister）。 */
     public static final BlockDeferredRegister MACHINES = new BlockDeferredRegister(MekArsMod.MODID);
+
+    /** 四档魔源罐的方块注册器（罐子不是 Mek 机器，单独注册）。 */
+    public static final BlockDeferredRegister JARS = new BlockDeferredRegister(MekArsMod.MODID);
 
     /** 魔源发电机方块：{@code mekars:source_generator}。 */
     public static final BlockRegistryObject<?, ?> SOURCE_GENERATOR = MACHINES.registerDetails(
@@ -100,6 +106,33 @@ public final class ModBlocks {
     /** 四档魔源转化工厂方块（按等级顺序）。 */
     public static Iterable<BlockRegistryObject<?, ?>> getSourceConverterFactories() {
         return SOURCE_CONVERTER_FACTORIES.values();
+    }
+
+    /**
+     * 四档魔源罐方块：{@code mekars:<tier>_source_jar}。
+     *
+     * <p>与 Ars 源罐一样是普通方块（不是 Mek 机器），物品用 {@link MekarsSourceJarItem}。</p>
+     */
+    private static final Map<SourceJarTier, BlockRegistryObject<MekarsSourceJarBlock, MekarsSourceJarItem>> SOURCE_JARS =
+            registerSourceJars();
+
+    private static Map<SourceJarTier, BlockRegistryObject<MekarsSourceJarBlock, MekarsSourceJarItem>> registerSourceJars() {
+        Map<SourceJarTier, BlockRegistryObject<MekarsSourceJarBlock, MekarsSourceJarItem>> jars =
+                new EnumMap<>(SourceJarTier.class);
+        for (SourceJarTier tier : SourceJarTier.values()) {
+            jars.put(tier, JARS.register(tier.id(), () -> new MekarsSourceJarBlock(tier), MekarsSourceJarItem::new));
+        }
+        return jars;
+    }
+
+    /** 取某一档的魔源罐方块。 */
+    public static BlockRegistryObject<MekarsSourceJarBlock, MekarsSourceJarItem> getSourceJar(SourceJarTier tier) {
+        return SOURCE_JARS.get(tier);
+    }
+
+    /** 全部四档魔源罐（按等级顺序）。 */
+    public static Iterable<BlockRegistryObject<MekarsSourceJarBlock, MekarsSourceJarItem>> getSourceJars() {
+        return SOURCE_JARS.values();
     }
 
     private ModBlocks() {

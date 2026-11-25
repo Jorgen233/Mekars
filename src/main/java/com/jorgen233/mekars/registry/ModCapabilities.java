@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
+import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -56,6 +57,13 @@ public final class ModCapabilities {
                     CapabilityRegistry.SOURCE_CAPABILITY,
                     factory.get(),
                     SourceConverterFactoryTile::getSourceCapForSide);
+        }
+        // 四档魔源罐：与 Ars 源罐一致，任意面都返回自身的 SourceStorage（中继器 / ArsEng 可直接收发）
+        for (SourceJarTier tier : SourceJarTier.values()) {
+            event.registerBlockEntity(
+                    CapabilityRegistry.SOURCE_CAPABILITY,
+                    ModBlockEntities.sourceJar(tier),
+                    (tile, side) -> tile.getSourceStorage());
         }
     }
 }

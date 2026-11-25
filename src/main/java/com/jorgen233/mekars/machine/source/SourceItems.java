@@ -3,6 +3,7 @@ package com.jorgen233.mekars.machine.source;
 import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
 import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -39,9 +40,6 @@ public final class SourceItems {
     public static final TagKey<Item> JARS = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_jars"));
 
-    /** 展示用填充量：容器类物品在配方查看器里按满罐显示。 */
-    private static final int DISPLAY_FILL = 10_000;
-
     /**
      * 配方查看器用的代表栈（每个物品一个）。
      *
@@ -60,13 +58,13 @@ public final class SourceItems {
         return stacks;
     }
 
-    /** 单个物品的展示栈：宝石类原样，容器类补一个满罐的填充量。 */
+    /** 单个物品的展示栈：宝石类原样，容器类补一个按自身容量的满罐填充量。 */
     private static ItemStack displayStack(Item item) {
         ItemStack stack = new ItemStack(item);
         if (SourceInputSlot.getConversionValue(stack) > 0) {
             return stack;
         }
-        stack.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(DISPLAY_FILL));
+        stack.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(SourceJarTier.capacityOf(stack)));
         return stack;
     }
 

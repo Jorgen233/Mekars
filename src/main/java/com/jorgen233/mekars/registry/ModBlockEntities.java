@@ -7,12 +7,18 @@ import com.jorgen233.mekars.machine.debug.DebugMachineTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
+import com.jorgen233.mekars.sourcejar.MekarsSourceJarTile;
+import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.registration.impl.TileEntityTypeDeferredRegister;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.base.TileEntityMekanism;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -125,6 +131,35 @@ public final class ModBlockEntities {
     /** 四档魔源转化工厂方块实体类型（按等级顺序）。 */
     public static Iterable<TileEntityTypeRegistryObject<SourceConverterFactoryTile>> getSourceConverterFactories() {
         return SOURCE_CONVERTER_FACTORIES.values();
+    }
+
+    /**
+     * 四档魔源罐的方块实体类型注册器。
+     *
+     * <p>罐子不是 Mek 机器（不继承 {@code TileEntityMekanism}），所以不用 {@code TYPES.mekBuilder}，
+     * 而是用 NeoForge 的普通 {@link DeferredRegister} + {@link BlockEntityType.Builder}；
+     * 每档一个类型，等级由捕获的 {@link SourceJarTier} 固定。</p>
+     */
+    public static final DeferredRegister<BlockEntityType<?>> SOURCE_JAR_TYPES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MekArsMod.MODID);
+
+    private static final Map<SourceJarTier, DeferredHolder<BlockEntityType<?>, BlockEntityType<MekarsSourceJarTile>>>
+            SOURCE_JARS = registerSourceJars();
+
+    private static Map<SourceJarTier, DeferredHolder<BlockEntityType<?>, BlockEntityType<MekarsSourceJarTile>>> registerSourceJars() {
+        Map<SourceJarTier, DeferredHolder<BlockEntityType<?>, BlockEntityType<MekarsSourceJarTile>>> jars =
+                new EnumMap<>(SourceJarTier.class);
+        for (SourceJarTier tier : SourceJarTier.values()) {
+            jars.put(tier, SOURCE_JAR_TYPES.register(tier.id(), () -> BlockEntityType.Builder
+                    .of((pos, state) -> new MekarsSourceJarTile(tier, pos, state), ModBlocks.getSourceJar(tier).get())
+                    .build(null)));
+        }
+        return jars;
+    }
+
+    /** 取某一档魔源罐的方块实体类型。 */
+    public static BlockEntityType<MekarsSourceJarTile> sourceJar(SourceJarTier tier) {
+        return SOURCE_JARS.get(tier).get();
     }
 
     private ModBlockEntities() {

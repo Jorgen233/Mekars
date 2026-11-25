@@ -2,6 +2,7 @@ package com.jorgen233.mekars.machine.source;
 
 import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
 import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
+import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.api.IContentsListener;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.slot.SlotOverlay;
@@ -9,19 +10,17 @@ import mekanism.common.inventory.slot.BasicInventorySlot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 魔源罐输出槽：把机器缓存里的魔源灌进槽里的 Ars 源罐。
+ * 魔源罐输出槽：把机器缓存里的魔源灌进槽里的源罐。
  *
  * <p>与 {@link SourceInputSlot} 相反：那边把罐子里的魔源抽进机器，这边把机器的魔源灌进罐子。
  * 槽里放的是<b>物品本身</b>（不消耗），机器每 tick 就地改它的 {@code ars_nouveau:block_fill_contents}
- * 数据组件，装满后留在槽里等玩家取走。</p>
+ * 数据组件，装满后留在槽里等玩家取走。容量按槽里罐子的等级取（Ars 原版 10,000，
+ * 本模组四档按 {@link SourceJarTier} 动态计算）。</p>
  *
  * <p>槽底纹按 Mek 的输出槽（蓝框）：语义上这就是本机的「产物」位置。自动化两侧都放开，
  * 管道既能塞空罐进来，也能抽走装满的罐。</p>
  */
 public class SourceJarSlot extends BasicInventorySlot {
-
-    /** Ars 源罐的容量（与 {@code SourceJarTile} 的 {@code new SourceStorage(10000, 10000)} 一致）。 */
-    public static final int JAR_CAPACITY = 10_000;
 
     public static SourceJarSlot at(IContentsListener listener, int x, int y) {
         SourceJarSlot slot = new SourceJarSlot(listener, x, y);
@@ -63,7 +62,7 @@ public class SourceJarSlot extends BasicInventorySlot {
             return available;
         }
         int amount = getAmount(current);
-        int moved = Math.min(available, JAR_CAPACITY - amount);
+        int moved = Math.min(available, SourceJarTier.capacityOf(current) - amount);
         if (moved <= 0) {
             return available;
         }

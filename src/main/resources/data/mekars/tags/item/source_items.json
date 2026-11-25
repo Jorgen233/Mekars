@@ -4,6 +4,10 @@
     "ars_nouveau:source_gem",
     "ars_nouveau:source_gem_block",
     "ars_nouveau:source_jar",
+    "mekars:basic_source_jar",
+    "mekars:advanced_source_jar",
+    "mekars:elite_source_jar",
+    "mekars:ultimate_source_jar",
     "mekars:enriched_source_gem"
   ]
 }

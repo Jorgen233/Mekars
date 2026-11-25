@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "ars_nouveau:source_jar"
+    "ars_nouveau:source_jar",
+    "mekars:basic_source_jar",
+    "mekars:advanced_source_jar",
+    "mekars:elite_source_jar",
+    "mekars:ultimate_source_jar"
   ]
 }

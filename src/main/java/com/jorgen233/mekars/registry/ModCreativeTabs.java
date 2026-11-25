@@ -1,6 +1,8 @@
 package com.jorgen233.mekars.registry;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.sourcejar.MekarsSourceJarBlock;
+import com.jorgen233.mekars.sourcejar.MekarsSourceJarItem;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -36,6 +38,10 @@ public final class ModCreativeTabs {
                         }
                         for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceConverterFactories()) {
                             output.accept(factory.get());
+                        }
+                        // 四档魔源罐按等级顺序排列
+                        for (BlockRegistryObject<MekarsSourceJarBlock, MekarsSourceJarItem> jar : ModBlocks.getSourceJars()) {
+                            output.accept(jar);
                         }
                         output.accept(ModBlocks.DEBUG_MACHINE.get());
                         // 富集魔源宝石（材料，由 Mek 富集配方产出）

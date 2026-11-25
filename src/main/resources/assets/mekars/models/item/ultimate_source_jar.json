@@ -1,0 +1,71 @@
+{
+    "parent": "mekars:block/source_jar/ultimate/source_jar0",
+    "overrides": [
+        {
+            "predicate": {
+                "mekars:source": 0.01
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar_sliver"
+        },
+        {
+            "predicate": {
+                "mekars:source": 0.1
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar10"
+        },
+        {
+            "predicate": {
+                "mekars:source": 0.2
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar20"
+        },
+        {
+            "predicate": {
+                "mekars:source": 0.3
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar30"
+        },
+        {
+            "predicate": {
+                "mekars:source": 0.4
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar40"
+        },
+        {
+            "predicate": {
+                "mekars:source": 0.5
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar50"
+        },
+        {
+            "predicate": {
+                "mekars:source": 0.6
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar60"
+        },
+        {
+            "predicate": {
+                "mekars:source": 0.7
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar70"
+        },
+        {
+            "predicate": {
+                "mekars:source": 0.8
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar80"
+        },
+        {
+            "predicate": {
+                "mekars:source": 0.9
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar90"
+        },
+        {
+            "predicate": {
+                "mekars:source": 1.0
+            },
+            "model": "mekars:block/source_jar/ultimate/source_jar100"
+        }
+    ]
+}

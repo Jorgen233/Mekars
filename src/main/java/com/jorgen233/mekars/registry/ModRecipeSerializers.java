@@ -3,6 +3,7 @@ package com.jorgen233.mekars.registry;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.recipe.ConverterUpgradeRecipe;
 import com.jorgen233.mekars.recipe.ImbuementUpgradeRecipe;
+import com.jorgen233.mekars.recipe.SourceJarUpgradeRecipe;
 import com.mojang.serialization.MapCodec;
 import mekanism.common.recipe.WrappedShapedRecipe;
 import net.minecraft.core.registries.Registries;
@@ -61,6 +62,25 @@ public final class ModRecipeSerializers {
 
                 @Override
                 public StreamCodec<RegistryFriendlyByteBuf, ConverterUpgradeRecipe> streamCodec() {
+                    return streamCodec;
+                }
+            });
+
+    /** 魔源罐逐档升级配方：{@code mekars:source_jar_upgrade}，合成时保留中心罐的魔源储量。 */
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SourceJarUpgradeRecipe>> SOURCE_JAR_UPGRADE =
+            RECIPE_SERIALIZERS.register("source_jar_upgrade", () -> new RecipeSerializer<>() {
+                private final MapCodec<SourceJarUpgradeRecipe> codec = RecipeSerializer.SHAPED_RECIPE.codec()
+                        .xmap(SourceJarUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
+                private final StreamCodec<RegistryFriendlyByteBuf, SourceJarUpgradeRecipe> streamCodec = RecipeSerializer.SHAPED_RECIPE.streamCodec()
+                        .map(SourceJarUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
+
+                @Override
+                public MapCodec<SourceJarUpgradeRecipe> codec() {
+                    return codec;
+                }
+
+                @Override
+                public StreamCodec<RegistryFriendlyByteBuf, SourceJarUpgradeRecipe> streamCodec() {
                     return streamCodec;
                 }
             });

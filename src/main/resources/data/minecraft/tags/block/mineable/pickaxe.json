@@ -3,6 +3,10 @@
     "mekars:source_generator",
     "mekars:source_converter",
     "mekars:imbuement_machine",
+    "mekars:basic_source_jar",
+    "mekars:advanced_source_jar",
+    "mekars:elite_source_jar",
+    "mekars:ultimate_source_jar",
     "mekars:debug_machine"
   ]
 }
