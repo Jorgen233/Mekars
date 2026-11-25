@@ -28,8 +28,8 @@ public class Config {
             .defineInRange("sourcePerTick", 2, 1, 10_000);
 
     private static final ModConfigSpec.IntValue SOURCE_CAPACITY = BUILDER
-            .comment("机器内部魔源缓存上限（Source）；必须 >= 4 × sourcePerGem，否则一整块魔源宝石块会被浪费")
-            .defineInRange("sourceCapacity", 4_000, 100, 1_000_000);
+            .comment("发电机内部魔源缓存上限（Source）；默认 20000，一叠富集魔源宝石（4 倍宝石块 / 8 倍宝石）也装得下")
+            .defineInRange("sourceCapacity", 20_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue SOURCE_PER_GEM = BUILDER
             .comment("一枚 ars_nouveau:source_gem 折算的魔源量（魔源宝石块按四倍计算）")
@@ -44,8 +44,8 @@ public class Config {
     // ------------------------------------------------------------------
 
     private static final ModConfigSpec.IntValue IMBUEMENT_PROCESS_TICKS = BUILDER
-            .comment("魔源灌注机单次加工耗时（tick）；默认 60 = 3 秒，Ars 灌注室为 100")
-            .defineInRange("imbuementProcessTicks", 60, 1, 72_000);
+            .comment("魔源灌注机单次加工耗时（tick）；默认 200 = 10 秒，与 Mek 冶金灌注机一致")
+            .defineInRange("imbuementProcessTicks", 200, 1, 72_000);
 
     private static final ModConfigSpec.IntValue IMBUEMENT_ENERGY_PER_TICK = BUILDER
             .comment("魔源灌注机加工时每 tick 耗电（FE/t）；60 × 200 = 12,000 FE/次")
@@ -72,7 +72,7 @@ public class Config {
     /** 每 tick 消耗的魔源。 */
     public static int sourcePerTick = 2;
     /** 魔源缓存上限。 */
-    public static int sourceCapacity = 4_000;
+    public static int sourceCapacity = 20_000;
     /** 每枚魔源宝石折算的魔源量。 */
     public static int sourcePerGem = 500;
     /** 外部单次推入的魔源上限。 */
@@ -81,7 +81,7 @@ public class Config {
     // ---- 魔源灌注机（静态默认值与 defineInRange 默认值保持一致）----
 
     /** 灌注机单次加工耗时（tick）。 */
-    public static int imbuementProcessTicks = 60;
+    public static int imbuementProcessTicks = 200;
     /** 灌注机加工时每 tick 耗电（FE/t）。 */
     public static int imbuementEnergyPerTick = 200;
     /** 灌注机内部能量缓存（FE）。 */
