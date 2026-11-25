@@ -1,12 +1,9 @@
 package com.jorgen233.mekars.sourcejar;
 
-import mekanism.api.MekanismItemAbilities;
-import mekanism.common.tags.MekanismTags;
+import com.jorgen233.mekars.block.IWrenchDismantlable;
 import mekanism.common.util.WorldUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -50,7 +47,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>碰撞箱与 Ars 源罐完全一致（4 个 box 合并）；模型也复用 Ars 的 12 个 fill 模型，
  * 只在资源包里覆盖罐体框体贴图 {@code #2}。</p>
  */
-public class MekarsSourceJarBlock extends Block implements EntityBlock, SimpleWaterloggedBlock {
+public class MekarsSourceJarBlock extends Block implements EntityBlock, SimpleWaterloggedBlock, IWrenchDismantlable {
 
     /** 魔源罐的填充档位，0 = 空，11 = 满（与 Ars 源罐的模型档位一致）。 */
     public static final IntegerProperty FILL = IntegerProperty.create("fill", 0, 11);
@@ -155,38 +152,22 @@ public class MekarsSourceJarBlock extends Block implements EntityBlock, SimpleWa
     /**
      * 扳手拆卸：与 Mek 机器一致，潜行右键时走 Mek 的拆卸逻辑。
      *
-     * <p>识别方式照 {@code TileEntityMekanism#tryWrench}：物品声明了
-     * {@code WRENCH_DISMANTLE} / {@code WRENCH_ROTATE} 能力，或属于 Mek 的配置器标签；
-     * 因此其他模组只要支持 Mek 的扳手能力就能自动生效。
+     * <p>识别与事件入口见 {@link IWrenchDismantlable} / {@code WrenchDismantleHandler}：
+     * 原版潜行持物会跳过方块交互，所以真正兜住所有模组扳手的是那个事件；
+     * 这里的 {@code useItemOn} 只作为不跳过交互的扳手的第二条路径。
      * {@link WorldUtils#dismantleBlock} 会把掉落物直接塞进玩家背包、背包满时才丢到脚下，
      * 并且走战利品表，罐内魔源与自定义名称都保留。</p>
      */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (player.isShiftKeyDown() && isWrench(stack)) {
+        if (player.isShiftKeyDown() && IWrenchDismantlable.isWrench(stack)) {
             if (!level.isClientSide) {
                 WorldUtils.dismantleBlock(state, level, pos, level.getBlockEntity(pos), player, stack);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-    }
-
-    /** 与 Mek 的 {@code tryWrench} 相同的能力 / 配置器判定，再兜底识别常见扳手标签与物品名。 */
-    public static boolean isWrench(ItemStack stack) {
-        if (stack.canPerformAction(MekanismItemAbilities.WRENCH_DISMANTLE)
-                || stack.canPerformAction(MekanismItemAbilities.WRENCH_ROTATE)
-                || stack.is(MekanismTags.Items.CONFIGURATORS)) {
-            return true;
-        }
-        // 其他模组的扳手不一定实现 Mek 的 ItemAbility：只要物品带有路径含 wrench 的标签，或注册名含 wrench，就当作扳手
-        if (stack.getItem().builtInRegistryHolder().tags()
-                .anyMatch(tag -> tag.location().getPath().contains("wrench"))) {
-            return true;
-        }
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return id.getPath().contains("wrench");
     }
 
     @Override

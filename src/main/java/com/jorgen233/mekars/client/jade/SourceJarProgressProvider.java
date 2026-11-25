@@ -9,8 +9,6 @@ import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-import java.util.Locale;
-
 /**
  * Jade 面板里的魔源条。
  *
@@ -34,7 +32,8 @@ public enum SourceJarProgressProvider implements IBlockComponentProvider {
         }
         int capacity = Math.max(1, tile.getMaxSource());
         int amount = Math.min(Math.max(0, tile.getSource()), capacity);
-        Component text = Component.literal(formatAmount(amount) + " / " + formatAmount(capacity));
+        Component text = Component.literal(
+                JadeSourceText.format(amount) + " / " + JadeSourceText.format(capacity));
         tooltip.add(new SourceJarBarElement(text, (float) amount / capacity));
     }
 
@@ -46,13 +45,5 @@ public enum SourceJarProgressProvider implements IBlockComponentProvider {
     @Override
     public int getDefaultPriority() {
         return 1000;
-    }
-
-    /** 小于 1000 显示整数；否则按 k 显示，固定一位小数。 */
-    private static String formatAmount(int value) {
-        if (value < 1000) {
-            return Integer.toString(value);
-        }
-        return String.format(Locale.ROOT, "%.1fk", value / 1000.0D);
     }
 }

@@ -1,0 +1,24 @@
+{
+  "type": "mekars:relay_upgrade",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "CPC",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "tag": "mekanism:alloys/infused"
+    },
+    "C": {
+      "item": "ars_nouveau:source_gem"
+    },
+    "P": {
+      "item": "mekars:basic_source_relay"
+    }
+  },
+  "result": {
+    "id": "mekars:advanced_source_relay",
+    "count": 1
+  }
+}

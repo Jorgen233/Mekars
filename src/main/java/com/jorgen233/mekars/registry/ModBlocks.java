@@ -3,6 +3,10 @@ package com.jorgen233.mekars.registry;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.block.ItemBlockImbuementFactory;
 import com.jorgen233.mekars.block.MekarsMachineBlock;
+import com.jorgen233.mekars.relay.MekarsRelayBlock;
+import com.jorgen233.mekars.relay.MekarsRelayItem;
+import com.jorgen233.mekars.relay.RelayKind;
+import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarBlock;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarItem;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
@@ -30,6 +34,9 @@ public final class ModBlocks {
 
     /** 四档魔源罐的方块注册器（罐子不是 Mek 机器，单独注册）。 */
     public static final BlockDeferredRegister JARS = new BlockDeferredRegister(MekArsMod.MODID);
+
+    /** 五类魔源中转器的方块注册器（同样不是 Mek 机器，单独注册）。 */
+    public static final BlockDeferredRegister RELAYS = new BlockDeferredRegister(MekArsMod.MODID);
 
     /** 魔源发电机方块：{@code mekars:source_generator}。 */
     public static final BlockRegistryObject<?, ?> SOURCE_GENERATOR = MACHINES.registerDetails(
@@ -133,6 +140,39 @@ public final class ModBlocks {
     /** 全部四档魔源罐（按等级顺序）。 */
     public static Iterable<BlockRegistryObject<MekarsSourceJarBlock, MekarsSourceJarItem>> getSourceJars() {
         return SOURCE_JARS.values();
+    }
+
+    /**
+     * 五类魔源中转器的方块：{@code mekars:<tier>_source_<kind>}。
+     *
+     * <p>与 Ars 的中转器一样是普通方块（不是 Mek 机器），物品用 {@link MekarsRelayItem}
+     * （GeckoLib 3D 物品模型）。每类四档，注册名与贴图目录名一致。</p>
+     */
+    private static final Map<RelayKind, Map<RelayTier, BlockRegistryObject<MekarsRelayBlock, MekarsRelayItem>>> RELAY_BLOCKS =
+            registerRelays();
+
+    private static Map<RelayKind, Map<RelayTier, BlockRegistryObject<MekarsRelayBlock, MekarsRelayItem>>> registerRelays() {
+        Map<RelayKind, Map<RelayTier, BlockRegistryObject<MekarsRelayBlock, MekarsRelayItem>>> relays =
+                new EnumMap<>(RelayKind.class);
+        for (RelayKind kind : RelayKind.values()) {
+            Map<RelayTier, BlockRegistryObject<MekarsRelayBlock, MekarsRelayItem>> byTier = new EnumMap<>(RelayTier.class);
+            for (RelayTier tier : RelayTier.values()) {
+                byTier.put(tier, RELAYS.register(kind.blockId(tier),
+                        () -> new MekarsRelayBlock(kind, tier), MekarsRelayItem::new));
+            }
+            relays.put(kind, byTier);
+        }
+        return relays;
+    }
+
+    /** 取某一类某一档的中转器方块。 */
+    public static BlockRegistryObject<MekarsRelayBlock, MekarsRelayItem> getRelay(RelayKind kind, RelayTier tier) {
+        return RELAY_BLOCKS.get(kind).get(tier);
+    }
+
+    /** 某一类中转器的四档方块（按等级顺序）。 */
+    public static Iterable<BlockRegistryObject<MekarsRelayBlock, MekarsRelayItem>> getRelays(RelayKind kind) {
+        return RELAY_BLOCKS.get(kind).values();
     }
 
     private ModBlocks() {

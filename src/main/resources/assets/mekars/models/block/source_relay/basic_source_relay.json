@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "mekars:block/source_relay/basic_source_relay"
+  },
+  "render_type": "cutout"
+}

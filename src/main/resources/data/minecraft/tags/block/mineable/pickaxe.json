@@ -7,6 +7,10 @@
     "mekars:advanced_source_jar",
     "mekars:elite_source_jar",
     "mekars:ultimate_source_jar",
+    "mekars:basic_source_relay",
+    "mekars:advanced_source_relay",
+    "mekars:elite_source_relay",
+    "mekars:ultimate_source_relay",
     "mekars:debug_machine"
   ]
 }

@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.registry;
 
+import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
@@ -7,6 +8,8 @@ import com.jorgen233.mekars.machine.debug.DebugMachineTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
+import com.jorgen233.mekars.relay.RelayKind;
+import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarTile;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.common.capabilities.Capabilities;
@@ -160,6 +163,41 @@ public final class ModBlockEntities {
     /** 取某一档魔源罐的方块实体类型。 */
     public static BlockEntityType<MekarsSourceJarTile> sourceJar(SourceJarTier tier) {
         return SOURCE_JARS.get(tier).get();
+    }
+
+    /**
+     * 五类魔源中转器的方块实体类型注册器。
+     *
+     * <p>中转器同样不是 Mek 机器（不继承 {@code TileEntityMekanism}），用普通
+     * {@link DeferredRegister} + {@link BlockEntityType.Builder}；每个「类别 × 档位」一个类型，
+     * 类别与档位由捕获的参数固定。类型参数统一写成 {@code BlockEntityType<RelayTile>}，
+     * 这样客户端注册渲染器与能力注册都能用同一套代码。</p>
+     */
+    public static final DeferredRegister<BlockEntityType<?>> RELAY_TYPES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MekArsMod.MODID);
+
+    private static final Map<RelayKind, Map<RelayTier, DeferredHolder<BlockEntityType<?>, BlockEntityType<RelayTile>>>>
+            RELAYS = registerRelays();
+
+    private static Map<RelayKind, Map<RelayTier, DeferredHolder<BlockEntityType<?>, BlockEntityType<RelayTile>>>> registerRelays() {
+        Map<RelayKind, Map<RelayTier, DeferredHolder<BlockEntityType<?>, BlockEntityType<RelayTile>>>> relays =
+                new EnumMap<>(RelayKind.class);
+        for (RelayKind kind : RelayKind.values()) {
+            Map<RelayTier, DeferredHolder<BlockEntityType<?>, BlockEntityType<RelayTile>>> byTier =
+                    new EnumMap<>(RelayTier.class);
+            for (RelayTier tier : RelayTier.values()) {
+                byTier.put(tier, RELAY_TYPES.register(kind.blockId(tier), () -> BlockEntityType.Builder
+                        .of((pos, state) -> kind.createTile(tier, pos, state), ModBlocks.getRelay(kind, tier).get())
+                        .build(null)));
+            }
+            relays.put(kind, byTier);
+        }
+        return relays;
+    }
+
+    /** 取某一类某一档中转器的方块实体类型。 */
+    public static BlockEntityType<RelayTile> relay(RelayKind kind, RelayTier tier) {
+        return RELAYS.get(kind).get(tier).get();
     }
 
     private ModBlockEntities() {

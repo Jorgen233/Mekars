@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mekars:block/source_relay/advanced_source_relay"
+    }
+  }
+}

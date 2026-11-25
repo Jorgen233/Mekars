@@ -80,6 +80,14 @@ versionRange = "[5.13.0,)"
 ordering = "AFTER"
 side = "BOTH"
 
+# GeckoLib：中转器直接继承 Ars 的 GeckoLib 方块实体（动画、控制器）并引用其 geo / animation 资源
+[[dependencies."${mod_id}"]]
+modId = "geckolib"
+type = "required"
+versionRange = "[4.9,)"
+ordering = "AFTER"
+side = "BOTH"
+
 # Mekanism：机器框架、配方与贴图都依赖它；只锁下限，超出实测区间的版本在启动时告警
 [[dependencies."${mod_id}"]]
 modId = "mekanism"

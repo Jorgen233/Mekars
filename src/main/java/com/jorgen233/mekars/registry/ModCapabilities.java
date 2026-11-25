@@ -6,6 +6,8 @@ import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
+import com.jorgen233.mekars.relay.RelayKind;
+import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -64,6 +66,15 @@ public final class ModCapabilities {
                     CapabilityRegistry.SOURCE_CAPABILITY,
                     ModBlockEntities.sourceJar(tier),
                     (tile, side) -> tile.getSourceStorage());
+        }
+        // 五类魔源中转器：任意面返回自身的 SourceStorage，支配之杖 / 其他中转器 / ArsEng 都能连上
+        for (RelayKind kind : RelayKind.values()) {
+            for (RelayTier tier : RelayTier.values()) {
+                event.registerBlockEntity(
+                        CapabilityRegistry.SOURCE_CAPABILITY,
+                        ModBlockEntities.relay(kind, tier),
+                        (tile, side) -> tile.getSourceStorage());
+            }
         }
     }
 }

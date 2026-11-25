@@ -1,11 +1,16 @@
 package com.jorgen233.mekars.client;
 
+import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
 import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.client.relay.MekarsRelayBlockGeoModel;
 import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
+import com.jorgen233.mekars.registry.ModBlockEntities;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.registry.ModMenus;
+import com.jorgen233.mekars.relay.RelayKind;
+import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarItem;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
@@ -15,13 +20,16 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import software.bernie.geckolib.renderer.GeoBlockRenderer;
 
 /**
  * 客户端初始化。
  *
- * <p>唯一职责：把屏幕挂到容器类型上。所有 {@code net.minecraft.client.*} 引用都集中在本类
- * （以及 client 包内的屏幕类），common 包不得出现客户端类型。</p>
+ * <p>职责：把屏幕挂到容器类型上、注册魔源罐物品谓词、注册中转器的方块实体渲染器。
+ * 所有 {@code net.minecraft.client.*} 引用都集中在本类（以及 client 包内的屏幕 / 渲染类），
+ * common 包不得出现客户端类型。</p>
  */
 @EventBusSubscriber(modid = MekArsMod.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
@@ -43,6 +51,22 @@ public final class ClientSetup {
             event.register(factory.get(), SourceConverterFactoryScreen::new);
         }
         event.register(ModMenus.DEBUG_MACHINE.get(), DebugMachineScreen::new);
+    }
+
+    /**
+     * 中转器的方块实体渲染器：模型与动画引用 Ars 原版，贴图按「类别 + 档位」换成自己的。
+     *
+     * <p>方块本身是 {@code RenderShape.ENTITYBLOCK_ANIMATED}（继承自 Ars 的 {@code Relay}），
+     * 所以这里用 GeckoLib 的 {@link GeoBlockRenderer}，与 Ars 注册同类方块的方式一致。</p>
+     */
+    @SubscribeEvent
+    public static void registerBlockEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        for (RelayKind kind : RelayKind.values()) {
+            for (RelayTier tier : RelayTier.values()) {
+                event.registerBlockEntityRenderer(ModBlockEntities.relay(kind, tier),
+                        context -> new GeoBlockRenderer<RelayTile>(new MekarsRelayBlockGeoModel(kind, tier)));
+            }
+        }
     }
 
     /**

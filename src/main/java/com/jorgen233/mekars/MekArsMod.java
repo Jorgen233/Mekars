@@ -42,10 +42,14 @@ public class MekArsMod {
         ModBlocks.MACHINES.register(modEventBus);
         // 四档魔源罐方块（同样是 Block + BlockItem 成对注册）
         ModBlocks.JARS.register(modEventBus);
+        // 五类魔源中转器方块（Block + GeckoLib 物品成对注册）
+        ModBlocks.RELAYS.register(modEventBus);
         // 方块实体类型
         ModBlockEntities.TYPES.register(modEventBus);
         // 四档魔源罐的方块实体类型（普通 NeoForge 注册器，不是 Mek 机器）
         ModBlockEntities.SOURCE_JAR_TYPES.register(modEventBus);
+        // 五类魔源中转器的方块实体类型（同样是普通 NeoForge 注册器）
+        ModBlockEntities.RELAY_TYPES.register(modEventBus);
         // 容器/菜单类型（屏幕在 ClientSetup 里按容器类型挂载）
         ModMenus.CONTAINERS.register(modEventBus);
         // 物品数据组件（机器拆装时随身携带的自有状态）
