@@ -1,7 +1,6 @@
 package com.jorgen233.mekars.sourcejar;
 
 import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -14,7 +13,8 @@ import java.util.List;
  * 四档魔源罐的方块物品。
  *
  * <p>魔源储量仍在 {@code ars_nouveau:block_fill_contents} 组件里（与 Ars 源罐一致），
- * 本类只负责按等级显示容量与当前量。容量不在注册期求值，避免 Ars 探测跑在注册表就绪之前。</p>
+ * 物品 tooltip 直接复用 Ars 的「充满程度：x%」文本；容量与具体数值交给 Jade 面板，
+ * 避免同一个物品上出现两套口径。</p>
  */
 public class MekarsSourceJarItem extends BlockItem {
 
@@ -35,8 +35,7 @@ public class MekarsSourceJarItem extends BlockItem {
         super.appendHoverText(stack, context, tooltip, flag);
         int capacity = tier.capacity();
         int amount = Math.min(Math.max(0, BlockFillContents.get(stack)), capacity);
-        tooltip.add(Component.translatable("mekars.source_jar.capacity", capacity).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("mekars.source_jar.fullness", amount, capacity,
-                capacity <= 0 ? 0 : amount * 100 / capacity).withStyle(ChatFormatting.GRAY));
+        int percent = capacity <= 0 ? 0 : amount * 100 / capacity;
+        tooltip.add(Component.translatable("ars_nouveau.source_jar.fullness", percent));
     }
 }

@@ -43,8 +43,6 @@
   "description.mekars.debug_machine": "An empty machine used only to check GUI drawing; it does nothing.",
   "mekars.status.energy": "Energy: %s / %s FE",
   "mekars.status.source_value": "Source: %s / %s",
-  "mekars.source_jar.capacity": "Capacity: %s Source",
-  "mekars.source_jar.fullness": "Source: %s / %s (%s%%)",
   "mekars.status.running": "Running",
   "mekars.status.idle": "Idle",
   "mekars.status.full": "Energy buffer full",

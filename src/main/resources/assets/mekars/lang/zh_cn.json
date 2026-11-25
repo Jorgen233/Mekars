@@ -43,8 +43,6 @@
   "description.mekars.debug_machine": "只用来验证界面绘制的空机器，不执行任何加工。",
   "mekars.status.energy": "能量：%s / %s FE",
   "mekars.status.source_value": "魔源：%s / %s",
-  "mekars.source_jar.capacity": "容量：%s 魔源",
-  "mekars.source_jar.fullness": "魔源：%s / %s（%s%%）",
   "mekars.status.running": "运行中",
   "mekars.status.idle": "待机",
   "mekars.status.full": "能量缓存已满",

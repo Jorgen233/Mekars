@@ -8,7 +8,7 @@
   ],
   "key": {
     "A": {
-      "tag": "mekanism:alloys/basic"
+      "item": "ars_nouveau:archwood_planks"
     },
     "C": {
       "item": "ars_nouveau:source_gem"

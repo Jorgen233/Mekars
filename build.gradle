@@ -10,6 +10,13 @@ group = mod_group_id
 
 repositories {
     mavenLocal()
+    // Jade 只在编译期引用 API，运行时由 run/mods 或整合包提供
+    maven {
+        url = uri('https://api.modrinth.com/maven')
+        content {
+            includeGroup 'maven.modrinth'
+        }
+    }
 }
 
 base {
@@ -129,6 +136,9 @@ dependencies {
     // 不要把自己的构建产物 build/libs/mekars-*.jar 放进 libs/，否则同 id 模组会被加载两次
     compileOnly fileTree(dir: 'libs', include: ['*.jar'])
     runtimeOnly fileTree(dir: 'libs', include: ['*.jar'])
+
+    // Jade：只用于方块信息面板的魔源条；运行期由 run/mods 或整合包提供，没装时插件类不会被加载
+    compileOnly "maven.modrinth:jade:15.10.6+neoforge"
 
     // Example mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime

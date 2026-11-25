@@ -16,7 +16,9 @@ import java.util.List;
  *
  * <p>直接继承 Ars 的 {@link AbstractSourceMachine}，因此魔源 NBT 读写、{@code ISourceCap}、
  * 物品组件的 {@code applyImplicitComponents} / {@code collectImplicitComponents}（破坏 / 放置往返）
- * 全部与 Ars 源罐一致；本类只做两件事：按等级给出容量，以及把容量换算成 {@code fill} 方块状态。</p>
+ * 全部与 Ars 源罐一致；本类只做两件事：按等级给出容量，以及把容量换算成 {@code fill} 方块状态。
+ * 另外实现 Ars 的 {@link ITooltipProvider}，让准心指向罐子时沿用 Ars 的「充满程度：x%」文本；
+ * Jade 面板的容量条由客户端插件单独绘制。</p>
  */
 public class MekarsSourceJarTile extends AbstractSourceMachine implements ITooltipProvider {
 
@@ -77,10 +79,11 @@ public class MekarsSourceJarTile extends AbstractSourceMachine implements IToolt
         return Math.min(11, source / step + 1);
     }
 
+    /** 准心 HUD（Ars 的 {@code GuiEntityInfoHUD}）沿用 Ars 源罐的百分比文本。 */
     @Override
     public void getTooltip(List<Component> tooltip) {
         int capacity = Math.max(1, getMaxSource());
         int amount = Math.min(Math.max(0, getSource()), capacity);
-        tooltip.add(Component.translatable("mekars.source_jar.fullness", amount, capacity, amount * 100 / capacity));
+        tooltip.add(Component.translatable("ars_nouveau.source_jar.fullness", amount * 100 / capacity));
     }
 }
