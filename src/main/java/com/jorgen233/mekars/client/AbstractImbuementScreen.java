@@ -1,9 +1,12 @@
 package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.machine.imbuement.IImbuementPedestals;
-import mekanism.client.gui.GuiConfigurableTile;
+import com.jorgen233.mekars.machine.source.SourceFaces;
+import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
+import mekanism.client.gui.element.tab.window.GuiSideConfigurationTab;
+import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.inventory.warning.IWarningTracker;
@@ -37,9 +40,13 @@ import java.util.List;
  *
  * <p>槽底一律由屏幕自己画（{@code dynamicSlots = false}）：只有自己持有 {@link GuiSlot} 的引用，
  * 才能按配方数量逐格收起。</p>
+ *
+ * <p>基类用 {@link GuiMekanismTile} 而不是 Mek 的 {@code GuiConfigurableTile}：后者内部的侧配置页签
+ * 写死且不可替换（图钉时还会自动重开 Mek 原生窗口），本模组需要用带「魔源」页的窗口，
+ * 于是自己挂侧配置与物流两个页签，位置与 Mek 一致。</p>
  */
 public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & ISideConfiguration & IImbuementPedestals,
-        CONTAINER extends MekanismTileContainer<TILE>> extends GuiConfigurableTile<TILE, CONTAINER> {
+        CONTAINER extends MekanismTileContainer<TILE>> extends GuiMekanismTile<TILE, CONTAINER> {
 
     /** 基座占位图标上叠的蒙层：槽底灰 + 60% 不透明度，把图标压成「淡淡的占位」。 */
     private static final int GHOST_VEIL = 0x998B8B8B;
@@ -53,6 +60,15 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
     /** 左侧栏「选择配方」页签；必须是字段，关窗时 Mek 会通过它把页签复活。 */
     @Nullable
     private GuiImbuementTab pickerTab;
+    /** 左侧栏侧配置页签（带魔源页的窗口）；同样必须存字段。 */
+    @Nullable
+    private GuiSourceSideConfigTab<TILE> sideConfigTab;
+    /** 没有魔源承载类型时退回 Mek 原生侧配置页签（灌注工厂用）。 */
+    @Nullable
+    private GuiSideConfigurationTab<TILE> plainSideConfigTab;
+    /** 左侧栏物流配置页签。 */
+    @Nullable
+    private GuiTransporterConfigTab<TILE> transporterTab;
 
     protected AbstractImbuementScreen(CONTAINER container, Inventory inventory, Component title) {
         super(container, inventory, title);
@@ -67,6 +83,24 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
      * （自动均分页签 62 + 高 35 的正下方）。</p>
      */
     protected abstract int pickerTabY();
+
+    /**
+     * 侧栏页签：侧配置（6）与物流配置（34），与 Mek 的机器界面同位置同外观。
+     *
+     * <p>声明了魔源承载类型的方块用带「魔源」页的窗口；没有声明的（灌注工厂）退回 Mek 原生侧配置页签，
+     * 保证物品 / 能量的六面配置照旧可用。</p>
+     */
+    @Override
+    protected void addGuiElements() {
+        super.addGuiElements();
+        if (tile.getConfig().supports(SourceFaces.TYPE)) {
+            this.sideConfigTab = addRenderableWidget(new GuiSourceSideConfigTab<>(this, tile, () -> this.sideConfigTab));
+        } else {
+            this.plainSideConfigTab = addRenderableWidget(
+                    new GuiSideConfigurationTab<>(this, tile, () -> this.plainSideConfigTab));
+        }
+        this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
+    }
 
     /** 建基座槽底并登记引用，子类在自己的 {@code addGuiElements} 里调一次。 */
     protected void addPedestalSlots() {

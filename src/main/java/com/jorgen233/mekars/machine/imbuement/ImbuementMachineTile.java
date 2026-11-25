@@ -3,6 +3,8 @@ package com.jorgen233.mekars.machine.imbuement;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
 import com.jorgen233.mekars.registry.ModBlocks;
@@ -12,6 +14,7 @@ import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
 import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.attachments.component.AttachedSideConfig;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
@@ -26,6 +29,7 @@ import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
@@ -33,6 +37,7 @@ import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IHasDumpButton;
 import mekanism.common.upgrade.IUpgradeData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -41,6 +46,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -183,9 +189,36 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
                 energy.setDataType(DataType.INPUT, side);
             }
         }
+        // 魔源：六面「接收 / 无」，默认全接收；面被改动后要让邻居重新询问 Ars 的源能力
+        SourceFaces.setup(configComponent);
+        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
+            if (level != null) {
+                level.invalidateCapabilities(worldPosition);
+            }
+        });
         // 只把产物弹出，输入与基座槽的 MANUAL 谓词已经挡住自动化抽取
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
+    }
+
+    /**
+     * 装回物品上的侧配置。
+     *
+     * <p>Mek 的物品组件 {@code AttachedSideConfig} 只保存「不是无」的面（{@code AttachedSideConfig.create}
+     * 会跳过 {@code DataType.NONE}）；而本机的魔源六面在构造里默认全「接收」。若直接套用组件，
+     * 组件里缺的那些面会保留默认的「接收」，「无」就被吃掉了。所以先确定物品确实带了本类型的配置，
+     * 再把这六面清成「无」，由组件把存下来的面写回去——与 Mek 自身机器「默认全是无」的前提对齐。</p>
+     */
+    @Override
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+        AttachedSideConfig attached = input.get(MekanismDataComponents.SIDE_CONFIG);
+        ConfigInfo info = configComponent.getConfig(SourceFaces.TYPE);
+        if (attached != null && attached.getConfig(SourceFaces.TYPE) != null && info != null) {
+            for (RelativeSide side : RelativeSide.values()) {
+                info.setDataType(DataType.NONE, side);
+            }
+        }
+        super.applyImplicitComponents(input);
     }
 
     // ------------------------------------------------------------------
@@ -653,6 +686,17 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     @Override
     public int getSourceCapacity() {
         return Math.max(1, Config.imbuementSourceCapacity);
+    }
+
+    /**
+     * 按面取魔源能力：该面被设为「无」时返回 {@code null}，NeoForge 便认为这一面没有源能力。
+     *
+     * <p>不区分面的查询（{@code side == null}）一律返回能力：Ars 的中继器 / 分流器就是这么取能力的，
+     * 它们不受六面配置约束。</p>
+     */
+    @Nullable
+    public ISourceCap getSourceCapForSide(@Nullable Direction side) {
+        return SourceFaces.allows(this, side) ? new SidedSourceCap(this, side) : null;
     }
 
     @Override

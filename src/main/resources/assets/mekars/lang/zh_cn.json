@@ -48,6 +48,9 @@
   "mekars.jei.source": "魔源 %s",
   "mekars.gui.prev_page": "上一页",
   "mekars.gui.next_page": "下一页",
+  "mekars.gui.source_tab": "魔源",
+  "mekars.gui.source_sides": "魔源配置",
+  "mekars.gui.source_sides_sub": "面",
   "mekars.gui.test_tab": "测试",
   "mekars.gui.test_window": "测试窗口",
   "mekars.gui.test_button": "测试按钮 %s（无功能）"

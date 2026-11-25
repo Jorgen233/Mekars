@@ -48,6 +48,9 @@
   "mekars.jei.source": "Source %s",
   "mekars.gui.prev_page": "Previous page",
   "mekars.gui.next_page": "Next page",
+  "mekars.gui.source_tab": "Source",
+  "mekars.gui.source_sides": "Source Config",
+  "mekars.gui.source_sides_sub": "Sides",
   "mekars.gui.test_tab": "Test",
   "mekars.gui.test_window": "Test Window",
   "mekars.gui.test_button": "Test button %s (no function)"

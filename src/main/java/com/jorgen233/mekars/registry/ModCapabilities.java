@@ -3,6 +3,7 @@ package com.jorgen233.mekars.registry;
 import com.hollingsworth.arsnouveau.setup.registry.CapabilityRegistry;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
+import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -25,11 +26,12 @@ public final class ModCapabilities {
 
     @SubscribeEvent
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        // 魔源：Ars 自身的方块能力令牌，方块实体实现 ISourceCap 后直接返回自身
+        // 魔源：Ars 自身的方块能力令牌。灌注机按侧配置逐面返回能力（面设为「无」时为 null），
+        // 其余机器没有六面配置，直接返回自身
         event.registerBlockEntity(
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.IMBUEMENT_MACHINE.get(),
-                (blockEntity, side) -> blockEntity);
+                ImbuementMachineTile::getSourceCapForSide);
         // 四档工厂同样吃魔源：支配之杖 / 中继器 / ArsEng 都要能认出它们
         for (TileEntityTypeRegistryObject<ImbuementFactoryTile> factory : ModBlockEntities.getImbuementFactories()) {
             event.registerBlockEntity(

@@ -49,14 +49,15 @@ public final class ModBlockTypes {
      * 魔源灌注机方块类型：{@code mekars:imbuement_machine}。
      *
      * <p>能量参数同样按「先耗电、后容量」传入：耗电取 {@code Config.imbuementEnergyPerTick}（默认 200），
-     * 容量取 {@code Config.imbuementEnergyCapacity}（默认 40,000）。侧配置同时声明物品与能量，
-     * 这样界面里会出现物品 / 能量的六面配置页。</p>
+     * 容量取 {@code Config.imbuementEnergyCapacity}（默认 40,000）。侧配置声明物品、魔源与能量三类，
+     * 顺序即界面页签顺序：物品 → 魔源 → 电力（电力在末尾）。魔源只做「接收 / 无」六面开关，
+     * 由 {@code SourceFaces} 承载。</p>
      */
     public static final Machine<ImbuementMachineTile> IMBUEMENT_MACHINE_TYPE = Machine.MachineBuilder
             .createMachine(() -> ModBlockEntities.IMBUEMENT_MACHINE, MekarsLang.DESCRIPTION_IMBUEMENT_MACHINE)
             .withGui(() -> ModMenus.IMBUEMENT_MACHINE)
             .withEnergyConfig(ImbuementMachineTile::getBaseEnergyUsage, ImbuementMachineTile::getBaseEnergyCapacity)
-            .withSideConfig(TransmissionType.ITEM, TransmissionType.ENERGY)
+            .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             // 基础等级安装器：单方块灌注机 → 基础魔源灌注工厂
             .with(new AttributeUpgradeable(() -> ModBlocks.getImbuementFactory(FactoryTier.BASIC)))
             .build();
