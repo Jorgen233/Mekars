@@ -97,7 +97,7 @@ public final class ModBlockTypes {
                     .<ImbuementFactoryTile>createMachine(() -> ModBlockEntities.getImbuementFactory(tier), MekarsLang.DESCRIPTION_IMBUEMENT_FACTORY)
                     .withGui(() -> ModMenus.getImbuementFactory(tier))
                     .withEnergyConfig(ImbuementFactoryTile::getBaseEnergyUsage, () -> ImbuementFactoryTile.getBaseEnergyCapacity(tier))
-                    .withSideConfig(TransmissionType.ITEM, TransmissionType.ENERGY)
+                    .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
                     .with(new AttributeFactoryType(FactoryType.INFUSING))
                     .with(new AttributeTier<>(tier))
                     .build());

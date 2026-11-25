@@ -4,6 +4,8 @@ import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MachineItemState;
+import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
 import com.jorgen233.mekars.registry.ModDataComponents;
@@ -16,6 +18,7 @@ import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.recipes.ItemStackToItemStackRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
+import mekanism.common.attachments.component.AttachedSideConfig;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.config.MekanismConfig;
@@ -31,6 +34,7 @@ import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
+import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
@@ -39,6 +43,7 @@ import mekanism.common.tile.factory.TileEntityFactory;
 import mekanism.common.tile.interfaces.IHasDumpButton;
 import mekanism.common.upgrade.IUpgradeData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -185,6 +190,13 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
                 energy.setDataType(DataType.INPUT, side);
             }
         }
+        // 魔源：与单方块灌注机同一套六面「接收 / 无」，默认全接收；面改动后让邻居重新询问 Ars 的源能力
+        SourceFaces.setup(configComponent);
+        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
+            if (level != null) {
+                level.invalidateCapabilities(worldPosition);
+            }
+        });
     }
 
     // ------------------------------------------------------------------
@@ -836,6 +848,17 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         return getSourceCapacity();
     }
 
+    /**
+     * 按面取魔源能力：该面被设为「无」时返回 {@code null}，NeoForge 便认为这一面没有源能力。
+     *
+     * <p>不区分面的查询（{@code side == null}）一律返回能力：Ars 的中继器 / 分流器就是这么取能力的，
+     * 它们不受六面配置约束。</p>
+     */
+    @Nullable
+    public ISourceCap getSourceCapForSide(@Nullable Direction side) {
+        return SourceFaces.allows(this, side) ? new SidedSourceCap(this, this, side) : null;
+    }
+
     @Override
     public void setSource(int value) {
         int clamped = Mth.clamp(value, 0, getSourceCapacity());
@@ -935,9 +958,21 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         MachineItemState.collect(builder, this::writeItemState);
     }
 
-    /** 放下时把随身状态装回方块实体（在 Mek 恢复容器 / 能量 / 升级卡之后调用）。 */
+    /**
+     * 放下时把随身状态装回方块实体（在 Mek 恢复容器 / 能量 / 升级卡之后调用）。
+     *
+     * <p>与单方块灌注机同样的处理：Mek 的物品侧配组件只保存「不是无」的面，而本机魔源六面默认全「接收」，
+     * 所以先清成「无」再交给组件写回，否则「无」会被默认值吃掉。</p>
+     */
     @Override
     protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+        AttachedSideConfig attached = input.get(MekanismDataComponents.SIDE_CONFIG);
+        ConfigInfo info = configComponent.getConfig(SourceFaces.TYPE);
+        if (attached != null && attached.getConfig(SourceFaces.TYPE) != null && info != null) {
+            for (RelativeSide side : RelativeSide.values()) {
+                info.setDataType(DataType.NONE, side);
+            }
+        }
         super.applyImplicitComponents(input);
         MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
     }

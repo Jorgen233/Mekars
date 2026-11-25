@@ -696,7 +696,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
      */
     @Nullable
     public ISourceCap getSourceCapForSide(@Nullable Direction side) {
-        return SourceFaces.allows(this, side) ? new SidedSourceCap(this, side) : null;
+        return SourceFaces.allows(this, side) ? new SidedSourceCap(this, this, side) : null;
     }
 
     @Override

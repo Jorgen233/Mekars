@@ -32,12 +32,12 @@ public final class ModCapabilities {
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.IMBUEMENT_MACHINE.get(),
                 ImbuementMachineTile::getSourceCapForSide);
-        // 四档工厂同样吃魔源：支配之杖 / 中继器 / ArsEng 都要能认出它们
+        // 四档工厂同样吃魔源：支配之杖 / 中继器 / ArsEng 都要能认出它们；六面配置的判定与灌注机一致
         for (TileEntityTypeRegistryObject<ImbuementFactoryTile> factory : ModBlockEntities.getImbuementFactories()) {
             event.registerBlockEntity(
                     CapabilityRegistry.SOURCE_CAPABILITY,
                     factory.get(),
-                    (blockEntity, side) -> blockEntity);
+                    ImbuementFactoryTile::getSourceCapForSide);
         }
         event.registerBlockEntity(
                 CapabilityRegistry.SOURCE_CAPABILITY,
