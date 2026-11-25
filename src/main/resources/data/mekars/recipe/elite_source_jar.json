@@ -1,24 +1,37 @@
 {
   "type": "mekars:source_jar_upgrade",
-  "category": "misc",
-  "pattern": [
-    "ACA",
-    "CPC",
-    "ACA"
-  ],
-  "key": {
-    "A": {
+  "pedestalItems": [
+    {
       "tag": "mekanism:alloys/reinforced"
     },
-    "C": {
+    {
+      "tag": "mekanism:alloys/reinforced"
+    },
+    {
+      "tag": "mekanism:alloys/reinforced"
+    },
+    {
+      "tag": "mekanism:alloys/reinforced"
+    },
+    {
       "item": "ars_nouveau:source_gem"
     },
-    "P": {
-      "item": "mekars:advanced_source_jar"
+    {
+      "item": "ars_nouveau:source_gem"
+    },
+    {
+      "item": "ars_nouveau:source_gem"
+    },
+    {
+      "item": "ars_nouveau:source_gem"
     }
+  ],
+  "reagent": {
+    "item": "mekars:advanced_source_jar"
   },
   "result": {
-    "id": "mekars:elite_source_jar",
-    "count": 1
-  }
+    "count": 1,
+    "id": "mekars:elite_source_jar"
+  },
+  "sourceCost": 64000
 }
