@@ -2,19 +2,25 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "sbs",
-    "bGb",
-    "sbs"
+    "bab",
+    "cde",
+    "bab"
   ],
   "key": {
-    "s": {
-      "tag": "c:ingots/osmium"
-    },
     "b": {
-      "item": "ars_nouveau:source_gem"
+      "item": "mekanism:alloy_infused"
     },
-    "G": {
-      "item": "mekanism:enrichment_chamber"
+    "a": {
+      "item": "mekanism:basic_control_circuit"
+    },
+    "c": {
+      "item": "ars_nouveau:archwood_chest"
+    },
+    "d": {
+      "item": "ars_nouveau:source_gem_block"
+    },
+    "e": {
+      "tag": "mekars:source_jars"
     }
   },
   "result": {

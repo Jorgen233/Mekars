@@ -41,7 +41,6 @@
   "mekars.status.imbuement.no_energy": "能量不足",
   "mekars.status.imbuement.redstone": "红石控制条件未满足",
   "mekars.status.conversion.running": "转化中 %s%%",
-  "mekars.status.conversion.source_full": "魔源缓存已满",
   "mekars.status.conversion.no_energy": "能量不足",
   "mekars.status.conversion.redstone": "红石控制条件未满足",
   "mekars.gui.page": "第 %s / %s 页",
@@ -59,9 +58,7 @@
   "mekars.gui.next_page": "下一页",
   "mekars.gui.source_tab": "魔源",
   "mekars.gui.source_sides": "魔源配置",
-  "mekars.gui.source_sides_sub": "面",
   "mekars.gui.source_sides_out": "魔源输出配置",
-  "mekars.gui.source_sides_sub_out": "面",
   "mekars.gui.test_tab": "测试",
   "mekars.gui.test_window": "测试窗口",
   "mekars.gui.test_button": "测试按钮 %s（无功能）"

@@ -30,6 +30,15 @@ public final class SourceItems {
     public static final TagKey<Item> TAG = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_items"));
 
+    /**
+     * 魔源罐标签：{@code mekars:source_jars}。
+     *
+     * <p>用途有两处：转化机的罐子输出槽只收这些物品；转化机的合成配方用标签当材料，
+     * 这样「空罐 / 装了 10% 的罐 / 装满的罐」按同一份材料匹配——标签按物品判定，不看数据组件。</p>
+     */
+    public static final TagKey<Item> JARS = TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_jars"));
+
     /** 展示用填充量：容器类物品在配方查看器里按满罐显示。 */
     private static final int DISPLAY_FILL = 10_000;
 

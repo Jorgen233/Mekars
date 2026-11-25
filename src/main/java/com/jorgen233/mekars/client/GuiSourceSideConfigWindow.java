@@ -7,6 +7,7 @@ import mekanism.client.gui.element.tab.GuiConfigTypeTab;
 import mekanism.client.gui.element.window.GuiSideConfiguration;
 import mekanism.client.render.IFancyFontRenderer.TextAlignment;
 import mekanism.common.inventory.container.SelectedWindowData;
+import mekanism.common.MekanismLang;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.interfaces.ISideConfiguration;
 import net.minecraft.client.gui.GuiGraphics;
@@ -106,11 +107,11 @@ public class GuiSourceSideConfigWindow<TILE extends TileEntityMekanism & ISideCo
             super.renderForeground(guiGraphics, mouseX, mouseY);
             return;
         }
-        // 吃魔源的机器是「魔源配置」，产魔源的机器是「魔源输出配置」；两种角色共用本窗口
+        // 吃魔源的机器是「魔源配置」，产魔源的机器是「魔源输出配置」；两者共用本窗口
         drawTitleText(guiGraphics, Component.translatable(
                 output ? "mekars.gui.source_sides_out" : "mekars.gui.source_sides"), 5);
-        drawScrollingString(guiGraphics, Component.translatable(
-                        output ? "mekars.gui.source_sides_sub_out" : "mekars.gui.source_sides_sub"), 0, 120,
+        // 副标题与 Mek 原生侧配置页一致，用它的「格子 / Slots」
+        drawScrollingString(guiGraphics, MekanismLang.SLOTS.translate(), 0, 120,
                 TextAlignment.CENTER, subheadingTextColor(), 4, false);
     }
 }

@@ -8,6 +8,7 @@ import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.source.SourceJarSlot;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -40,6 +41,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * 魔源转化机的方块实体：{@code mekars:source_converter}。
@@ -79,6 +82,9 @@ public class SourceConverterTile extends MekarsMachineTile
     /** 电力槽坐标（绿色 POWER 槽）。 */
     public static final int SLOT_ENERGY_X = 152;
     public static final int SLOT_ENERGY_Y = 14;
+    /** 魔源罐槽坐标（蓝色 OUTPUT 槽，照化学氧化机的化学品输出槽）。 */
+    public static final int SLOT_JAR_X = 152;
+    public static final int SLOT_JAR_Y = 55;
 
     // ------------------------------------------------------------------
     // 状态位（界面据此显示停机原因）
@@ -97,6 +103,8 @@ public class SourceConverterTile extends MekarsMachineTile
 
     private InputInventorySlot inputSlot;
     private EnergyInventorySlot energySlot;
+    /** 魔源罐输出槽：把缓存灌进槽里的 Ars 源罐。 */
+    private SourceJarSlot jarSlot;
 
     /** 魔源缓存。 */
     private int source;
@@ -118,7 +126,11 @@ public class SourceConverterTile extends MekarsMachineTile
         // 槽位与能量容器在 super(...) 期间由 getInitial* 建好，侧配置只能写在这里
         ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
         if (itemConfig != null) {
+            // 罐子槽只登记在「输出」里：槽底纹（蓝框）与侧配置的 IO 角色都按它来，
+            // 玩家手动放空罐、管道抽走装满的罐；输入槽只进不出
             itemConfig.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, inputSlot));
+            itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, jarSlot));
+            itemConfig.addSlotInfo(DataType.INPUT_OUTPUT, new InventorySlotInfo(true, true, List.of(inputSlot, jarSlot)));
         }
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
@@ -178,6 +190,7 @@ public class SourceConverterTile extends MekarsMachineTile
                 SLOT_INPUT_X, SLOT_INPUT_Y));
         energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener,
                 SLOT_ENERGY_X, SLOT_ENERGY_Y));
+        jarSlot = builder.addSlot(SourceJarSlot.at(listener, SLOT_JAR_X, SLOT_JAR_Y));
         return builder.build();
     }
 
@@ -265,6 +278,15 @@ public class SourceConverterTile extends MekarsMachineTile
             // 缺料或缓存装不下：进度归零；红石条件不满足时原地暂停
             progress = 0;
             changed = true;
+        }
+
+        // 罐子槽优先：槽里有源罐就先把魔源灌进罐子，剩下的再按输出面推出去
+        if (source > 0) {
+            int left = jarSlot.fillFrom(source);
+            if (left != source) {
+                source = left;
+                changed = true;
+            }
         }
 
         // 自动弹出：把缓存推进输出面相邻的方块

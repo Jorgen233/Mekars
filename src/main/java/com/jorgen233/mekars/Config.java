@@ -76,8 +76,9 @@ public class Config {
             .defineInRange("converterEnergyPerTick", 200, 1, 100_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_ENERGY_CAPACITY = BUILDER
-            .comment("魔源转化机内部能量缓存（FE）；工厂按并行槽数放大")
-            .defineInRange("converterEnergyCapacity", 20_000, 1_000, 100_000_000);
+            .comment("魔源转化机内部能量缓存；数值单位与 Mek 的 machine-storage.toml 一致（界面按 FE 显示时再换算），"
+                    + "80000 与化学氧化机相同，界面显示 32 kFE")
+            .defineInRange("converterEnergyCapacity", 80_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_SOURCE_CAPACITY = BUILDER
             .comment("魔源转化机魔源缓存上限（Source）；工厂按并行槽数放大，单机 20000 可存 5 枚富集魔源宝石")
@@ -121,8 +122,8 @@ public class Config {
     public static int converterProcessTicks = 100;
     /** 转化机每 tick 耗电（FE/t）。 */
     public static int converterEnergyPerTick = 200;
-    /** 转化机内部能量缓存（FE）。 */
-    public static int converterEnergyCapacity = 20_000;
+    /** 转化机内部能量缓存（与 Mek 的 machine-storage.toml 同口径，80000 = 界面 32 kFE）。 */
+    public static int converterEnergyCapacity = 80_000;
     /** 转化机魔源缓存上限（Source）。 */
     public static int converterSourceCapacity = 20_000;
     /** 转化机每个输出面每 tick 可推出的魔源上限（Source）。 */

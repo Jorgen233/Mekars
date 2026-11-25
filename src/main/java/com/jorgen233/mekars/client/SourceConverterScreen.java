@@ -12,6 +12,7 @@ import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
 import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
 import mekanism.common.inventory.warning.IWarningTracker;
+import mekanism.common.tile.component.config.DataType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -45,9 +46,12 @@ public class SourceConverterScreen extends GuiMekanismTile<SourceConverterTile, 
     /** 横向能量条（照化学氧化机）。 */
     private static final int POWER_BAR_X = 115;
     private static final int POWER_BAR_Y = 75;
-    /** DUMP 按钮：占用氧化机化学品输出槽的位置。 */
-    private static final int DUMP_X = 152;
-    private static final int DUMP_Y = 55;
+    /**
+     * DUMP 按钮：魔源条左侧。按钮本体是 21×10（Mek 的 dump.png 就是这么大），
+     * 所以右边缘停在 129（表框从 130 开始），底边与魔源条内腔底边（13 + 58 = 71）齐平。
+     */
+    private static final int DUMP_X = 108;
+    private static final int DUMP_Y = 61;
 
     /** 左侧栏侧配置页签（带魔源页的窗口）；必须存字段，关窗时 Mek 通过它复活页签。 */
     @Nullable
@@ -73,8 +77,9 @@ public class SourceConverterScreen extends GuiMekanismTile<SourceConverterTile, 
         // 升级 / 安全 / 红石页签由基类添加
         super.addGuiElements();
         addRenderableWidget(new GuiHorizontalPowerBar(this, tile.getEnergyContainer(), POWER_BAR_X, POWER_BAR_Y));
-        addRenderableWidget(new GuiSourceGauge(this, GaugeType.STANDARD, SOURCE_GAUGE_X, SOURCE_GAUGE_Y,
-                tile::getSource, tile::getSourceCapacity));
+        // 魔源表按「输出槽」着色（蓝框），与化学氧化机的化学品输出表一致
+        addRenderableWidget(new GuiSourceGauge(this, GaugeType.STANDARD.with(DataType.OUTPUT),
+                SOURCE_GAUGE_X, SOURCE_GAUGE_Y, tile::getSource, tile::getSourceCapacity));
         addRenderableWidget(new GuiProgress(tile::getScaledProgress, ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getActive));

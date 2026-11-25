@@ -55,7 +55,8 @@ public class GuiConverterWarnings implements IWarningTracker {
         int value = flags.getAsInt();
         List<Component> warnings = new ArrayList<>();
         if ((value & SourceConverterTile.FLAG_SOURCE_FULL) != 0) {
-            warnings.add(Component.translatable("mekars.status.conversion.source_full"));
+            // 魔源缓存装不下 = Mek 语义的「输出空间不足」，直接沿用 Mek 自己的文案（含项目符号前缀）
+            warnings.add(Component.translatable("gui.mekanism.issues.no_space"));
         }
         if ((value & SourceConverterTile.FLAG_NO_ENERGY) != 0) {
             warnings.add(Component.translatable("mekars.status.conversion.no_energy"));
