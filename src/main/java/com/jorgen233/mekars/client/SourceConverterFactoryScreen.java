@@ -12,6 +12,8 @@ import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiSortingTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
 import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
+import mekanism.common.inventory.container.slot.ContainerSlotType;
+import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.inventory.warning.IWarningTracker;
 import mekanism.common.tile.component.config.DataType;
 import net.minecraft.client.gui.GuiGraphics;
@@ -83,6 +85,23 @@ public class SourceConverterFactoryScreen
         // 侧栏：侧配置（带魔源页）与物流配置
         this.sideConfigTab = addRenderableWidget(new GuiSourceSideConfigTab<>(this, tile, () -> this.sideConfigTab));
         this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
+    }
+
+    /**
+     * 罐槽按「输出槽」着色（蓝框）。
+     *
+     * <p>Mek 的 {@code addSlots} 按侧配置里的 DataType 决定框色；本机物品页只留「输入 / 无」，
+     * 罐槽不在任何 DataType 里，于是会退回到 {@code ContainerSlotType.OUTPUT} 对应的普通灰框。
+     * 这里把「输出类型但查不到 DataType」的槽补成 {@link DataType#OUTPUT}，与单方块转化机的蓝框一致。</p>
+     */
+    @Nullable
+    @Override
+    protected DataType findDataType(InventoryContainerSlot slot) {
+        DataType dataType = super.findDataType(slot);
+        if (dataType == null && slot.getSlotType() == ContainerSlotType.OUTPUT) {
+            return DataType.OUTPUT;
+        }
+        return dataType;
     }
 
     @Override

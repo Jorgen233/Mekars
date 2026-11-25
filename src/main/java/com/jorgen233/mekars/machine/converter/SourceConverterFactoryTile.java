@@ -275,7 +275,12 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
      *
      * <p>Mek 的工厂基类会往物品配置里塞 INPUT / OUTPUT / INPUT_OUTPUT / ENERGY 四类，而
      * {@link ConfigInfo} 没有移除 DataType 的公开方法（{@code slotInfo} 是私有 final 表），
-     * 所以这里直接清掉多余的键：清完之后，侧配置里物品这一页只会在「无 ↔ 输入」之间循环。</p>
+     * 所以这里反射清掉多余的键：清完之后，侧配置里物品这一页只会在「无 ↔ 输入」之间循环。</p>
+     *
+     * <p>同时要清 {@code containerTypeMapping}：它记着「每个槽登记在哪些 DataType 下」，
+     * 而 {@code ISideConfiguration#getActiveDataType} 只有在「该槽的 DataType 数 &lt; 支持的类型数」时才认账。
+     * 输入槽原本登记在 INPUT 与 INPUT_OUTPUT 两处，只砍 {@code slotInfo} 的话这个判定不成立，
+     * 槽底纹会退回普通灰框——顺带把已被砍掉的类型从映射里剔掉。</p>
      *
      * <p>自动弹出按钮本身仍会显示，但 {@code canEject} 为 {@code false} 时 Mek 会把它置灰并给
      * 「不可弹出」的 tooltip——本机没有物品产物，罐槽留给玩家手动取放。</p>
@@ -283,10 +288,21 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
     private static void restrictItemConfig(ConfigInfo info) {
         info.setCanEject(false);
         try {
-            Field slotInfo = ConfigInfo.class.getDeclaredField("slotInfo");
-            slotInfo.setAccessible(true);
-            if (slotInfo.get(info) instanceof Map<?, ?> map) {
-                map.keySet().removeIf(type -> type != DataType.INPUT && type != DataType.NONE);
+            Field slotInfoField = ConfigInfo.class.getDeclaredField("slotInfo");
+            slotInfoField.setAccessible(true);
+            if (!(slotInfoField.get(info) instanceof Map<?, ?> slotInfo)) {
+                return;
+            }
+            slotInfo.keySet().removeIf(type -> type != DataType.INPUT && type != DataType.NONE);
+
+            Field mappingField = ConfigInfo.class.getDeclaredField("containerTypeMapping");
+            mappingField.setAccessible(true);
+            if (mappingField.get(info) instanceof Map<?, ?> mapping) {
+                for (Object value : mapping.values()) {
+                    if (value instanceof List<?> types) {
+                        types.removeIf(type -> !slotInfo.containsKey(type));
+                    }
+                }
             }
         } catch (ReflectiveOperationException ignored) {
             // 拿不到就保持 Mek 的默认项：多出来的「输出 / 输入输出」指向占位槽，实际什么也搬不动
