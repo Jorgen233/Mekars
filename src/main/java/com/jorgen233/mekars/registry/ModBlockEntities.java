@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.registry;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.debug.DebugMachineTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -43,6 +44,14 @@ public final class ModBlockEntities {
     /** 魔源灌注机的方块实体类型：{@code mekars:imbuement_machine}。 */
     public static final TileEntityTypeRegistryObject<ImbuementMachineTile> IMBUEMENT_MACHINE = TYPES
             .mekBuilder(ModBlocks.IMBUEMENT_MACHINE, ImbuementMachineTile::new)
+            .clientTicker(TileEntityMekanism::tickClient)
+            .serverTicker(TileEntityMekanism::tickServer)
+            .withSimple(Capabilities.CONFIG_CARD)
+            .build();
+
+    /** 魔源转化机的方块实体类型：{@code mekars:source_converter}。 */
+    public static final TileEntityTypeRegistryObject<SourceConverterTile> SOURCE_CONVERTER = TYPES
+            .mekBuilder(ModBlocks.SOURCE_CONVERTER, SourceConverterTile::new)
             .clientTicker(TileEntityMekanism::tickClient)
             .serverTicker(TileEntityMekanism::tickServer)
             .withSimple(Capabilities.CONFIG_CARD)

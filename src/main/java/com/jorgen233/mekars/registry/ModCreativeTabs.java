@@ -28,6 +28,7 @@ public final class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModBlocks.SOURCE_GENERATOR.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ModBlocks.SOURCE_GENERATOR.get());
+                        output.accept(ModBlocks.SOURCE_CONVERTER.get());
                         output.accept(ModBlocks.IMBUEMENT_MACHINE.get());
                         // 四档工厂按等级顺序排列
                         for (BlockRegistryObject<?, ?> factory : ModBlocks.getImbuementFactories()) {

@@ -2,6 +2,7 @@ package com.jorgen233.mekars.registry;
 
 import com.hollingsworth.arsnouveau.setup.registry.CapabilityRegistry;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
@@ -43,5 +44,10 @@ public final class ModCapabilities {
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.SOURCE_GENERATOR.get(),
                 (blockEntity, side) -> blockEntity);
+        // 魔源转化机是产出方：六面按「输出 / 无」返回能力，不带方向的查询一律放行（中继器照旧能抽）
+        event.registerBlockEntity(
+                CapabilityRegistry.SOURCE_CAPABILITY,
+                ModBlockEntities.SOURCE_CONVERTER.get(),
+                SourceConverterTile::getSourceCapForSide);
     }
 }

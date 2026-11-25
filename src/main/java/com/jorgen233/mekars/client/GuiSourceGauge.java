@@ -38,7 +38,16 @@ public class GuiSourceGauge extends GuiGauge<Void> {
     private final IntSupplier capacitySupplier;
 
     public GuiSourceGauge(IGuiWrapper gui, int x, int y, IntSupplier sourceSupplier, IntSupplier capacitySupplier) {
-        super(GaugeType.WIDE, gui, x, y);
+        this(gui, GaugeType.WIDE, x, y, sourceSupplier, capacitySupplier);
+    }
+
+    /**
+     * @param type 表框种类：发电机用 {@link GaugeType#WIDE}（66×50 横表），
+     *             魔源转化机用 {@link GaugeType#STANDARD}（竖向表，照化学氧化机的化学品表）
+     */
+    public GuiSourceGauge(IGuiWrapper gui, GaugeType type, int x, int y,
+                          IntSupplier sourceSupplier, IntSupplier capacitySupplier) {
+        super(type, gui, x, y);
         this.sourceSupplier = sourceSupplier;
         this.capacitySupplier = capacitySupplier;
     }

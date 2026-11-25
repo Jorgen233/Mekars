@@ -21,8 +21,12 @@ import org.jetbrains.annotations.Nullable;
  * 数据、存档、同步、点击包全部复用，外观只换页签图标/颜色与标题。</p>
  *
  * <p>Mek 自己的承载类型页签被永久隐藏（由 {@link GuiSourcePageTab} 顶替）；六个面按钮、
- * 自动弹出按钮、内屏与批量清空按钮都保持 Mek 原样——魔源侧关闭了自动弹出，
- * 所以那枚按钮照常显示但呈灰色，内屏显示「无法弹出」。</p>
+ * 自动弹出按钮、内屏与批量清空按钮都保持 Mek 原样。两种角色的差别只由服务端的 {@code ConfigInfo} 决定：</p>
+ * <ul>
+ *   <li>吃魔源的机器：只注册「接收」，{@code canEject(false)} → 弹出按钮照常显示但呈灰色，内屏显示「无法弹出」；</li>
+ *   <li>产魔源的机器：只注册「输出」，{@code canEject(true)} → 弹出按钮可用，切换的就是该类型的
+ *       {@code ejecting} 开关（随侧配置存档与同步），标题也换成「魔源输出配置」。</li>
+ * </ul>
  */
 public class GuiSourceSideConfigWindow<TILE extends TileEntityMekanism & ISideConfiguration> extends GuiSideConfiguration<TILE> {
 
@@ -40,9 +44,13 @@ public class GuiSourceSideConfigWindow<TILE extends TileEntityMekanism & ISideCo
     private GuiSourcePageTab sourceTab;
     /** 当前是否停在魔源页。 */
     private boolean sourceMode;
+    /** 本机的魔源页是「输出」角色吗（决定标题文案）。 */
+    private final boolean output;
 
-    public GuiSourceSideConfigWindow(IGuiWrapper gui, int x, int y, TILE tile, SelectedWindowData windowData) {
+    public GuiSourceSideConfigWindow(IGuiWrapper gui, int x, int y, TILE tile, SelectedWindowData windowData,
+                                     boolean output) {
         super(gui, x, y, tile, windowData);
+        this.output = output;
         // 父类构造末尾会调一次 updateTabs()（分派到本类重写），那时页签字段还是 null，重写里已做空判断
         int index = tile.getConfig().getTransmissions().indexOf(SourceFaces.TYPE);
         if (index >= 0) {
@@ -98,8 +106,11 @@ public class GuiSourceSideConfigWindow<TILE extends TileEntityMekanism & ISideCo
             super.renderForeground(guiGraphics, mouseX, mouseY);
             return;
         }
-        drawTitleText(guiGraphics, Component.translatable("mekars.gui.source_sides"), 5);
-        drawScrollingString(guiGraphics, Component.translatable("mekars.gui.source_sides_sub"), 0, 120,
+        // 吃魔源的机器是「魔源配置」，产魔源的机器是「魔源输出配置」；两种角色共用本窗口
+        drawTitleText(guiGraphics, Component.translatable(
+                output ? "mekars.gui.source_sides_out" : "mekars.gui.source_sides"), 5);
+        drawScrollingString(guiGraphics, Component.translatable(
+                        output ? "mekars.gui.source_sides_sub_out" : "mekars.gui.source_sides_sub"), 0, 120,
                 TextAlignment.CENTER, subheadingTextColor(), 4, false);
     }
 }

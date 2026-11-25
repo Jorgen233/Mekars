@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "sbs",
+    "bGb",
+    "sbs"
+  ],
+  "key": {
+    "s": {
+      "tag": "c:ingots/osmium"
+    },
+    "b": {
+      "item": "ars_nouveau:source_gem"
+    },
+    "G": {
+      "item": "mekanism:enrichment_chamber"
+    }
+  },
+  "result": {
+    "id": "mekars:source_converter",
+    "count": 1
+  }
+}

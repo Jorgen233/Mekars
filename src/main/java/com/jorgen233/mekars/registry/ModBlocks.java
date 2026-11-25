@@ -35,6 +35,11 @@ public final class ModBlocks {
             "imbuement_machine",
             () -> new MekarsMachineBlock<>(ModBlockTypes.IMBUEMENT_MACHINE_TYPE, props -> props.mapColor(MapColor.METAL)));
 
+    /** 魔源转化机方块：{@code mekars:source_converter}。 */
+    public static final BlockRegistryObject<?, ?> SOURCE_CONVERTER = MACHINES.registerDetails(
+            "source_converter",
+            () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_CONVERTER_TYPE, props -> props.mapColor(MapColor.METAL)));
+
     /** 调试机器方块：{@code mekars:debug_machine}。 */
     public static final BlockRegistryObject<?, ?> DEBUG_MACHINE = MACHINES.registerDetails(
             "debug_machine",

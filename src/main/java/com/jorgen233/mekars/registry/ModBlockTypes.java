@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.registry;
 
+import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.debug.DebugMachineTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -60,6 +61,23 @@ public final class ModBlockTypes {
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             // 基础等级安装器：单方块灌注机 → 基础魔源灌注工厂
             .with(new AttributeUpgradeable(() -> ModBlocks.getImbuementFactory(FactoryTier.BASIC)))
+            .build();
+
+    /**
+     * 魔源转化机方块类型：{@code mekars:source_converter}。
+     *
+     * <p>能量参数按「先耗电、后容量」传入：耗电取 {@code Config.converterEnergyPerTick}（默认 200），
+     * 容量取 {@code Config.converterEnergyCapacity}（默认 20,000）。侧配置声明物品、魔源与能量三类，
+     * 顺序即界面页签顺序：物品 → 魔源 → 电力。魔源这一页是「输出 / 无」六面开关，
+     * 由 {@code SourceFaces#setupOutput} 承载，自动弹出可用。</p>
+     *
+     * <p>安装器升级链（→ 基础魔源转化工厂）在工厂落地时再挂。</p>
+     */
+    public static final Machine<SourceConverterTile> SOURCE_CONVERTER_TYPE = Machine.MachineBuilder
+            .createMachine(() -> ModBlockEntities.SOURCE_CONVERTER, MekarsLang.DESCRIPTION_SOURCE_CONVERTER)
+            .withGui(() -> ModMenus.SOURCE_CONVERTER)
+            .withEnergyConfig(SourceConverterTile::getBaseEnergyUsage, SourceConverterTile::getBaseEnergyCapacity)
+            .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             .build();
 
     /**

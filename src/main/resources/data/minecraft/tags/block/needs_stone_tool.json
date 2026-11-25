@@ -1,6 +1,7 @@
 {
   "values": [
     "mekars:source_generator",
+    "mekars:source_converter",
     "mekars:imbuement_machine",
     "mekars:debug_machine"
   ]

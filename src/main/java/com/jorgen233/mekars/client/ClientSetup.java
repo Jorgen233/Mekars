@@ -24,6 +24,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.SOURCE_GENERATOR.get(), SourceGeneratorScreen::new);
+        event.register(ModMenus.SOURCE_CONVERTER.get(), SourceConverterScreen::new);
         event.register(ModMenus.IMBUEMENT_MACHINE.get(), ImbuementScreen::new);
         // 四档工厂共用一个屏幕类
         for (ContainerTypeRegistryObject<ImbuementFactoryContainer> factory : ModMenus.getImbuementFactories()) {

@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.registry;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.debug.DebugMachineTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -8,6 +9,7 @@ import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
 import com.jorgen233.mekars.menu.DebugMachineContainer;
 import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.menu.ImbuementMachineContainer;
+import com.jorgen233.mekars.menu.SourceConverterContainer;
 import com.jorgen233.mekars.menu.SourceGeneratorContainer;
 import mekanism.common.registration.impl.ContainerTypeDeferredRegister;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
@@ -35,6 +37,10 @@ public final class ModMenus {
     /** 魔源灌注机的容器类型：{@code mekars:imbuement_machine}。 */
     public static final ContainerTypeRegistryObject<ImbuementMachineContainer> IMBUEMENT_MACHINE =
             CONTAINERS.register("imbuement_machine", ImbuementMachineTile.class, ImbuementMachineContainer::new);
+
+    /** 魔源转化机的容器类型：{@code mekars:source_converter}。 */
+    public static final ContainerTypeRegistryObject<SourceConverterContainer> SOURCE_CONVERTER =
+            CONTAINERS.register("source_converter", SourceConverterTile.class, SourceConverterContainer::new);
 
     /** 调试机器的容器类型：{@code mekars:debug_machine}。 */
     public static final ContainerTypeRegistryObject<DebugMachineContainer> DEBUG_MACHINE =

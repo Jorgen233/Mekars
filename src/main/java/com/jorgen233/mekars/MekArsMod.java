@@ -42,7 +42,7 @@ public class MekArsMod {
         ModBlocks.MACHINES.register(modEventBus);
         // 方块实体类型
         ModBlockEntities.TYPES.register(modEventBus);
-        // 容器/菜单类型
+        // 容器/菜单类型（屏幕在 ClientSetup 里按容器类型挂载）
         ModMenus.CONTAINERS.register(modEventBus);
         // 物品数据组件（机器拆装时随身携带的自有状态）
         ModDataComponents.COMPONENTS.register(modEventBus);

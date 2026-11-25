@@ -63,6 +63,30 @@ public class Config {
             .comment("魔源灌注机单次接收的魔源上限（ISourceCap#getMaxReceive）")
             .defineInRange("imbuementSourceMaxReceive", 1_000, 1, 1_000_000);
 
+    // ------------------------------------------------------------------
+    // 魔源转化机与四档魔源转化工厂（前缀 converter*）
+    // ------------------------------------------------------------------
+
+    private static final ModConfigSpec.IntValue CONVERTER_PROCESS_TICKS = BUILDER
+            .comment("魔源转化机单件物品的转化耗时（tick）；默认 100 = 5 秒，与 Mek 化学氧化机一致")
+            .defineInRange("converterProcessTicks", 100, 1, 72_000);
+
+    private static final ModConfigSpec.IntValue CONVERTER_ENERGY_PER_TICK = BUILDER
+            .comment("魔源转化机每 tick 耗电（FE/t）；100 × 200 = 20,000 FE/件")
+            .defineInRange("converterEnergyPerTick", 200, 1, 100_000);
+
+    private static final ModConfigSpec.IntValue CONVERTER_ENERGY_CAPACITY = BUILDER
+            .comment("魔源转化机内部能量缓存（FE）；工厂按并行槽数放大")
+            .defineInRange("converterEnergyCapacity", 20_000, 1_000, 100_000_000);
+
+    private static final ModConfigSpec.IntValue CONVERTER_SOURCE_CAPACITY = BUILDER
+            .comment("魔源转化机魔源缓存上限（Source）；工厂按并行槽数放大，单机 20000 可存 5 枚富集魔源宝石")
+            .defineInRange("converterSourceCapacity", 20_000, 100, 1_000_000);
+
+    private static final ModConfigSpec.IntValue CONVERTER_SOURCE_MAX_EMIT = BUILDER
+            .comment("魔源转化机每个输出面每 tick 最多推出的魔源量（自动弹出用）")
+            .defineInRange("converterSourceMaxEmit", 1_000, 1, 1_000_000);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** 发电速率（FE/t）。 */
@@ -91,6 +115,19 @@ public class Config {
     /** 灌注机单次接收魔源上限（Source）。 */
     public static int imbuementSourceMaxReceive = 1_000;
 
+    // ---- 魔源转化机（静态默认值与 defineInRange 默认值保持一致）----
+
+    /** 转化机单件物品的转化耗时（tick）。 */
+    public static int converterProcessTicks = 100;
+    /** 转化机每 tick 耗电（FE/t）。 */
+    public static int converterEnergyPerTick = 200;
+    /** 转化机内部能量缓存（FE）。 */
+    public static int converterEnergyCapacity = 20_000;
+    /** 转化机魔源缓存上限（Source）。 */
+    public static int converterSourceCapacity = 20_000;
+    /** 转化机每个输出面每 tick 可推出的魔源上限（Source）。 */
+    public static int converterSourceMaxEmit = 1_000;
+
     private Config() {
     }
 
@@ -108,6 +145,12 @@ public class Config {
         imbuementEnergyCapacity = IMBUEMENT_ENERGY_CAPACITY.get();
         imbuementSourceCapacity = IMBUEMENT_SOURCE_CAPACITY.get();
         imbuementSourceMaxReceive = IMBUEMENT_SOURCE_MAX_RECEIVE.get();
+
+        converterProcessTicks = CONVERTER_PROCESS_TICKS.get();
+        converterEnergyPerTick = CONVERTER_ENERGY_PER_TICK.get();
+        converterEnergyCapacity = CONVERTER_ENERGY_CAPACITY.get();
+        converterSourceCapacity = CONVERTER_SOURCE_CAPACITY.get();
+        converterSourceMaxEmit = CONVERTER_SOURCE_MAX_EMIT.get();
 
         // 防御：消耗量不能超过缓存上限，否则机器永远无法启动
         if (sourcePerTick > sourceCapacity) {
@@ -132,6 +175,23 @@ public class Config {
         }
         if (imbuementSourceMaxReceive < 1) {
             imbuementSourceMaxReceive = 1;
+        }
+
+        // 防御：转化机各键同样只夹紧自己
+        if (converterProcessTicks < 1) {
+            converterProcessTicks = 1;
+        }
+        if (converterEnergyPerTick < 1) {
+            converterEnergyPerTick = 1;
+        }
+        if (converterEnergyCapacity < 1) {
+            converterEnergyCapacity = 1;
+        }
+        if (converterSourceCapacity < 1) {
+            converterSourceCapacity = 1;
+        }
+        if (converterSourceMaxEmit < 1) {
+            converterSourceMaxEmit = 1;
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.client;
 
 import java.util.function.Supplier;
+import com.jorgen233.mekars.machine.source.SourceFaces;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.tab.window.GuiSideConfigurationTab;
 import mekanism.client.gui.element.window.GuiWindow;
@@ -32,7 +33,9 @@ public class GuiSourceSideConfigTab<TILE extends TileEntityMekanism & ISideConfi
 
     @Override
     protected GuiWindow createWindow(SelectedWindowData windowData) {
-        return new GuiSourceSideConfigWindow<>(gui(), (getGuiWidth() - WINDOW_WIDTH) / 2, WINDOW_TOP, dataSource, windowData);
+        // 角色（吃魔源 / 产魔源）由数据源的侧配置决定：窗口标题跟着变，其它行为一致
+        return new GuiSourceSideConfigWindow<>(gui(), (getGuiWidth() - WINDOW_WIDTH) / 2, WINDOW_TOP, dataSource,
+                windowData, SourceFaces.isOutputTile(dataSource));
     }
 
     @Override
