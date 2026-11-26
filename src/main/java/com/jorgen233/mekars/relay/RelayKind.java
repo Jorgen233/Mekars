@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.relay;
 
+import com.hollingsworth.arsnouveau.common.block.tile.RelaySplitterTile;
 import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
 import com.jorgen233.mekars.MekArsMod;
@@ -31,6 +32,19 @@ public enum RelayKind {
         @Override
         protected int probeArsBase() {
             return new RelayTile(BlockPos.ZERO, BlockRegistry.RELAY.defaultBlockState()).getMaxSource();
+        }
+    },
+
+    /** 分流型中转器，对应 {@code ars_nouveau:relay_splitter}。 */
+    SPLITTER("splitter", 2_500) {
+        @Override
+        public RelayTile createTile(RelayTier tier, BlockPos pos, BlockState state) {
+            return new MekarsSplitterTile(this, tier, pos, state);
+        }
+
+        @Override
+        protected int probeArsBase() {
+            return new RelaySplitterTile(BlockPos.ZERO, BlockRegistry.RELAY_SPLITTER.defaultBlockState()).getMaxSource();
         }
     };
 

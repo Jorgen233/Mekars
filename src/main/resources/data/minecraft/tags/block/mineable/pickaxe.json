@@ -11,6 +11,10 @@
     "mekars:advanced_source_relay",
     "mekars:elite_source_relay",
     "mekars:ultimate_source_relay",
+    "mekars:basic_source_splitter",
+    "mekars:advanced_source_splitter",
+    "mekars:elite_source_splitter",
+    "mekars:ultimate_source_splitter",
     "mekars:debug_machine"
   ]
 }

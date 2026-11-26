@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mekars:block/source_splitter/advanced_source_splitter"
+    }
+  }
+}

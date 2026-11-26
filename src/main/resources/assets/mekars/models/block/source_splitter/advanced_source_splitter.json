@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "mekars:block/source_splitter/advanced_source_splitter"
+  },
+  "render_type": "cutout"
+}
