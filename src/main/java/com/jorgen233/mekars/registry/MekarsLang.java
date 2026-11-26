@@ -24,7 +24,6 @@ public enum MekarsLang implements ILangEntry {
     /** 魔源转化工厂的方块描述（各档共用，物品 tooltip）。 */
     DESCRIPTION_SOURCE_CONVERTER_FACTORY("description.source_converter_factory"),
     /** 调试机器的方块描述（物品 tooltip）。 */
-    DESCRIPTION_DEBUG_MACHINE("description.debug_machine"),
     /** 德格米模拟仓的方块描述（物品 tooltip）。 */
     DESCRIPTION_DRYGMY_SIMULATOR("description.drygmy_simulator"),
     DESCRIPTION_DRYGMY_FACTORY("description.drygmy_factory"),

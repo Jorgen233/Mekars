@@ -4,7 +4,6 @@ import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
-import com.jorgen233.mekars.machine.debug.DebugMachineTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
@@ -69,13 +68,6 @@ public final class ModBlockEntities {
             .withSimple(Capabilities.CONFIG_CARD)
             .build();
 
-    /** 调试机器的方块实体类型：{@code mekars:debug_machine}。 */
-    public static final TileEntityTypeRegistryObject<DebugMachineTile> DEBUG_MACHINE = TYPES
-            .mekBuilder(ModBlocks.DEBUG_MACHINE, DebugMachineTile::new)
-            .clientTicker(TileEntityMekanism::tickClient)
-            .serverTicker(TileEntityMekanism::tickServer)
-            .withSimple(Capabilities.CONFIG_CARD)
-            .build();
 
     /** 德格米模拟仓的方块实体类型：{@code mekars:drygmy_simulator}。 */
     public static final TileEntityTypeRegistryObject<DrygmySimulatorTile> DRYGMY_SIMULATOR = TYPES

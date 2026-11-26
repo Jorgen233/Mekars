@@ -26,7 +26,6 @@
     "mekars:basic_source_warp",
     "mekars:advanced_source_warp",
     "mekars:elite_source_warp",
-    "mekars:ultimate_source_warp",
-    "mekars:debug_machine"
+    "mekars:ultimate_source_warp"
   ]
 }

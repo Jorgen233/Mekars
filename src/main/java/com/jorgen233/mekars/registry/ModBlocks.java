@@ -53,11 +53,6 @@ public final class ModBlocks {
             "source_converter",
             () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_CONVERTER_TYPE, props -> props.mapColor(MapColor.METAL)));
 
-    /** 调试机器方块：{@code mekars:debug_machine}。 */
-    public static final BlockRegistryObject<?, ?> DEBUG_MACHINE = MACHINES.registerDetails(
-            "debug_machine",
-            () -> new MekarsMachineBlock<>(ModBlockTypes.DEBUG_MACHINE_TYPE, props -> props.mapColor(MapColor.METAL)));
-
     /** 德格米模拟仓方块：{@code mekars:drygmy_simulator}。 */
     public static final BlockRegistryObject<?, ?> DRYGMY_SIMULATOR = MACHINES.registerDetails(
             "drygmy_simulator",

@@ -40,7 +40,6 @@ public final class ModItemContainers {
             register(ModBlocks.SOURCE_CONVERTER.asItem());
             register(ModBlocks.IMBUEMENT_MACHINE.asItem());
             register(ModBlocks.DRYGMY_SIMULATOR.asItem());
-            register(ModBlocks.DEBUG_MACHINE.asItem());
             for (BlockRegistryObject<?, ?> factory : ModBlocks.getImbuementFactories()) {
                 register(factory.asItem());
             }

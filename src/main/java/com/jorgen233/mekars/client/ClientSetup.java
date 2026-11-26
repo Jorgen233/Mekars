@@ -56,7 +56,6 @@ public final class ClientSetup {
         for (ContainerTypeRegistryObject<SourceConverterFactoryContainer> factory : ModMenus.getSourceConverterFactories()) {
             event.register(factory.get(), SourceConverterFactoryScreen::new);
         }
-        event.register(ModMenus.DEBUG_MACHINE.get(), DebugMachineScreen::new);
     }
 
     /**
