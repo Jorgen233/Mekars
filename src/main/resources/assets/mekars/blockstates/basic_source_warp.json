@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mekars:block/source_warp/basic_source_warp"
+    }
+  }
+}

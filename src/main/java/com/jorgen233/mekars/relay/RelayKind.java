@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.common.block.tile.RelayCollectorTile;
 import com.hollingsworth.arsnouveau.common.block.tile.RelayDepositTile;
 import com.hollingsworth.arsnouveau.common.block.tile.RelaySplitterTile;
 import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
+import com.hollingsworth.arsnouveau.common.block.tile.RelayWarpTile;
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
 import com.jorgen233.mekars.MekArsMod;
 import net.minecraft.core.BlockPos;
@@ -73,6 +74,19 @@ public enum RelayKind {
         @Override
         protected int probeArsBase() {
             return new RelayCollectorTile(BlockPos.ZERO, BlockRegistry.RELAY_COLLECTOR.defaultBlockState()).getMaxSource();
+        }
+    },
+
+    /** 折跃型中转器，对应 {@code ars_nouveau:relay_warp}。 */
+    WARP("warp", 2_500, false) {
+        @Override
+        public RelayTile createTile(RelayTier tier, BlockPos pos, BlockState state) {
+            return new MekarsWarpTile(this, tier, pos, state);
+        }
+
+        @Override
+        protected int probeArsBase() {
+            return new RelayWarpTile(BlockPos.ZERO, BlockRegistry.RELAY_WARP.defaultBlockState()).getMaxSource();
         }
     };
 

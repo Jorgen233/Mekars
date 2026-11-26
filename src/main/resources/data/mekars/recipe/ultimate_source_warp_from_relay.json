@@ -1,0 +1,37 @@
+{
+  "type": "mekars:relay_upgrade",
+  "pedestalItems": [
+    {
+      "tag": "c:ender_pearls"
+    },
+    {
+      "tag": "c:ender_pearls"
+    },
+    {
+      "tag": "c:ender_pearls"
+    },
+    {
+      "tag": "c:ender_pearls"
+    },
+    {
+      "item": "minecraft:popped_chorus_fruit"
+    },
+    {
+      "item": "minecraft:popped_chorus_fruit"
+    },
+    {
+      "item": "minecraft:popped_chorus_fruit"
+    },
+    {
+      "item": "minecraft:popped_chorus_fruit"
+    }
+  ],
+  "reagent": {
+    "item": "mekars:ultimate_source_relay"
+  },
+  "result": {
+    "count": 1,
+    "id": "mekars:ultimate_source_warp"
+  },
+  "sourceCost": 0
+}

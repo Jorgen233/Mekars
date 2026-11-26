@@ -23,6 +23,10 @@
     "mekars:advanced_source_collector",
     "mekars:elite_source_collector",
     "mekars:ultimate_source_collector",
+    "mekars:basic_source_warp",
+    "mekars:advanced_source_warp",
+    "mekars:elite_source_warp",
+    "mekars:ultimate_source_warp",
     "mekars:debug_machine"
   ]
 }
