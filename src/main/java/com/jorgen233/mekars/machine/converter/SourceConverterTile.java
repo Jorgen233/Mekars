@@ -128,15 +128,10 @@ public class SourceConverterTile extends MekarsMachineTile
 
     public SourceConverterTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
-        // 槽位与能量容器在 super(...) 期间由 getInitial* 建好，侧配置只能写在这里
-        ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
-        if (itemConfig != null) {
-            // 罐子槽只登记在「输出」里：槽底纹（蓝框）与侧配置的 IO 角色都按它来，
-            // 玩家手动放空罐、管道抽走装满的罐；输入槽只进不出
-            itemConfig.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, inputSlot));
-            itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, jarSlot));
-            itemConfig.addSlotInfo(DataType.INPUT_OUTPUT, new InventorySlotInfo(true, true, List.of(inputSlot, jarSlot)));
-        }
+        // 槽位与能量容器在 super(...) 期间由 getInitial* 建好，侧配置只能写在这里。
+        // 物品槽角色走 Mek 的 setupItemIOConfig 语义：输入槽只进、罐子槽只出（槽底蓝框与 IO 角色都按它来）；
+        // 各面默认值保持 Mek 默认（全 NONE），玩家自己在侧配置页里开。
+        configComponent.setupItemIOConfig(List.of(inputSlot), List.of(jarSlot), energySlot, false);
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
         if (energy != null) {

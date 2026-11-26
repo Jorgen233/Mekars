@@ -173,17 +173,11 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     public ImbuementMachineTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
-        // 槽位与能量容器在 super(...) 期间由 getInitial* 建好，侧配置只能写在这里
-        // 物品：主输入与魔源输入只进、输出只出，另外提供一个「输入/输出」模式，让一面能同时推料与抽产物
-        ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
-        if (itemConfig != null) {
-            List<IInventorySlot> inputSlots = List.of(sourceSlot, inputSlot);
-            itemConfig.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, inputSlots));
-            itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputSlot));
-            List<IInventorySlot> ioSlots = new ArrayList<>(inputSlots);
-            ioSlots.add(outputSlot);
-            itemConfig.addSlotInfo(DataType.INPUT_OUTPUT, new InventorySlotInfo(true, true, ioSlots));
-        }
+        // 槽位与能量容器在 super(...) 期间由 getInitial* 建好，侧配置只能写在这里。
+        // 物品槽角色走 Mek 的 setupItemIOConfig 语义：魔源槽与主输入算输入、产物算输出、
+        // 另给一个「输入/输出」模式让一面能同时推料与抽产物；各面默认值保持 Mek 默认（全 NONE），
+        // 玩家自己在侧配置页里开。
+        configComponent.setupItemIOConfig(List.of(sourceSlot, inputSlot), List.of(outputSlot), energySlot, false);
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
         if (energy != null) {
