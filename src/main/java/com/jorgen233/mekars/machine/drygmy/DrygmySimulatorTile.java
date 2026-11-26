@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.tick.OpsBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
@@ -88,6 +89,8 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     public static final String NBT_PROGRESS = "Progress";
     /** NBT 键：产出带 NBT 战利品开关。 */
     public static final String NBT_LOOT_NBT = "LootNbt";
+    /** NBT 键：亚刻顺延额度（不足 1 tick 时攒下的工作量）。 */
+    public static final String NBT_PENDING_OPS = "PendingOps";
 
     // ------------------------------------------------------------------
     // 版面几何（与界面坐标表成对维护）
@@ -170,6 +173,8 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     private int progress;
     /** 单次结算所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
     private final ProcessTicks processTicks = new ProcessTicks(Config.drygmyProcessTicks);
+    /** 亚刻额度：不足 1 tick 的耗时折算成「每 tick 做几次」，没用完的顺延到下一 tick。 */
+    private final OpsBudget opsBudget = new OpsBudget(Config.drygmyMaxOpsPerTick);
     /** 每槽一次结算的物资预算（配置折叠后的常数，随配置刷新）。 */
     private int itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
     /** 生物罐档案；槽里那堆物品不变就一直复用（不缓存滚表结果本身）。 */
@@ -303,33 +308,59 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
 
         if (!jar.isRunnable()) {
             // 没罐 / 空罐 / 黑名单：停机且清零进度，罐子换回来直接从头跑
+            opsBudget.reset();
             if (progress != 0) {
                 progress = 0;
                 changed = true;
             }
         } else if (canFunction()) {
             long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
-            if (progress < getProcessTicks()) {
-                if (energyContainer.getEnergy() >= perTick) {
-                    energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-                    progress++;
-                    running = true;
-                    changed = true;
-                } else {
-                    // 没电：保留进度，等来电后接着跑
-                    newFlags |= FLAG_NO_ENERGY;
-                }
-            }
+            int sourcePerCycle = Math.max(0, Config.drygmySourcePerCycle);
+
+            // 上一 tick 停在「进度已满、只差魔源」的槽先补这次结算：结算本身不再吃额度、不吃电
             if (progress >= getProcessTicks()) {
-                if (source >= Math.max(0, Config.drygmySourcePerCycle)) {
+                if (source >= sourcePerCycle) {
                     settle(serverLevel, jar);
                     running = true;
                     changed = true;
                 } else {
-                    // 进度已满，只差魔源：停在满进度等源，这一步不吃电
                     newFlags |= FLAG_MISSING_SOURCE;
                 }
             }
+            // 只有还能推进时才领额度；卡在等魔源的时候不领，免得白攒一堆电量
+            int work = progress < getProcessTicks() ? opsBudget.take(this, Config.drygmyProcessTicks) : 0;
+            if (progress >= getProcessTicks()) {
+                opsBudget.reset();
+            }
+            boolean outOfEnergy = false;
+            while (work > 0 && progress < getProcessTicks()) {
+                if (energyContainer.getEnergy() < perTick) {
+                    outOfEnergy = true;
+                    break;
+                }
+                // 推进一格扣一格的电：没推进的电一格都不扣，不会出现「光耗电不产出」
+                energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                progress++;
+                work--;
+                running = true;
+                changed = true;
+                if (progress >= getProcessTicks()) {
+                    if (source >= sourcePerCycle) {
+                        settle(serverLevel, jar);
+                    } else {
+                        // 进度已满，只差魔源：停在满进度等源，下一步不吃电
+                        newFlags |= FLAG_MISSING_SOURCE;
+                        break;
+                    }
+                }
+            }
+            if (outOfEnergy) {
+                newFlags |= FLAG_NO_ENERGY;
+            }
+            opsBudget.carry(work);
+        } else {
+            // 红石条件不满足：不推进、不攒额度
+            opsBudget.reset();
         }
 
         if (isOutputFull()) {
@@ -477,9 +508,11 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     /** 按已装速度卡重算单次所需 tick，并顺带刷新产量常数（配置重载后立刻生效）。 */
     private void refreshProcessTicks() {
         itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
+        opsBudget.setCap(Config.drygmyMaxOpsPerTick);
         processTicks.refresh(this, () -> Config.drygmyProcessTicks, (oldTicks, newTicks) -> {
             double done = oldTicks <= 0 ? 0.0D : progress / (double) oldTicks;
-            progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks);
+            // 上界取 newTicks - 1：正好等于满进度会卡在「等结算」状态，下一次换卡也进不去推进分支
+            progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
         });
     }
 
@@ -603,7 +636,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     @Override
     public IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
         return new DrygmyUpgradeData(provider, redstone, getControlType(), energyContainer, new int[]{progress},
-                energySlot, List.of(jarSlot), List.copyOf(outputSlots), getComponents(), source, lootNbt);
+                energySlot, List.of(jarSlot), List.copyOf(outputSlots), getComponents(), source, lootNbt, opsBudget.pending());
     }
 
     @Override
@@ -620,6 +653,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
         if (upgradeData instanceof DrygmyUpgradeData drygmy) {
             setSource(drygmy.source);
             lootNbt = drygmy.lootNbt;
+            opsBudget.setPending(drygmy.pendingOps);
         }
         for (ITileComponent component : getComponents()) {
             component.read(data.components, provider);
@@ -645,12 +679,13 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
         readItemState(tag);
     }
 
-    /** 魔源 / 进度 / NBT 开关同时写进方块存档与物品组件（{@code mekars:machine_state}）。 */
+    /** 魔源 / 进度 / NBT 开关 / 亚刻额度同时写进方块存档与物品组件（{@code mekars:machine_state}）。 */
     @Override
     protected void writeItemState(CompoundTag tag) {
         tag.putInt(NBT_SOURCE, source);
         tag.putInt(NBT_PROGRESS, progress);
         tag.putBoolean(NBT_LOOT_NBT, lootNbt);
+        tag.putInt(NBT_PENDING_OPS, opsBudget.pending());
     }
 
     @Override
@@ -660,5 +695,6 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
         if (tag.contains(NBT_LOOT_NBT)) {
             lootNbt = tag.getBoolean(NBT_LOOT_NBT);
         }
+        opsBudget.setPending(tag.getInt(NBT_PENDING_OPS));
     }
 }

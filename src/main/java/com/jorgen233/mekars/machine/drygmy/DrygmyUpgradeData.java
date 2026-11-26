@@ -26,14 +26,17 @@ public class DrygmyUpgradeData extends MachineUpgradeData {
     public final int source;
     /** 是否产出带 NBT 的战利品。 */
     public final boolean lootNbt;
+    /** 亚刻顺延额度。 */
+    public final int pendingOps;
 
     public DrygmyUpgradeData(HolderLookup.Provider provider, boolean redstone, RedstoneControl controlType,
                              IEnergyContainer energyContainer, int[] progress, EnergyInventorySlot energySlot,
                              List<IInventorySlot> inputSlots, List<IInventorySlot> outputSlots,
-                             List<ITileComponent> components, int source, boolean lootNbt) {
+                             List<ITileComponent> components, int source, boolean lootNbt, int pendingOps) {
         super(provider, redstone, controlType, energyContainer, progress, energySlot, inputSlots, outputSlots,
                 false, components);
         this.source = source;
         this.lootNbt = lootNbt;
+        this.pendingOps = pendingOps;
     }
 }
