@@ -20,7 +20,6 @@ import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
@@ -33,6 +32,7 @@ import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IHasDumpButton;
 import mekanism.common.upgrade.IUpgradeData;
+import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -213,10 +213,9 @@ public class SourceConverterTile extends MekarsMachineTile
     }
 
     /**
-     * 按已装速度卡重算单件耗时。
+     * 按已装速度卡重算单件耗时，直接取 Mek 的 {@link MekanismUtils#getTicks}，与 Mek 机器同步。
      *
-     * <p>耗时 = {@code max(1, round(基础时间 × 倍率^(-速度比例)))}，倍率取
-     * {@code MekanismConfig.general.maxUpgradeMultiplier}。已推进的进度按比例换算，装卸卡都不清零。</p>
+     * <p>已推进的进度按比例换算，装卸卡都不清零。</p>
      */
     private void refreshProcessTicks() {
         int speed = getComponent().getUpgrades(Upgrade.SPEED);
@@ -225,9 +224,7 @@ public class SourceConverterTile extends MekarsMachineTile
         }
         appliedSpeedUpgrades = speed;
         int baseTicks = Math.max(1, Config.converterProcessTicks);
-        double speedFraction = speed / (double) Upgrade.SPEED.getMax();
-        double multiplier = Math.max(1.0D, MekanismConfig.general.maxUpgradeMultiplier.get());
-        int newTicks = Math.max(1, (int) Math.round(baseTicks * Math.pow(multiplier, -speedFraction)));
+        int newTicks = MekanismUtils.getTicks(this, baseTicks);
         if (newTicks == processTicks) {
             return;
         }

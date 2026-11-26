@@ -20,7 +20,6 @@ import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
-import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.sync.SyncableInt;
@@ -36,6 +35,7 @@ import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IHasDumpButton;
 import mekanism.common.upgrade.IUpgradeData;
+import mekanism.common.util.MekanismUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -65,7 +65,7 @@ import java.util.List;
  *   <li>进度/魔源/基座数/状态位/选中索引/配方代际通过容器追踪器同步给界面，不再单独发包。</li>
  * </ol>
  *
- * <p>升级卡按 Mek 的语义生效：速度升级缩短加工时间（{@code baseTicks × 倍率^(-速度档位比例)}），
+ * <p>升级卡按 Mek 的语义生效：速度升级经 {@code MekanismUtils.getTicks} 缩短加工时间，
  * 能量升级降低单次耗电并抬高缓存上限（由 {@link MachineEnergyContainer} 在
  * {@link #recalculateUpgrades(Upgrade)} 里重算）。</p>
  *
@@ -321,15 +321,14 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     /**
      * 按已装速度卡重算单次处理时间。
      *
-     * <p>处理时间 = {@code max(1, round(基础时间 × 倍率^(-速度比例)))}，倍率取
-     * {@code MekanismConfig.general.maxUpgradeMultiplier}（默认 10）。已推进的进度按比例换算，
-     * 装卡与卸卡都不会把进度清零。</p>
+     * <p>处理时间直接取 Mek 的 {@link MekanismUtils#getTicks}，与 Mek 机器完全同步：Mek 的
+     * 速度公式、{@code maxUpgradeMultiplier} 配置，以及任何改写速度公式的模组都会自动生效。
+     * 已推进的进度按比例换算，装卡与卸卡都不会把进度清零。</p>
      *
      * <p>每 tick 都会比对一次已装数量，所以即使升级组件没有回调（例如存档重载后），
      * 处理时间也会在下一 tick 自动对齐。</p>
      *
-     * <p>单次耗电与缓存上限不在本类处理：{@link MachineEnergyContainer} 自己按
-     * {@code 耗电 = 基础 × 倍率^(2×速度比例 - 能量比例)}、{@code 上限 = 基础 × 倍率^能量比例} 重算。</p>
+     * <p>单次耗电与缓存上限不在本类处理：{@link MachineEnergyContainer} 自己按 Mek 的能量公式重算。</p>
      */
     private void refreshProcessTicks() {
         int speed = getComponent().getUpgrades(Upgrade.SPEED);
@@ -338,9 +337,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         }
         appliedSpeedUpgrades = speed;
         int baseTicks = Math.max(1, Config.imbuementProcessTicks);
-        double speedFraction = speed / (double) Upgrade.SPEED.getMax();
-        double multiplier = Math.max(1.0D, MekanismConfig.general.maxUpgradeMultiplier.get());
-        int newTicks = Math.max(1, (int) Math.round(baseTicks * Math.pow(multiplier, -speedFraction)));
+        int newTicks = MekanismUtils.getTicks(this, baseTicks);
         if (newTicks == processTicks) {
             return;
         }
