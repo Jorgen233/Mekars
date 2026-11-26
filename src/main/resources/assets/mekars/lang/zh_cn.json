@@ -99,8 +99,8 @@
   "mekars.gui.test_window": "测试窗口",
   "mekars.gui.test_button": "测试按钮 %s（无功能）",
   "mekars.page.source_jars": "魔源罐升级",
-  "mekars.page.basic_source_jar": "容量 40,000 魔源\n与魔源罐行为完全一致\n可用扳手拆卸",
-  "mekars.page.advanced_source_jar": "容量 160,000 魔源\n与魔源罐行为完全一致\n可用扳手拆卸",
-  "mekars.page.elite_source_jar": "容量 640,000 魔源\n与魔源罐行为完全一致\n可用扳手拆卸",
-  "mekars.page.ultimate_source_jar": "容量 2,560,000 魔源\n与魔源罐行为完全一致\n可用扳手拆卸"
+  "mekars.page.basic_source_jar": "容量 40,000 魔源。\n与魔源罐行为完全一致。\n可用扳手拆卸。",
+  "mekars.page.advanced_source_jar": "容量 160,000 魔源。\n与魔源罐行为完全一致。\n可用扳手拆卸。",
+  "mekars.page.elite_source_jar": "容量 640,000 魔源。\n与魔源罐行为完全一致。\n可用扳手拆卸。",
+  "mekars.page.ultimate_source_jar": "容量 2,560,000 魔源。\n与魔源罐行为完全一致。\n可用扳手拆卸。"
 }
