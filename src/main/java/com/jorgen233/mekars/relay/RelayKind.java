@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public enum RelayKind {
 
     /** 普通中转器，对应 {@code ars_nouveau:relay}。 */
-    RELAY("relay", 1_000) {
+    RELAY("relay", 1_000, true) {
         @Override
         public RelayTile createTile(RelayTier tier, BlockPos pos, BlockState state) {
             return new MekarsRelayTile(this, tier, pos, state);
@@ -36,7 +36,7 @@ public enum RelayKind {
     },
 
     /** 分流型中转器，对应 {@code ars_nouveau:relay_splitter}。 */
-    SPLITTER("splitter", 2_500) {
+    SPLITTER("splitter", 2_500, false) {
         @Override
         public RelayTile createTile(RelayTier tier, BlockPos pos, BlockState state) {
             return new MekarsSplitterTile(this, tier, pos, state);
@@ -50,13 +50,15 @@ public enum RelayKind {
 
     private final String id;
     private final int fallbackBase;
+    private final boolean showsBufferBar;
 
     /** Ars 基准值的探测结果；0 表示尚未探测。 */
     private volatile int base;
 
-    RelayKind(String id, int fallbackBase) {
+    RelayKind(String id, int fallbackBase, boolean showsBufferBar) {
         this.id = id;
         this.fallbackBase = fallbackBase;
+        this.showsBufferBar = showsBufferBar;
     }
 
     /** 类名：{@code relay} / {@code splitter} / {@code warp} / {@code collector} / {@code deposit}。 */
@@ -75,6 +77,17 @@ public enum RelayKind {
     /** 某一档的注册名（资源路径），例如 {@code basic_source_relay}。 */
     public String blockId(RelayTier tier) {
         return tier.id() + "_" + geoName();
+    }
+
+    /**
+     * Jade 面板是否给本类画魔源条（展示策略）。
+     *
+     * <p>Ars 的分流型 / 折跃型是「同一个 tick 内先按缺口抽取、再按现有存量全部推送」的直通结构，
+     * 只要下游能收，缓存当拍就被清空，画条只会显示 0，因此这两类不画条、只保留传输速率行；
+     * 普通型（以及后续的收集 / 存放型）画条，下游拒收时能看出攒下来的存量。</p>
+     */
+    public boolean showsBufferBar() {
+        return showsBufferBar;
     }
 
     /** 按档位创建本类的方块实体。 */
