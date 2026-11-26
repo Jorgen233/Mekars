@@ -104,13 +104,14 @@ public final class ModBlockTypes {
      * <p>能量参数按「先耗电、后容量」传入，取 {@code Config.drygmy*}；侧配置声明物品、魔源（借 CHEMICAL
      * 承载）与能量三类，顺序即界面页签顺序。魔源页只做「接收 / 无」六面开关，由 {@code SourceFaces} 承载。</p>
      *
-     * <p>安装器升级链（→ 基础德格米模拟工厂）在 M3 出工厂时再接上。</p>
+     * <p>安装器升级链：模拟仓 → 基础德格米模拟工厂（工厂之间再逐级升到终极）。</p>
      */
     public static final Machine<DrygmySimulatorTile> DRYGMY_SIMULATOR_TYPE = Machine.MachineBuilder
             .createMachine(() -> ModBlockEntities.DRYGMY_SIMULATOR, MekarsLang.DESCRIPTION_DRYGMY_SIMULATOR)
             .withGui(() -> ModMenus.DRYGMY_SIMULATOR)
             .withEnergyConfig(DrygmySimulatorTile::getBaseEnergyUsage, DrygmySimulatorTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
+            .with(new AttributeUpgradeable(() -> ModBlocks.getDrygmyFactory(FactoryTier.BASIC)))
             .build();
 
     /**
@@ -199,12 +200,11 @@ public final class ModBlockTypes {
     }
 
     /**
-     * 德格米模拟工厂<b>已实装</b>的档位。
+     * 德格米模拟工厂的全部档位。
      *
-     * <p>按 M3 的节奏先只做基础档：版面逐档确认后再把这里换成 {@code FactoryTier.values()}，
-     * 其余注册（方块 / 方块实体 / 容器 / 资源）都按本列表循环，加档只需改这一行。</p>
+     * <p>方块 / 方块实体 / 容器 / 屏幕 / 资源都按本列表循环，加档只改这一行。</p>
      */
-    public static final List<FactoryTier> DRYGMY_FACTORY_TIERS = List.of(FactoryTier.BASIC);
+    public static final List<FactoryTier> DRYGMY_FACTORY_TIERS = List.of(FactoryTier.values());
 
     /**
      * 德格米模拟工厂的方块类型：{@code mekars:<tier>_drygmy_simulator_factory}。
@@ -229,6 +229,14 @@ public final class ModBlockTypes {
                     .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
                     .with(new AttributeTier<>(tier))
                     .build());
+        }
+        // 安装器升级链：基础 → 高级 → 精英 → 终极，终极档不挂
+        FactoryTier[] tiers = FactoryTier.values();
+        for (FactoryTier tier : tiers) {
+            if (tier.ordinal() < tiers.length - 1) {
+                FactoryTier next = tiers[tier.ordinal() + 1];
+                types.get(tier).add(new AttributeUpgradeable(() -> ModBlocks.getDrygmyFactory(next)));
+            }
         }
         return types;
     }

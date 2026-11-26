@@ -102,7 +102,7 @@ public class Config {
 
     private static final ModConfigSpec.IntValue DRYGMY_ENERGY_CAPACITY = BUILDER
             .comment("单方块模拟仓的能量缓存（FE）；工厂按 Mek 工厂公式随槽数放大")
-            .defineInRange("drygmyEnergyCapacity", 80_000, 1_000, 100_000_000);
+            .defineInRange("drygmyEnergyCapacity", 128_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_SOURCE_PER_CYCLE = BUILDER
             .comment("德格米机器每个槽每次结算消耗的魔源；与 Ars 的 drygmyManaCost 默认值一致")
@@ -184,7 +184,7 @@ public class Config {
     /** 每个运行槽每 tick 耗电（FE/t）。 */
     public static int drygmyEnergyPerTick = 256;
     /** 单方块模拟仓的能量缓存（FE）。 */
-    public static int drygmyEnergyCapacity = 80_000;
+    public static int drygmyEnergyCapacity = 128_000;
     /** 每槽每次结算消耗的魔源。 */
     public static int drygmySourcePerCycle = 1_000;
     /** 每槽对应的魔源缓存额度。 */

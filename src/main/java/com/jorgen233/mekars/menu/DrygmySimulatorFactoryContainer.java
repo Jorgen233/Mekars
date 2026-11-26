@@ -19,7 +19,7 @@ public class DrygmySimulatorFactoryContainer extends MekanismTileContainer<Drygm
 
     @Override
     protected int getInventoryXOffset() {
-        return DrygmySimulatorFactoryTile.INVENTORY_X;
+        return DrygmySimulatorFactoryTile.inventoryX(tile.getTier());
     }
 
     @Override

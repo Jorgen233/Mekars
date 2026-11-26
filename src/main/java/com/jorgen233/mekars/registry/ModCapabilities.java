@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.setup.registry.CapabilityRegistry;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
+import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -54,6 +55,13 @@ public final class ModCapabilities {
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.DRYGMY_SIMULATOR.get(),
                 DrygmySimulatorTile::getSourceCapForSide);
+        // 德格米模拟工厂各档同样吃魔源（支配之杖 / 中继器 / ArsEng 都要能认出它们）
+        for (TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile> factory : ModBlockEntities.getDrygmyFactories()) {
+            event.registerBlockEntity(
+                    CapabilityRegistry.SOURCE_CAPABILITY,
+                    factory.get(),
+                    DrygmySimulatorFactoryTile::getSourceCapForSide);
+        }
         // 魔源转化机是产出方：六面按「输出 / 无」返回能力，不带方向的查询一律放行（中继器照旧能抽）
         event.registerBlockEntity(
                 CapabilityRegistry.SOURCE_CAPABILITY,

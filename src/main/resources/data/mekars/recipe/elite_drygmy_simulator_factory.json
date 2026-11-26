@@ -1,0 +1,27 @@
+{
+  "type": "mekars:drygmy_upgrade",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "IPI",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "tag": "mekanism:alloys/reinforced"
+    },
+    "C": {
+      "tag": "c:circuits/elite"
+    },
+    "I": {
+      "tag": "c:ingots/gold"
+    },
+    "P": {
+      "item": "mekars:advanced_drygmy_simulator_factory"
+    }
+  },
+  "result": {
+    "id": "mekars:elite_drygmy_simulator_factory",
+    "count": 1
+  }
+}

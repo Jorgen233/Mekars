@@ -52,7 +52,7 @@ public class DrygmySimulatorFactoryScreen
         this.dynamicSlots = false;
         this.imageWidth = DrygmySimulatorFactoryTile.panelWidth(tile.getTier());
         this.imageHeight = DrygmySimulatorFactoryTile.PANEL_HEIGHT;
-        this.inventoryLabelX = DrygmySimulatorFactoryTile.INVENTORY_X;
+        this.inventoryLabelX = DrygmySimulatorFactoryTile.inventoryX(tile.getTier());
         this.inventoryLabelY = DrygmySimulatorFactoryTile.INVENTORY_LABEL_Y;
     }
 
@@ -106,7 +106,8 @@ public class DrygmySimulatorFactoryScreen
                 DrygmySimulatorFactoryTile.powerBarX(tile.getTier()),
                 DrygmySimulatorFactoryTile.POWER_BAR_Y, DrygmySimulatorFactoryTile.POWER_BAR_HEIGHT));
 
-        addPlayerInventorySlots(DrygmySimulatorFactoryTile.INVENTORY_X, DrygmySimulatorFactoryTile.INVENTORY_Y);
+        addPlayerInventorySlots(DrygmySimulatorFactoryTile.inventoryX(tile.getTier()),
+                DrygmySimulatorFactoryTile.INVENTORY_Y);
     }
 
     /**

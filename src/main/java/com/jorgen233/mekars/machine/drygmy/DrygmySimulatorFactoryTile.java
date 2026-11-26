@@ -30,7 +30,10 @@ import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
+import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.upgrade.IUpgradeData;
+import mekanism.common.upgrade.MachineUpgradeData;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.UpgradeUtils;
 import net.minecraft.core.BlockPos;
@@ -111,10 +114,16 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     public static final int SOURCE_BAR_HEIGHT = 4;
     public static final int DUMP_Y = 118;
 
-    /** 玩家背包。 */
+    /** 玩家背包标题 y（背包 9 列在面板内居中，见 {@link #inventoryX(FactoryTier)}）。 */
     public static final int INVENTORY_LABEL_Y = 128;
-    public static final int INVENTORY_X = 8;
     public static final int INVENTORY_Y = 140;
+    /** 背包 9 列的总宽度。 */
+    private static final int INVENTORY_WIDTH = 162;
+
+    /** 背包 x：面板宽减 9 列总宽后均分两侧（基础档 7，与设计图一致）。 */
+    public static int inventoryX(FactoryTier tier) {
+        return (panelWidth(tier) - INVENTORY_WIDTH) / 2;
+    }
 
     // ------------------------------------------------------------------
     // 状态位
@@ -643,6 +652,37 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     @Override
     public void dump() {
         setSource(0);
+        setChanged();
+    }
+
+    // ------------------------------------------------------------------
+    // 安装器升级的数据迁移
+    // ------------------------------------------------------------------
+
+    @Nullable
+    @Override
+    public IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+        return new DrygmyUpgradeData(provider, redstone, getControlType(), energyContainer, progress.clone(),
+                energySlot, List.copyOf(jarSlots), List.copyOf(outputSlots), getComponents(), source, lootNbt);
+    }
+
+    @Override
+    public void parseUpgradeData(HolderLookup.Provider provider, IUpgradeData upgradeData) {
+        if (!(upgradeData instanceof MachineUpgradeData data)) {
+            return;
+        }
+        setControlType(data.controlType);
+        energyContainer.setEnergy(data.energyContainer.getEnergy());
+        DrygmyUpgradeMigration.apply(provider, data, progress, jarSlots, outputSlots, energySlot);
+        if (upgradeData instanceof DrygmyUpgradeData drygmy) {
+            setSource(drygmy.source);
+            lootNbt = drygmy.lootNbt;
+        }
+        for (ITileComponent component : getComponents()) {
+            component.read(data.components, provider);
+        }
+        // 罐子换了位置，档案缓存一并失效，交给下一次 tick 重建
+        profiles = null;
         setChanged();
     }
 

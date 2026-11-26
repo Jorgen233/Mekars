@@ -38,6 +38,10 @@ public class SourceInputSlot extends BasicInventorySlot {
     private static final ResourceLocation ENRICHED_SOURCE_GEM =
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "enriched_source_gem");
 
+    /** 创造魔源罐的注册键：无限魔源，整机缓存瞬间灌满且永不消耗。 */
+    private static final ResourceLocation CREATIVE_SOURCE_JAR =
+            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "creative_source_jar");
+
     /** 没有可搬的魔源时 {@link #feed(int, int)} 的返回值。 */
     public static final int NOTHING_FED = -1;
 
@@ -60,7 +64,18 @@ public class SourceInputSlot extends BasicInventorySlot {
 
     /** 槽里的物品能否提供魔源。 */
     public static boolean isSourceItem(ItemStack stack) {
-        return !stack.isEmpty() && (getConversionValue(stack) > 0 || getJarAmount(stack) > 0);
+        return !stack.isEmpty() && (isCreativeSourceJar(stack) || getConversionValue(stack) > 0 || getJarAmount(stack) > 0);
+    }
+
+    /**
+     * 是不是创造魔源罐。
+     *
+     * <p>它是 Ars 的一个方块物品，身上<b>没有</b> {@code block_fill_contents} 组件（无限源在方块实体里），
+     * 所以既不会被 {@link #getJarAmount} 认出来、也不是魔源宝石。这里单独认它，并在 {@link #feed(int, int)}
+     * 里按「瞬时灌满、不消耗」处理。</p>
+     */
+    public static boolean isCreativeSourceJar(ItemStack stack) {
+        return !stack.isEmpty() && CREATIVE_SOURCE_JAR.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()));
     }
 
     /**
@@ -118,6 +133,10 @@ public class SourceInputSlot extends BasicInventorySlot {
             return NOTHING_FED;
         }
         ItemStack stack = getStack();
+        if (isCreativeSourceJar(stack)) {
+            // 创造魔源罐：直接灌满缓存，罐子留在槽里
+            return capacity;
+        }
         int jarAmount = getJarAmount(stack);
         if (jarAmount > 0) {
             int moved = Math.min(jarAmount, capacity - current);

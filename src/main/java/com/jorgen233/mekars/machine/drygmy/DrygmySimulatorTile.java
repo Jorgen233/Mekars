@@ -31,7 +31,10 @@ import mekanism.common.tile.component.TileComponentConfig;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
+import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.upgrade.IUpgradeData;
+import mekanism.common.upgrade.MachineUpgradeData;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.UpgradeUtils;
 import net.minecraft.core.BlockPos;
@@ -614,6 +617,40 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     @Override
     public void dump() {
         setSource(0);
+        setChanged();
+    }
+
+    // ------------------------------------------------------------------
+    // 安装器升级的数据迁移
+    // ------------------------------------------------------------------
+
+    @Nullable
+    @Override
+    public IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+        return new DrygmyUpgradeData(provider, redstone, getControlType(), energyContainer, new int[]{progress},
+                energySlot, List.of(jarSlot), List.copyOf(outputSlots), getComponents(), source, lootNbt);
+    }
+
+    @Override
+    public void parseUpgradeData(HolderLookup.Provider provider, IUpgradeData upgradeData) {
+        if (!(upgradeData instanceof MachineUpgradeData data)) {
+            return;
+        }
+        setControlType(data.controlType);
+        energyContainer.setEnergy(data.energyContainer.getEnergy());
+        // 迁移助手按下标写数组，所以先包一层临时数组再把进度取回来
+        int[] migrated = new int[]{progress};
+        DrygmyUpgradeMigration.apply(provider, data, migrated, List.of(jarSlot), outputSlots, energySlot);
+        progress = migrated[0];
+        if (upgradeData instanceof DrygmyUpgradeData drygmy) {
+            setSource(drygmy.source);
+            lootNbt = drygmy.lootNbt;
+        }
+        for (ITileComponent component : getComponents()) {
+            component.read(data.components, provider);
+        }
+        // 罐子换了位置，档案缓存一并失效
+        profile = null;
         setChanged();
     }
 
