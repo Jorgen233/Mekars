@@ -97,5 +97,10 @@
   "mekars.gui.source_sides_out": "Source Output Config",
   "mekars.gui.test_tab": "Test",
   "mekars.gui.test_window": "Test Window",
-  "mekars.gui.test_button": "Test button %s (no function)"
+  "mekars.gui.test_button": "Test button %s (no function)",
+  "mekars.page.source_jars": "Source Jar Upgrades",
+  "mekars.page.basic_source_jar": "Holds 40,000 source\nBehaves exactly like a Source Jar\nCan be dismantled with a wrench",
+  "mekars.page.advanced_source_jar": "Holds 160,000 source\nBehaves exactly like a Source Jar\nCan be dismantled with a wrench",
+  "mekars.page.elite_source_jar": "Holds 640,000 source\nBehaves exactly like a Source Jar\nCan be dismantled with a wrench",
+  "mekars.page.ultimate_source_jar": "Holds 2,560,000 source\nBehaves exactly like a Source Jar\nCan be dismantled with a wrench"
 }
