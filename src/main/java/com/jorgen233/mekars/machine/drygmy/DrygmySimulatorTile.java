@@ -91,8 +91,8 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
 
     /** 面板宽度：灌注机 176 + 16（输出多一列）。 */
     public static final int PANEL_WIDTH = 192;
-    /** 面板高度：与灌注机一致。 */
-    public static final int PANEL_HEIGHT = 190;
+    /** 面板高度：内容（输出格底边 79）到背包标题留 7px，不再像灌注机那样多留一截空白。 */
+    public static final int PANEL_HEIGHT = 180;
 
     /** 竖直魔源条。 */
     public static final int SOURCE_BAR_X = 7;
@@ -133,9 +133,9 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     public static final int POWER_BAR_HEIGHT = 52;
 
     /** 玩家背包标题 y 与背包首行坐标（必须与容器偏移一致）。 */
-    public static final int INVENTORY_LABEL_Y = 96;
+    public static final int INVENTORY_LABEL_Y = 86;
     public static final int INVENTORY_X = 15;
-    public static final int INVENTORY_Y = 108;
+    public static final int INVENTORY_Y = 98;
 
     // ------------------------------------------------------------------
     // 状态位（界面据此显示停机原因）

@@ -101,7 +101,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     public static final int SLOT_ENERGY_X = 7;
     public static final int SLOT_ENERGY_Y = 18;
     public static final int POWER_BAR_Y = 18;
-    public static final int POWER_BAR_HEIGHT = 98;
+    public static final int POWER_BAR_HEIGHT = 91;
 
     /** 左下角魔源槽 + 底部横向魔源条 + DUMP：魔源槽底边与魔源条之间 2px，魔源条顶边在产物网格下方 2px。 */
     public static final int SLOT_SOURCE_X = 7;
@@ -109,7 +109,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     public static final int SOURCE_BAR_X = 7;
     public static final int SOURCE_BAR_Y = 118;
     public static final int SOURCE_BAR_HEIGHT = 4;
-    public static final int DUMP_Y = 115;
+    public static final int DUMP_Y = 118;
 
     /** 玩家背包。 */
     public static final int INVENTORY_LABEL_Y = 128;
@@ -251,14 +251,14 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         return panelWidth(tier) - 12;
     }
 
-    /** 底部横向魔源条宽度。 */
+    /** 底部横向魔源条宽度：右端与 DUMP 之间留 4px。 */
     public static int sourceBarWidth(FactoryTier tier) {
-        return panelWidth(tier) - 36;
+        return panelWidth(tier) - 39;
     }
 
-    /** DUMP 按钮 x：魔源条右端。 */
+    /** DUMP 按钮 x：魔源条右端再往右 4px。 */
     public static int dumpX(FactoryTier tier) {
-        return SOURCE_BAR_X + sourceBarWidth(tier) + 2;
+        return SOURCE_BAR_X + sourceBarWidth(tier) + 4;
     }
 
     // ------------------------------------------------------------------
