@@ -102,5 +102,20 @@
   "mekars.page.basic_source_jar": "容量 40,000 魔源。\n与魔源罐行为完全一致。\n可用扳手拆卸。",
   "mekars.page.advanced_source_jar": "容量 160,000 魔源。\n与魔源罐行为完全一致。\n可用扳手拆卸。",
   "mekars.page.elite_source_jar": "容量 640,000 魔源。\n与魔源罐行为完全一致。\n可用扳手拆卸。",
-  "mekars.page.ultimate_source_jar": "容量 2,560,000 魔源。\n与魔源罐行为完全一致。\n可用扳手拆卸。"
+  "mekars.page.ultimate_source_jar": "容量 2,560,000 魔源。\n与魔源罐行为完全一致。\n可用扳手拆卸。",
+  "mekars.page.relay_upgrade": "魔源中转器升级",
+  "mekars.page.splitter_upgrade": "分流型魔源中转器升级",
+  "mekars.page.deposit_upgrade": "存放型魔源中转器升级",
+  "mekars.page.collector_upgrade": "收集型魔源中转器升级",
+  "mekars.page.warp_upgrade": "折跃型魔源中转器升级",
+  "mekars.doc.kind.relay": "魔源中转器",
+  "mekars.doc.kind.splitter": "分流型魔源中转器",
+  "mekars.doc.kind.deposit": "存放型魔源中转器",
+  "mekars.doc.kind.collector": "收集型魔源中转器",
+  "mekars.doc.kind.warp": "折跃型魔源中转器",
+  "mekars.doc.relay.rate": "速率 %s 魔源/秒。",
+  "mekars.doc.relay.behavior": "与%s行为完全一致。",
+  "mekars.doc.relay.behavior_warp": "与%s行为完全一致（如果传输距离超出30格，折跃过程中即有概率损失部分魔源）。",
+  "mekars.doc.relay.from": "可由%s升级而来。",
+  "mekars.doc.relay.wrench": "可用扳手拆卸。"
 }

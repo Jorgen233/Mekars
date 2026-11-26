@@ -102,5 +102,20 @@
   "mekars.page.basic_source_jar": "Holds 40,000 source.\nBehaves exactly like a Source Jar.\nCan be dismantled with a wrench.",
   "mekars.page.advanced_source_jar": "Holds 160,000 source.\nBehaves exactly like a Source Jar.\nCan be dismantled with a wrench.",
   "mekars.page.elite_source_jar": "Holds 640,000 source.\nBehaves exactly like a Source Jar.\nCan be dismantled with a wrench.",
-  "mekars.page.ultimate_source_jar": "Holds 2,560,000 source.\nBehaves exactly like a Source Jar.\nCan be dismantled with a wrench."
+  "mekars.page.ultimate_source_jar": "Holds 2,560,000 source.\nBehaves exactly like a Source Jar.\nCan be dismantled with a wrench.",
+  "mekars.page.relay_upgrade": "Relay Upgrades",
+  "mekars.page.splitter_upgrade": "Splitter Relay Upgrades",
+  "mekars.page.deposit_upgrade": "Deposit Relay Upgrades",
+  "mekars.page.collector_upgrade": "Collector Relay Upgrades",
+  "mekars.page.warp_upgrade": "Warp Relay Upgrades",
+  "mekars.doc.kind.relay": "a Source Relay",
+  "mekars.doc.kind.splitter": "a Splitter Relay",
+  "mekars.doc.kind.deposit": "a Deposit Relay",
+  "mekars.doc.kind.collector": "a Collector Relay",
+  "mekars.doc.kind.warp": "a Warp Relay",
+  "mekars.doc.relay.rate": "Transfer %s source/s.",
+  "mekars.doc.relay.behavior": "Behaves exactly like %s.",
+  "mekars.doc.relay.behavior_warp": "Behaves exactly like %s (for distances beyond 30 blocks, there is a chance that some source will be lost during warp).",
+  "mekars.doc.relay.from": "Can be upgraded from the %s.",
+  "mekars.doc.relay.wrench": "Can be dismantled with a wrench."
 }
