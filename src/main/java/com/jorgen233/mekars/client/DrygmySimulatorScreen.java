@@ -12,11 +12,17 @@ import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
 import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
+import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.inventory.container.slot.SlotOverlay;
+import mekanism.common.inventory.warning.IWarningTracker;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * 德格米模拟仓的屏幕。
@@ -28,7 +34,8 @@ import org.jetbrains.annotations.Nullable;
  * <p>页签：左侧侧配置（含魔源页）/ 物流 / 「战利品 NBT」；右侧升级 / 安全 / 红石由基类提供，
  * 能量与警告在本类添加。</p>
  *
- * <p>M2 阶段只做界面：进度箭头读到 0，机器不生产。</p>
+ * <p>槽级状态不占版面：空罐只在生物罐槽的悬停提示里补一句（罐子小、小模型生物难以分辨），
+ * 黑名单则完全交给 Ars 自己画在生物罐上的那行提示。</p>
  */
 public class DrygmySimulatorScreen extends GuiMekanismTile<DrygmySimulatorTile, DrygmySimulatorContainer> {
 
@@ -97,6 +104,18 @@ public class DrygmySimulatorScreen extends GuiMekanismTile<DrygmySimulatorTile, 
         addPlayerInventorySlots(DrygmySimulatorTile.INVENTORY_X, DrygmySimulatorTile.INVENTORY_Y);
     }
 
+    /**
+     * 不挂 Mek 自动生成的警告页签。
+     *
+     * <p>Mek 会把容器追踪到的警告（「红石控制条件未满足」这类）做成原生警告框画在面板右上角，
+     * 与本机自己的警告页签内容重复。本机的东西全部由 {@link GuiDrygmyWarnings} 提供
+     * （含红石条件），这里把 Mek 那份吞掉，与魔源灌注机一致。</p>
+     */
+    @Override
+    protected void addWarningTab(IWarningTracker warningTracker) {
+        // 见方法注释：内容已并入本机自己的警告页签
+    }
+
     /** 建一个槽底（槽底比物品坐标左上各多 1px）。 */
     private GuiSlot addSlotWidget(SlotType type, @Nullable SlotOverlay overlay, int slotX, int slotY) {
         GuiSlot widget = new GuiSlot(type, this, slotX - 1, slotY - 1);
@@ -124,5 +143,22 @@ public class DrygmySimulatorScreen extends GuiMekanismTile<DrygmySimulatorTile, 
         renderTitleText(graphics);
         renderInventoryText(graphics);
         super.drawForegroundText(graphics, mouseX, mouseY);
+    }
+
+    /**
+     * 生物罐槽的悬停提示：罐里没有生物时补一句。
+     *
+     * <p>罐子很小，装了体型极小的生物时玩家肉眼分辨不出来，机器又安静地不工作，会以为机器坏了。
+     * 黑名单不打字：那是 Ars 自己画在生物罐物品提示上的内容（深红「德格米黑名单」），本模组不重复。</p>
+     */
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> tooltip = super.getTooltipFromContainerItem(stack);
+        if (tile.isEmptyJar()
+                && hoveredSlot instanceof InventoryContainerSlot containerSlot
+                && containerSlot.getInventorySlot() == tile.getJarSlot()) {
+            tooltip.add(Component.translatable("mekars.status.drygmy.empty_jar").withStyle(ChatFormatting.RED));
+        }
+        return tooltip;
     }
 }

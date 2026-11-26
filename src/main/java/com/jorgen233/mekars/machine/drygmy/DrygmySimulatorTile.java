@@ -7,6 +7,8 @@ import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.registry.ModBlocks;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
@@ -38,9 +40,12 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -49,9 +54,18 @@ import java.util.List;
 /**
  * 德格米模拟仓的方块实体：{@code mekars:drygmy_simulator}。
  *
- * <p><b>M2 阶段只搭骨架</b>：机器能在世界里放置、界面与侧配置全部可用、魔源槽 / DUMP / NBT 开关都能操作，
- * 但<b>不实现任何生产逻辑</b>——进度不推进、不扣电、不扣源、不产出战利品。战利品结算见
- * {@link DrygmyLootEngine} 的约定，实装在后续阶段补。</p>
+ * <p>机器形态由 Mek 的机器框架提供（能量容器、侧配置、安全、红石、比较器、升级组件、容器追踪器、
+ * 物品/能量/魔源能力），本类只负责德格米业务：</p>
+ * <ol>
+ *   <li>按主输入槽里的生物罐判定状态（没罐 / 空罐 / 黑名单 / 可生产）；</li>
+ *   <li>可生产且有电时推进进度并扣电，进度满后攒够魔源就结算一次；</li>
+ *   <li>结算交给 {@link DrygmyLootEngine}，产物写进 3×2 输出格，放不下的部分直接销毁；输出格满时
+ *       机器级告警一直挂着，直到玩家清理；</li>
+ *   <li>进度 / 魔源 / 罐状态 / 警告位通过容器追踪器同步给界面，不单独发包。</li>
+ * </ol>
+ *
+ * <p>本阶段是<b>朴素实现</b>：每槽每 tick 最多结算一次，不缓存战利品表、不做亚刻、不做每刻上限、
+ * 不做「输出满跳过滚表」——那些属于后续性能阶段。</p>
  *
  * <p>槽位坐标与 {@code art/drygmy-simulator/界面坐标.md} 一一对应，界面常量直接引用本类，避免两处漂移。</p>
  *
@@ -147,10 +161,21 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
 
     /** 魔源缓存。 */
     private int source;
-    /** 加工进度（tick）；M2 不推进。 */
+    /** 加工进度（tick）。 */
     private int progress;
     /** 单次结算所需 tick（随速度升级变化，取 Mek 的换算函数）。 */
     private int processTicks = Math.max(1, Config.drygmyProcessTicks);
+    /** 每槽一次结算的物资预算（配置折叠后的常数，随配置刷新）。 */
+    private int itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
+    /** 已参与处理时间换算的速度卡数量（-1 = 尚未换算）。 */
+    private int appliedSpeedUpgrades = -1;
+    /** 生物罐档案；槽里那堆物品不变就一直复用（不缓存滚表结果本身）。 */
+    @Nullable
+    private DrygmyLootEngine.Profile profile;
+    /** 档案对应的生物罐内容快照。 */
+    private ItemStack profileKey = ItemStack.EMPTY;
+    /** 罐里是否没有能复原的生物（同步给界面；小模型生物肉眼难分辨，界面要说一句）。 */
+    private boolean emptyJar;
     /** 状态位。 */
     private int flags;
     /** 是否产出带 NBT 的战利品（机器级开关，默认取配置）。 */
@@ -248,16 +273,158 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     /**
      * 服务端每 tick。
      *
-     * <p>M2 骨架上只做电力槽回灌与状态位清零：<b>不推进进度、不扣电、不扣源、不产出</b>。</p>
+     * <p>顺序：对齐处理时间 → 电力槽回灌 → 魔源槽折算 → 按罐状态推进 / 结算 → 汇总状态位。</p>
+     *
+     * <p>没罐、空罐与黑名单罐都<b>不推进、不耗电、不耗源</b>，也不产生任何告警（只在悬停槽时说明原因）。</p>
      */
     @Override
     protected boolean onUpdateServer() {
         boolean packet = super.onUpdateServer();
-        if (level == null || level.isClientSide) {
+        if (!(level instanceof ServerLevel serverLevel)) {
             return packet;
         }
+        refreshProcessTicks();
+
+        boolean changed = false;
         energySlot.fillContainer();
+        int fed = sourceSlot.feed(source, getSourceCapacity());
+        if (fed != SourceInputSlot.NOTHING_FED) {
+            source = fed;
+            changed = true;
+        }
+
+        int newFlags = 0;
+        boolean running = false;
+        DrygmyLootEngine.Profile jar = currentProfile(serverLevel);
+        emptyJar = jar.status() == DrygmyLootEngine.JarStatus.EMPTY;
+
+        if (!jar.isRunnable()) {
+            // 没罐 / 空罐 / 黑名单：停机且清零进度，罐子换回来直接从头跑
+            if (progress != 0) {
+                progress = 0;
+                changed = true;
+            }
+        } else if (canFunction()) {
+            long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
+            if (progress < getProcessTicks()) {
+                if (energyContainer.getEnergy() >= perTick) {
+                    energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                    progress++;
+                    running = true;
+                    changed = true;
+                } else {
+                    // 没电：保留进度，等来电后接着跑
+                    newFlags |= FLAG_NO_ENERGY;
+                }
+            }
+            if (progress >= getProcessTicks()) {
+                if (source >= Math.max(0, Config.drygmySourcePerCycle)) {
+                    settle(serverLevel, jar);
+                    running = true;
+                    changed = true;
+                } else {
+                    // 进度已满，只差魔源：停在满进度等源，这一步不吃电
+                    newFlags |= FLAG_MISSING_SOURCE;
+                }
+            }
+        }
+
+        if (isOutputFull()) {
+            // 「输出槽已满」是**当前状态**而不是某次结算的残留：输出格一直满着就一直挂着，
+            // 玩家清理后自动消失
+            newFlags |= FLAG_OUTPUT_FULL;
+        }
+        if (newFlags != flags) {
+            flags = newFlags;
+            changed = true;
+        }
+        if (changed) {
+            setChanged();
+        }
+        if (getActive() != running) {
+            setActive(running);
+        }
         return packet;
+    }
+
+    /**
+     * 按槽里的生物罐取档案；生物罐内容不变就复用上一份，避免每 tick 复原一次实体。
+     *
+     * <p>内容判定用「物品 + 组件」，所以玩家把罐子换成另一只生物会立刻重建。</p>
+     */
+    private DrygmyLootEngine.Profile currentProfile(ServerLevel serverLevel) {
+        ItemStack jar = jarSlot.getStack();
+        if (profile != null && ItemStack.isSameItemSameComponents(profileKey, jar)) {
+            return profile;
+        }
+        profileKey = jar.isEmpty() ? ItemStack.EMPTY : jar.copy();
+        profile = DrygmyLootEngine.profileOf(serverLevel, Vec3.atCenterOf(worldPosition), jar);
+        return profile;
+    }
+
+    /**
+     * 结算一次：滚表 → 写输出格 → 扣魔源 → 进度清零。
+     *
+     * <p>写不下（或同类已满）的产物<b>直接销毁</b>；输出格是否已满由 {@link #isOutputFull()} 每 tick
+     * 反映成机器级告警，所以玩家清空输出后告警会自己消失。</p>
+     */
+    private void settle(ServerLevel serverLevel, DrygmyLootEngine.Profile jar) {
+        List<ItemStack> drops = DrygmyLootEngine.collectDrops(serverLevel, jar, lootNbt, itemsPerCycle,
+                serverLevel.random);
+        for (ItemStack stack : drops) {
+            if (stack.isEmpty()) {
+                continue;
+            }
+            insertIntoOutputs(stack);
+        }
+        source = Math.max(0, source - Math.max(0, Config.drygmySourcePerCycle));
+        progress = 0;
+        setChanged();
+    }
+
+    /**
+     * 输出格是否已经放不下新东西。
+     *
+     * <p>判据是「每一格都非空」，不是「都堆满」：产物可能是机器里还没有的新类型，
+     * 那种情况下哪怕有空余堆叠空间也塞不进去，所以只要六格全占满就算满。</p>
+     */
+    private boolean isOutputFull() {
+        for (IInventorySlot slot : outputSlots) {
+            if (slot.getStack().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 把一份产物塞进输出格：**先找同类堆叠，再找空位**，返回放不下的部分。
+     *
+     * <p>两遍扫描是有意的：单遍按顺序插会把新物品塞进更靠前的空格，留下后面半满的同类格子，
+     * 与 Mek 机器的观感不一致。</p>
+     */
+    private ItemStack insertIntoOutputs(ItemStack stack) {
+        ItemStack remaining = stack;
+        for (IInventorySlot slot : outputSlots) {
+            ItemStack current = slot.getStack();
+            if (current.isEmpty() || !ItemStack.isSameItemSameComponents(current, remaining)) {
+                continue;
+            }
+            remaining = slot.insertItem(remaining, Action.EXECUTE, AutomationType.INTERNAL);
+            if (remaining.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+        }
+        for (IInventorySlot slot : outputSlots) {
+            if (!slot.getStack().isEmpty()) {
+                continue;
+            }
+            remaining = slot.insertItem(remaining, Action.EXECUTE, AutomationType.INTERNAL);
+            if (remaining.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+        }
+        return remaining;
     }
 
     // ------------------------------------------------------------------
@@ -274,6 +441,21 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
         return progress;
     }
 
+    /** 主输入槽（生物罐）。 */
+    public BasicInventorySlot getJarSlot() {
+        return jarSlot;
+    }
+
+    /**
+     * 罐里是否没有能复原的生物。
+     *
+     * <p>界面据此在生物罐槽的悬停提示里说一句「收容罐里没有生物」：罐子本身很小，装了体型极小的
+     * 生物（比如蜘蛛眼大小的模型）时肉眼分辨不出来，机器又安静地不工作，玩家会以为机器坏了。</p>
+     */
+    public boolean isEmptyJar() {
+        return emptyJar;
+    }
+
     /** 一次结算所需 tick。 */
     public int getProcessTicks() {
         return Math.max(1, processTicks);
@@ -282,11 +464,31 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     /**
      * 速度升级换算：**直接调用 Mek 的 {@link MekanismUtils#getTicks}**，不自己抄公式，
      * 保证与 Mek 机器同一套换算（含 {@code maxUpgradeMultiplier} 配置与下限 1 tick）。
+     *
+     * <p>装 / 卸速度卡时进度按比例换算，装卡不会把已经跑的时间抹掉；实际换算放在每 tick 开头
+     * （{@link #refreshProcessTicks()}），存档重载后也会在下一 tick 自动对齐。</p>
      */
     @Override
     public void recalculateUpgrades(Upgrade upgrade) {
         super.recalculateUpgrades(upgrade);
-        processTicks = MekanismUtils.getTicks(this, Math.max(1, Config.drygmyProcessTicks));
+        appliedSpeedUpgrades = -1;
+    }
+
+    /** 按已装速度卡重算单次所需 tick，并顺带刷新产量常数（配置重载后立刻生效）。 */
+    private void refreshProcessTicks() {
+        itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
+        int speed = getComponent().getUpgrades(Upgrade.SPEED);
+        if (speed == appliedSpeedUpgrades) {
+            return;
+        }
+        appliedSpeedUpgrades = speed;
+        int newTicks = Math.max(1, MekanismUtils.getTicks(this, Math.max(1, Config.drygmyProcessTicks)));
+        if (newTicks == processTicks) {
+            return;
+        }
+        double done = processTicks <= 0 ? 0.0D : progress / (double) processTicks;
+        processTicks = newTicks;
+        progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks);
     }
 
     /**
@@ -324,8 +526,10 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
         container.track(SyncableInt.create(this::getProgress, value -> progress = value));
+        container.track(SyncableInt.create(this::getProcessTicks, value -> processTicks = Math.max(1, value)));
         container.track(SyncableInt.create(this::getSource, this::setSource));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
+        container.track(SyncableInt.create(() -> emptyJar ? 1 : 0, value -> emptyJar = value != 0));
         container.track(SyncableInt.create(() -> lootNbt ? 1 : 0, value -> lootNbt = value != 0));
     }
 
