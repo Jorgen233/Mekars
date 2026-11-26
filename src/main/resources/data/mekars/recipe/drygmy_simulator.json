@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "DCD",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "ars_nouveau:source_gem"
+    },
+    "B": {
+      "tag": "c:circuits/basic"
+    },
+    "C": {
+      "item": "minecraft:mossy_cobblestone"
+    },
+    "D": {
+      "item": "ars_nouveau:drygmy_charm"
+    }
+  },
+  "result": {
+    "id": "mekars:drygmy_simulator",
+    "count": 1
+  }
+}

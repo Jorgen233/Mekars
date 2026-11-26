@@ -25,12 +25,16 @@ public enum MekarsLang implements ILangEntry {
     DESCRIPTION_SOURCE_CONVERTER_FACTORY("description.source_converter_factory"),
     /** 调试机器的方块描述（物品 tooltip）。 */
     DESCRIPTION_DEBUG_MACHINE("description.debug_machine"),
+    /** 德格米模拟仓的方块描述（物品 tooltip）。 */
+    DESCRIPTION_DRYGMY_SIMULATOR("description.drygmy_simulator"),
     /** 魔源发电机界面的容器标题。 */
     CONTAINER_SOURCE_GENERATOR("container.source_generator"),
     /** 魔源灌注机界面的容器标题。 */
     CONTAINER_IMBUEMENT_MACHINE("container.imbuement_machine"),
     /** 魔源转化机界面的容器标题。 */
-    CONTAINER_SOURCE_CONVERTER("container.source_converter");
+    CONTAINER_SOURCE_CONVERTER("container.source_converter"),
+    /** 德格米模拟仓界面的容器标题。 */
+    CONTAINER_DRYGMY_SIMULATOR("container.drygmy_simulator");
 
     private final String translationKey;
 

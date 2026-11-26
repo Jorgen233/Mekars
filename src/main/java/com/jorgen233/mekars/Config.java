@@ -88,6 +88,54 @@ public class Config {
             .comment("魔源转化机每个输出面每 tick 最多推出的魔源量（自动弹出用）")
             .defineInRange("converterSourceMaxEmit", 1_000, 1, 1_000_000);
 
+    // ------------------------------------------------------------------
+    // 德格米模拟仓与四档模拟工厂（前缀 drygmy*）
+    // ------------------------------------------------------------------
+
+    private static final ModConfigSpec.IntValue DRYGMY_PROCESS_TICKS = BUILDER
+            .comment("德格米模拟仓单槽单次结算耗时（tick）；默认 600 = 30 秒")
+            .defineInRange("drygmyProcessTicks", 600, 1, 72_000);
+
+    private static final ModConfigSpec.IntValue DRYGMY_ENERGY_PER_TICK = BUILDER
+            .comment("德格米机器每个运行槽每 tick 耗电（FE/t）；600 × 256 ≈ 153,600 FE/次")
+            .defineInRange("drygmyEnergyPerTick", 256, 1, 100_000);
+
+    private static final ModConfigSpec.IntValue DRYGMY_ENERGY_CAPACITY = BUILDER
+            .comment("单方块模拟仓的能量缓存（FE）；工厂按 Mek 工厂公式随槽数放大")
+            .defineInRange("drygmyEnergyCapacity", 80_000, 1_000, 100_000_000);
+
+    private static final ModConfigSpec.IntValue DRYGMY_SOURCE_PER_CYCLE = BUILDER
+            .comment("德格米机器每个槽每次结算消耗的魔源；与 Ars 的 drygmyManaCost 默认值一致")
+            .defineInRange("drygmySourcePerCycle", 1_000, 0, 1_000_000);
+
+    private static final ModConfigSpec.IntValue DRYGMY_SOURCE_CAPACITY = BUILDER
+            .comment("德格米机器**每个槽**对应的魔源缓存额度；整机容量 = 本值 × 槽数")
+            .defineInRange("drygmySourceCapacity", 20_000, 100, 10_000_000);
+
+    private static final ModConfigSpec.IntValue DRYGMY_SOURCE_MAX_RECEIVE = BUILDER
+            .comment("德格米机器单次接收的魔源上限（ISourceCap#getMaxReceive）")
+            .defineInRange("drygmySourceMaxReceive", 1_000, 1, 1_000_000);
+
+    private static final ModConfigSpec.IntValue DRYGMY_LOOT_PER_CYCLE = BUILDER
+            .comment("德格米机器每个槽每次结算的战利品件数（按物品个数计的物资预算）")
+            .defineInRange("drygmyLootPerCycle", 4, 1, 1_000);
+
+    private static final ModConfigSpec.BooleanValue DRYGMY_LOOT_NBT_DEFAULT = BUILDER
+            .comment("新放置的德格米机器是否默认产出带 NBT（词条）的战利品；每台机器可在界面上单独切换")
+            .define("drygmyLootNbtDefault", false);
+
+    private static final ModConfigSpec.DoubleValue DRYGMY_EXP_RATIO = BUILDER
+            .comment("经验宝石折算比例；与德格米一致，默认 0.25")
+            .defineInRange("drygmyExpRatio", 0.25D, 0.0D, 1.0D);
+
+    private static final ModConfigSpec.IntValue DRYGMY_MAX_OPS_PER_TICK = BUILDER
+            .comment("德格米机器每 tick 的结算次数上限（全部槽合计，安全阀）；超出的次数顺延到下一 tick")
+            .defineInRange("drygmyMaxOpsPerTick", 32, 1, 1_024);
+
+    private static final ModConfigSpec.BooleanValue DRYGMY_PROFILE_LOG = BUILDER
+            .comment("德格米机器的性能打点开关（开发 / 排查用），默认关闭")
+            .define("drygmyProfileLog", false);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** 发电速率（FE/t）。 */
@@ -129,6 +177,31 @@ public class Config {
     /** 转化机每个输出面每 tick 可推出的魔源上限（Source）。 */
     public static int converterSourceMaxEmit = 1_000;
 
+    // ---- 德格米机器（静态默认值与 defineInRange 默认值保持一致）----
+
+    /** 单槽单次结算耗时（tick）。 */
+    public static int drygmyProcessTicks = 600;
+    /** 每个运行槽每 tick 耗电（FE/t）。 */
+    public static int drygmyEnergyPerTick = 256;
+    /** 单方块模拟仓的能量缓存（FE）。 */
+    public static int drygmyEnergyCapacity = 80_000;
+    /** 每槽每次结算消耗的魔源。 */
+    public static int drygmySourcePerCycle = 1_000;
+    /** 每槽对应的魔源缓存额度。 */
+    public static int drygmySourceCapacity = 20_000;
+    /** 单次接收魔源上限。 */
+    public static int drygmySourceMaxReceive = 1_000;
+    /** 每槽每次结算的战利品件数。 */
+    public static int drygmyLootPerCycle = 4;
+    /** 新机器的「产出带 NBT 战利品」默认值。 */
+    public static boolean drygmyLootNbtDefault = false;
+    /** 经验折算比例。 */
+    public static double drygmyExpRatio = 0.25D;
+    /** 每台每刻的结算次数上限（安全阀）。 */
+    public static int drygmyMaxOpsPerTick = 32;
+    /** 性能打点开关。 */
+    public static boolean drygmyProfileLog = false;
+
     private Config() {
     }
 
@@ -152,6 +225,18 @@ public class Config {
         converterEnergyCapacity = CONVERTER_ENERGY_CAPACITY.get();
         converterSourceCapacity = CONVERTER_SOURCE_CAPACITY.get();
         converterSourceMaxEmit = CONVERTER_SOURCE_MAX_EMIT.get();
+
+        drygmyProcessTicks = DRYGMY_PROCESS_TICKS.get();
+        drygmyEnergyPerTick = DRYGMY_ENERGY_PER_TICK.get();
+        drygmyEnergyCapacity = DRYGMY_ENERGY_CAPACITY.get();
+        drygmySourcePerCycle = DRYGMY_SOURCE_PER_CYCLE.get();
+        drygmySourceCapacity = DRYGMY_SOURCE_CAPACITY.get();
+        drygmySourceMaxReceive = DRYGMY_SOURCE_MAX_RECEIVE.get();
+        drygmyLootPerCycle = DRYGMY_LOOT_PER_CYCLE.get();
+        drygmyLootNbtDefault = DRYGMY_LOOT_NBT_DEFAULT.get();
+        drygmyExpRatio = DRYGMY_EXP_RATIO.get();
+        drygmyMaxOpsPerTick = DRYGMY_MAX_OPS_PER_TICK.get();
+        drygmyProfileLog = DRYGMY_PROFILE_LOG.get();
 
         // 防御：消耗量不能超过缓存上限，否则机器永远无法启动
         if (sourcePerTick > sourceCapacity) {
@@ -193,6 +278,32 @@ public class Config {
         }
         if (converterSourceMaxEmit < 1) {
             converterSourceMaxEmit = 1;
+        }
+
+        // 防御：德格米机器各键只夹紧自己
+        if (drygmyProcessTicks < 1) {
+            drygmyProcessTicks = 1;
+        }
+        if (drygmyEnergyPerTick < 1) {
+            drygmyEnergyPerTick = 1;
+        }
+        if (drygmyEnergyCapacity < 1) {
+            drygmyEnergyCapacity = 1;
+        }
+        if (drygmySourcePerCycle < 0) {
+            drygmySourcePerCycle = 0;
+        }
+        if (drygmySourceCapacity < 1) {
+            drygmySourceCapacity = 1;
+        }
+        if (drygmySourceMaxReceive < 1) {
+            drygmySourceMaxReceive = 1;
+        }
+        if (drygmyLootPerCycle < 1) {
+            drygmyLootPerCycle = 1;
+        }
+        if (drygmyMaxOpsPerTick < 1) {
+            drygmyMaxOpsPerTick = 1;
         }
     }
 }

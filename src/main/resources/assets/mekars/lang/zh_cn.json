@@ -119,5 +119,17 @@
   "mekars.doc.relay.behavior": "与%s行为完全一致。",
   "mekars.doc.relay.behavior_warp": "与%s行为完全一致（如果传输距离超出30格，折跃过程中即有概率损失部分魔源）。",
   "mekars.doc.relay.from": "可由%s升级而来。",
-  "mekars.doc.relay.wrench": "可用扳手拆卸。"
+  "mekars.doc.relay.wrench": "可用扳手拆卸。",
+  "block.mekars.drygmy_simulator": "德格米模拟仓",
+  "container.mekars.drygmy_simulator": "德格米模拟仓",
+  "mekars.description.drygmy_simulator": "放入生物罐，按德格米的规则产出战利品，同时消耗魔源与电力。",
+  "mekars.status.drygmy.no_energy": "能量不足",
+  "mekars.status.drygmy.missing_source": "魔源不足",
+  "mekars.status.drygmy.output_full": "产物无位置，已销毁",
+  "mekars.status.drygmy.redstone": "红石控制条件未满足",
+  "mekars.drygmy.tab.loot_nbt": "战利品 NBT",
+  "mekars.drygmy.tab.loot_nbt.on": "开",
+  "mekars.drygmy.tab.loot_nbt.off": "关",
+  "mekars.drygmy.tab.loot_nbt.on_hint": "生产 NBT 物品",
+  "mekars.drygmy.tab.loot_nbt.off_hint": "不生产 NBT 物品"
 }

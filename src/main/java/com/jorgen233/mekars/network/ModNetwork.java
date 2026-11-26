@@ -2,6 +2,7 @@ package com.jorgen233.mekars.network;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.ClientImbuementData;
+import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
 import com.jorgen233.mekars.machine.imbuement.IImbuementRecipeHolder;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,6 +45,10 @@ public final class ModNetwork {
                 SelectImbuementRecipePayload.TYPE,
                 SelectImbuementRecipePayload.STREAM_CODEC,
                 ModNetwork::handleSelectRecipe);
+        registrar.playToServer(
+                SetDrygmyNbtPayload.TYPE,
+                SetDrygmyNbtPayload.STREAM_CODEC,
+                ModNetwork::handleSetDrygmyNbt);
     }
 
     private static void handleRecipes(SyncImbuementRecipesPayload payload, IPayloadContext context) {
@@ -87,6 +92,40 @@ public final class ModNetwork {
                 return;
             }
             holder.setSelectedRecipe(payload.recipeId().orElse(null), player);
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // C→S：切换德格米机器的「产出带 NBT 战利品」开关
+    // ------------------------------------------------------------------
+
+    private static void handleSetDrygmyNbt(SetDrygmyNbtPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player)) {
+                return;
+            }
+            // 1) 必须正开着机器界面
+            if (!(player.containerMenu instanceof MekanismTileContainer<?> menu)) {
+                return;
+            }
+            // 2) 菜单仍有效（方块还在、玩家在 8 格内）
+            if (!menu.stillValid(player)) {
+                return;
+            }
+            if (player.distanceToSqr(
+                    payload.pos().getX() + 0.5D,
+                    payload.pos().getY() + 0.5D,
+                    payload.pos().getZ() + 0.5D) > 64.0D) {
+                return;
+            }
+            // 3) 目标方块必须是德格米模拟仓，且就是当前界面开着的那台
+            if (!(player.level().getBlockEntity(payload.pos()) instanceof DrygmySimulatorTile tile)) {
+                return;
+            }
+            if (!tile.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {
+                return;
+            }
+            tile.setLootNbt(payload.value());
         });
     }
 }

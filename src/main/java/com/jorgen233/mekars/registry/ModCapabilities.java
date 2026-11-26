@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.setup.registry.CapabilityRegistry;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
+import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.relay.RelayKind;
@@ -48,6 +49,11 @@ public final class ModCapabilities {
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.SOURCE_GENERATOR.get(),
                 (blockEntity, side) -> blockEntity);
+        // 德格米模拟仓同样吃魔源：六面按「接收 / 无」判定
+        event.registerBlockEntity(
+                CapabilityRegistry.SOURCE_CAPABILITY,
+                ModBlockEntities.DRYGMY_SIMULATOR.get(),
+                DrygmySimulatorTile::getSourceCapForSide);
         // 魔源转化机是产出方：六面按「输出 / 无」返回能力，不带方向的查询一律放行（中继器照旧能抽）
         event.registerBlockEntity(
                 CapabilityRegistry.SOURCE_CAPABILITY,

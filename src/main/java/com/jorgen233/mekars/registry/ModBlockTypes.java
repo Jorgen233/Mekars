@@ -3,6 +3,7 @@ package com.jorgen233.mekars.registry;
 import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.debug.DebugMachineTile;
+import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
@@ -93,6 +94,21 @@ public final class ModBlockTypes {
             .withGui(() -> ModMenus.DEBUG_MACHINE)
             .withEnergyConfig(DebugMachineTile::getBaseEnergyUsage, DebugMachineTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ENERGY)
+            .build();
+
+    /**
+     * 德格米模拟仓方块类型：{@code mekars:drygmy_simulator}。
+     *
+     * <p>能量参数按「先耗电、后容量」传入，取 {@code Config.drygmy*}；侧配置声明物品、魔源（借 CHEMICAL
+     * 承载）与能量三类，顺序即界面页签顺序。魔源页只做「接收 / 无」六面开关，由 {@code SourceFaces} 承载。</p>
+     *
+     * <p>安装器升级链（→ 基础德格米模拟工厂）在 M3 出工厂时再接上。</p>
+     */
+    public static final Machine<DrygmySimulatorTile> DRYGMY_SIMULATOR_TYPE = Machine.MachineBuilder
+            .createMachine(() -> ModBlockEntities.DRYGMY_SIMULATOR, MekarsLang.DESCRIPTION_DRYGMY_SIMULATOR)
+            .withGui(() -> ModMenus.DRYGMY_SIMULATOR)
+            .withEnergyConfig(DrygmySimulatorTile::getBaseEnergyUsage, DrygmySimulatorTile::getBaseEnergyCapacity)
+            .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             .build();
 
     /**

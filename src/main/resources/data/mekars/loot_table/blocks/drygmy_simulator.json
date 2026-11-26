@@ -1,0 +1,42 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "mekars:blocks/drygmy_simulator",
+  "pools": [
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mekars:drygmy_simulator"
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:copy_name",
+          "source": "block_entity"
+        },
+        {
+          "function": "minecraft:copy_components",
+          "source": "block_entity",
+          "include": [
+            "mekanism:ejector",
+            "mekanism:owner",
+            "mekanism:redstone_control",
+            "mekanism:security",
+            "mekanism:side_config",
+            "mekanism:upgrades",
+            "mekanism:energy",
+            "mekanism:items",
+            "mekars:machine_state"
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

@@ -42,6 +42,7 @@ public final class ClientSetup {
         event.register(ModMenus.SOURCE_GENERATOR.get(), SourceGeneratorScreen::new);
         event.register(ModMenus.SOURCE_CONVERTER.get(), SourceConverterScreen::new);
         event.register(ModMenus.IMBUEMENT_MACHINE.get(), ImbuementScreen::new);
+        event.register(ModMenus.DRYGMY_SIMULATOR.get(), DrygmySimulatorScreen::new);
         // 四档工厂共用一个屏幕类
         for (ContainerTypeRegistryObject<ImbuementFactoryContainer> factory : ModMenus.getImbuementFactories()) {
             event.register(factory.get(), ImbuementFactoryScreen::new);

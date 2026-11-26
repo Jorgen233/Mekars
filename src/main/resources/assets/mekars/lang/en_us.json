@@ -119,5 +119,17 @@
   "mekars.doc.relay.behavior": "Behaves exactly like %s.",
   "mekars.doc.relay.behavior_warp": "Behaves exactly like %s (for distances beyond 30 blocks, there is a chance that some source will be lost during warp).",
   "mekars.doc.relay.from": "Can be upgraded from the %s.",
-  "mekars.doc.relay.wrench": "Can be dismantled with a wrench."
+  "mekars.doc.relay.wrench": "Can be dismantled with a wrench.",
+  "block.mekars.drygmy_simulator": "Drygmy Simulator",
+  "container.mekars.drygmy_simulator": "Drygmy Simulator",
+  "mekars.description.drygmy_simulator": "Insert a mob jar to produce loot with Drygmy rules, consuming source and energy.",
+  "mekars.status.drygmy.no_energy": "Not enough energy",
+  "mekars.status.drygmy.missing_source": "Not enough source",
+  "mekars.status.drygmy.output_full": "No room for loot — items destroyed",
+  "mekars.status.drygmy.redstone": "Redstone control condition not met",
+  "mekars.drygmy.tab.loot_nbt": "Loot NBT",
+  "mekars.drygmy.tab.loot_nbt.on": "On",
+  "mekars.drygmy.tab.loot_nbt.off": "Off",
+  "mekars.drygmy.tab.loot_nbt.on_hint": "Produces NBT loot",
+  "mekars.drygmy.tab.loot_nbt.off_hint": "Does not produce NBT loot"
 }

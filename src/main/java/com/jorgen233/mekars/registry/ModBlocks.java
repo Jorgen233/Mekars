@@ -58,6 +58,11 @@ public final class ModBlocks {
             "debug_machine",
             () -> new MekarsMachineBlock<>(ModBlockTypes.DEBUG_MACHINE_TYPE, props -> props.mapColor(MapColor.METAL)));
 
+    /** 德格米模拟仓方块：{@code mekars:drygmy_simulator}。 */
+    public static final BlockRegistryObject<?, ?> DRYGMY_SIMULATOR = MACHINES.registerDetails(
+            "drygmy_simulator",
+            () -> new MekarsMachineBlock<>(ModBlockTypes.DRYGMY_SIMULATOR_TYPE, props -> props.mapColor(MapColor.METAL)));
+
     /**
      * 四档魔源灌注工厂方块：{@code mekars:<tier>_imbuement_factory}。
      *
