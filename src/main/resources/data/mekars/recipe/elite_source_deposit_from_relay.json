@@ -1,0 +1,25 @@
+{
+  "type": "mekars:relay_upgrade",
+  "pedestalItems": [
+    {
+      "item": "minecraft:hopper"
+    },
+    {
+      "item": "minecraft:hopper"
+    },
+    {
+      "item": "minecraft:hopper"
+    },
+    {
+      "item": "minecraft:hopper"
+    }
+  ],
+  "reagent": {
+    "item": "mekars:elite_source_relay"
+  },
+  "result": {
+    "count": 1,
+    "id": "mekars:elite_source_deposit"
+  },
+  "sourceCost": 0
+}

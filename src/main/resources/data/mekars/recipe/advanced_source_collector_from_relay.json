@@ -1,0 +1,25 @@
+{
+  "type": "mekars:relay_upgrade",
+  "pedestalItems": [
+    {
+      "tag": "c:chests"
+    },
+    {
+      "tag": "c:chests"
+    },
+    {
+      "tag": "c:chests"
+    },
+    {
+      "tag": "c:chests"
+    }
+  ],
+  "reagent": {
+    "item": "mekars:advanced_source_relay"
+  },
+  "result": {
+    "count": 1,
+    "id": "mekars:advanced_source_collector"
+  },
+  "sourceCost": 0
+}

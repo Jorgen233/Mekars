@@ -15,6 +15,14 @@
     "mekars:advanced_source_splitter",
     "mekars:elite_source_splitter",
     "mekars:ultimate_source_splitter",
+    "mekars:basic_source_deposit",
+    "mekars:advanced_source_deposit",
+    "mekars:elite_source_deposit",
+    "mekars:ultimate_source_deposit",
+    "mekars:basic_source_collector",
+    "mekars:advanced_source_collector",
+    "mekars:elite_source_collector",
+    "mekars:ultimate_source_collector",
     "mekars:debug_machine"
   ]
 }

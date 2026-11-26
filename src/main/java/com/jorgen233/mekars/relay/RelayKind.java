@@ -1,5 +1,7 @@
 package com.jorgen233.mekars.relay;
 
+import com.hollingsworth.arsnouveau.common.block.tile.RelayCollectorTile;
+import com.hollingsworth.arsnouveau.common.block.tile.RelayDepositTile;
 import com.hollingsworth.arsnouveau.common.block.tile.RelaySplitterTile;
 import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
@@ -45,6 +47,32 @@ public enum RelayKind {
         @Override
         protected int probeArsBase() {
             return new RelaySplitterTile(BlockPos.ZERO, BlockRegistry.RELAY_SPLITTER.defaultBlockState()).getMaxSource();
+        }
+    },
+
+    /** 存放型中转器，对应 {@code ars_nouveau:relay_deposit}。 */
+    DEPOSIT("deposit", 1_000, true) {
+        @Override
+        public RelayTile createTile(RelayTier tier, BlockPos pos, BlockState state) {
+            return new MekarsDepositTile(this, tier, pos, state);
+        }
+
+        @Override
+        protected int probeArsBase() {
+            return new RelayDepositTile(BlockPos.ZERO, BlockRegistry.RELAY_DEPOSIT.defaultBlockState()).getMaxSource();
+        }
+    },
+
+    /** 收集型中转器，对应 {@code ars_nouveau:relay_collector}。 */
+    COLLECTOR("collector", 1_000, true) {
+        @Override
+        public RelayTile createTile(RelayTier tier, BlockPos pos, BlockState state) {
+            return new MekarsCollectorTile(this, tier, pos, state);
+        }
+
+        @Override
+        protected int probeArsBase() {
+            return new RelayCollectorTile(BlockPos.ZERO, BlockRegistry.RELAY_COLLECTOR.defaultBlockState()).getMaxSource();
         }
     };
 

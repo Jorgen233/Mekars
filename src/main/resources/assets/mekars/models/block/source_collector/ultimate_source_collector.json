@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "mekars:block/source_collector/ultimate_source_collector"
+  },
+  "render_type": "cutout"
+}

@@ -1,0 +1,37 @@
+{
+  "type": "mekars:relay_upgrade",
+  "pedestalItems": [
+    {
+      "tag": "mekanism:alloys/infused"
+    },
+    {
+      "tag": "mekanism:alloys/infused"
+    },
+    {
+      "tag": "mekanism:alloys/infused"
+    },
+    {
+      "tag": "mekanism:alloys/infused"
+    },
+    {
+      "item": "ars_nouveau:source_gem"
+    },
+    {
+      "item": "ars_nouveau:source_gem"
+    },
+    {
+      "item": "ars_nouveau:source_gem"
+    },
+    {
+      "item": "ars_nouveau:source_gem"
+    }
+  ],
+  "reagent": {
+    "item": "mekars:basic_source_collector"
+  },
+  "result": {
+    "count": 1,
+    "id": "mekars:advanced_source_collector"
+  },
+  "sourceCost": 16000
+}

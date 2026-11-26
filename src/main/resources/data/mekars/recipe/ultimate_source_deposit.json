@@ -1,0 +1,37 @@
+{
+  "type": "mekars:relay_upgrade",
+  "pedestalItems": [
+    {
+      "tag": "mekanism:alloys/atomic"
+    },
+    {
+      "tag": "mekanism:alloys/atomic"
+    },
+    {
+      "tag": "mekanism:alloys/atomic"
+    },
+    {
+      "tag": "mekanism:alloys/atomic"
+    },
+    {
+      "item": "ars_nouveau:source_gem"
+    },
+    {
+      "item": "ars_nouveau:source_gem"
+    },
+    {
+      "item": "ars_nouveau:source_gem"
+    },
+    {
+      "item": "ars_nouveau:source_gem"
+    }
+  ],
+  "reagent": {
+    "item": "mekars:elite_source_deposit"
+  },
+  "result": {
+    "count": 1,
+    "id": "mekars:ultimate_source_deposit"
+  },
+  "sourceCost": 256000
+}
