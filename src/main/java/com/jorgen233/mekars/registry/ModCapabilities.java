@@ -24,7 +24,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
  * <p>这里只负责 Mek 不管的第三方能力：Ars Nouveau 的魔源能力。中继器 / ArsEng 的 ME 源导出都通过
  * 这个能力令牌灌源；发电机只收不放，灌注机与发电机都注册。</p>
  */
-@EventBusSubscriber(modid = MekArsMod.MODID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = MekArsMod.MODID)
 public final class ModCapabilities {
     private ModCapabilities() {
     }

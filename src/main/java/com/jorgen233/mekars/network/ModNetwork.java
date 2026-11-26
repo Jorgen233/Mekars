@@ -27,7 +27,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * {@code FMLEnvironment.dist.isClient()} 守卫之后的 {@code enqueueWork} lambda 里，
  * 专用服务器永远不会解析到客户端类。</p>
  */
-@EventBusSubscriber(modid = MekArsMod.MODID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = MekArsMod.MODID)
 public final class ModNetwork {
 
     private ModNetwork() {

@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * <p>{@code /reload}（没有具体玩家）时先把配方代际 +1，让所有机器在下一 tick 重新解析选中的配方；
  * 然后把最新的配方索引推给在线玩家 / 刚登录的玩家。客户端的机器界面凭代际判断幽灵图标是否还对得上。</p>
  */
-@EventBusSubscriber(modid = MekArsMod.MODID, bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber(modid = MekArsMod.MODID)
 public final class ImbuementRecipeSync {
 
     private ImbuementRecipeSync() {

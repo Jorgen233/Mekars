@@ -11,7 +11,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * <p>静态字段先写死默认值，保证 config 尚未加载时业务代码也不会读到 0；
  * 真实数值在 {@link ModConfigEvent.Loading} / {@link ModConfigEvent.Reloading} 时刷新。</p>
  */
-@EventBusSubscriber(modid = MekArsMod.MODID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = MekArsMod.MODID)
 public class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 

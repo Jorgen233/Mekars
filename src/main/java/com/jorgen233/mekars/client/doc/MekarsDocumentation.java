@@ -37,7 +37,7 @@ import java.util.Locale;
  * 用物品注册名当配方 id，去客户端 {@code RecipeManager} 里查真实的附魔装置配方
  * （本模组的升级配方 id 与物品 id 相同）。整合包改配方后书里会跟着变。</p>
  */
-@EventBusSubscriber(modid = MekArsMod.MODID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@EventBusSubscriber(modid = MekArsMod.MODID, value = Dist.CLIENT)
 public final class MekarsDocumentation {
 
     private static final String ARS_NAMESPACE = "ars_nouveau";

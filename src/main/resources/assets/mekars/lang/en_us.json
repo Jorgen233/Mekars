@@ -38,6 +38,8 @@
   "block.mekars.elite_source_warp": "Elite Source Relay: Warper",
   "block.mekars.ultimate_source_warp": "Ultimate Source Relay: Warper",
   "mekars.jade.relay.transfer": "Transfer rate %s/s",
+  "config.jade.plugin_mekars.source_jar": "Source Jar",
+  "config.jade.plugin_mekars.source_relay": "Source Relay",
   "container.mekars.source_generator": "Source Generator",
   "container.mekars.imbuement_machine": "Source Imbuement Machine",
   "container.mekars.source_converter": "Source Converter",
