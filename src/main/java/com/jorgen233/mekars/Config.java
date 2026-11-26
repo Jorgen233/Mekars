@@ -97,12 +97,14 @@ public class Config {
             .defineInRange("drygmyProcessTicks", 600, 1, 72_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_ENERGY_PER_TICK = BUILDER
-            .comment("德格米机器每个运行槽每 tick 耗电（FE/t）；600 × 256 ≈ 153,600 FE/次")
-            .defineInRange("drygmyEnergyPerTick", 256, 1, 100_000);
+            .comment("德格米机器每个运行槽每 tick 耗电（内部焦耳，1 FE = 2.5 J）：640 J = 256 FE/t，",
+                    "600 tick 一轮 ≈ 153,600 FE / 次")
+            .defineInRange("drygmyEnergyPerTick", 640, 1, 100_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_ENERGY_CAPACITY = BUILDER
-            .comment("单方块模拟仓的能量缓存（FE）；工厂按 Mek 工厂公式随槽数放大")
-            .defineInRange("drygmyEnergyCapacity", 128_000, 1_000, 100_000_000);
+            .comment("单方块模拟仓的能量缓存（内部焦耳，1 FE = 2.5 J）：320,000 J = 128,000 FE；",
+                    "工厂按 Mek 工厂公式 max(本值 / 2, 单槽耗电) × 槽数 放大")
+            .defineInRange("drygmyEnergyCapacity", 320_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_SOURCE_PER_CYCLE = BUILDER
             .comment("德格米机器每个槽每次结算消耗的魔源；与 Ars 的 drygmyManaCost 默认值一致")
@@ -181,10 +183,10 @@ public class Config {
 
     /** 单槽单次结算耗时（tick）。 */
     public static int drygmyProcessTicks = 600;
-    /** 每个运行槽每 tick 耗电（FE/t）。 */
-    public static int drygmyEnergyPerTick = 256;
-    /** 单方块模拟仓的能量缓存（FE）。 */
-    public static int drygmyEnergyCapacity = 128_000;
+    /** 每个运行槽每 tick 耗电（内部焦耳；640 J = 256 FE/t）。 */
+    public static int drygmyEnergyPerTick = 640;
+    /** 单方块模拟仓的能量缓存（内部焦耳；320,000 J = 128,000 FE）。 */
+    public static int drygmyEnergyCapacity = 320_000;
     /** 每槽每次结算消耗的魔源。 */
     public static int drygmySourcePerCycle = 1_000;
     /** 每槽对应的魔源缓存额度。 */

@@ -14,33 +14,51 @@ import java.util.List;
 /**
  * 德格米机器的 {@code mekanism:items} 槽位角色映射（工作台升级配方搬运内容物用）。
  *
- * <p>槽位创建顺序（也就是组件里的顺序）是：**输入罐 → 产物格 → 魔源槽 → 能量槽**。
- * 模拟仓是 1 罐 + 6 产物，工厂是 N 罐 + 6N 产物，所以两类机器不能按下标照搬，只能按角色映射。</p>
+ * <p><b>两类机器的槽位顺序并不一样</b>，所以这里按「角色 → 下标」显式列出，不能按顺序照搬：</p>
+ * <ul>
+ *   <li>模拟仓：魔源槽 → 输入罐 → 6 个产物格 → 电力槽（共 9 格）；</li>
+ *   <li>工厂：N 个输入罐 → 6N 个产物格 → 魔源槽 → 电力槽（共 7N + 2 格）。</li>
+ * </ul>
  *
  * <p>角色之间的对应关系：第 i 个罐对第 i 个罐、第 i 个产物格对第 i 个产物格、魔源槽对魔源槽、
- * 能量槽对能量槽。升档时新多出来的格子留空；降档（安装器不走这条路，仅防御）时多出来的内容丢弃。</p>
+ * 能量槽对能量槽。升档时新多出来的格子留空；降档时多出来的内容丢弃。</p>
  */
 public final class DrygmyItemSlots {
 
     /** 每槽的产物格数（2 列 × 3 行）。 */
     private static final int OUTPUTS_PER_SLOT = DrygmySimulatorFactoryTile.OUTPUT_ROWS * 2;
 
-    private final int jarCount;
-    private final int outputCount;
+    private final int total;
+    private final List<Integer> source;
+    private final List<Integer> jars;
+    private final List<Integer> outputs;
+    private final List<Integer> energy;
 
-    private DrygmyItemSlots(int jarCount, int outputCount) {
-        this.jarCount = jarCount;
-        this.outputCount = outputCount;
+    private DrygmyItemSlots(int total, List<Integer> source, List<Integer> jars, List<Integer> outputs,
+                            List<Integer> energy) {
+        this.total = total;
+        this.source = source;
+        this.jars = jars;
+        this.outputs = outputs;
+        this.energy = energy;
     }
 
-    /** 单方块模拟仓的布局。 */
+    /** 单方块模拟仓：魔源槽 0、罐 1、产物 2..7、电力槽 8。 */
     public static DrygmyItemSlots simulator() {
-        return new DrygmyItemSlots(1, OUTPUTS_PER_SLOT);
+        return new DrygmyItemSlots(9, List.of(0), List.of(1), range(2, OUTPUTS_PER_SLOT), List.of(8));
     }
 
-    /** 工厂布局：并行槽数决定罐数与产物格数。 */
+    /** 工厂：罐 0..N-1、产物 N..7N-1、魔源槽 7N、电力槽 7N+1。 */
     public static DrygmyItemSlots factory(int processes) {
-        return new DrygmyItemSlots(processes, processes * OUTPUTS_PER_SLOT);
+        int jarCount = processes;
+        int outputCount = processes * OUTPUTS_PER_SLOT;
+        int sourceIndex = jarCount + outputCount;
+        return new DrygmyItemSlots(
+                jarCount + outputCount + 2,
+                List.of(sourceIndex),
+                range(0, jarCount),
+                range(jarCount, outputCount),
+                List.of(sourceIndex + 1));
     }
 
     /**
@@ -65,23 +83,26 @@ public final class DrygmyItemSlots {
         return null;
     }
 
-    /** 该布局下的总槽位数（罐 + 产物 + 魔源 + 能量）。 */
+    /** 该布局下的总槽位数。 */
     public int total() {
-        return jarCount + outputCount + 2;
+        return total;
     }
 
     /**
      * 把源布局的内容物搬到本布局。
      *
-     * @param contents 源物品 {@code mekanism:items} 的各格
+     * @param contents 源物品 {@code mekanism:items} 的各格；长度与源布局对不上时按空处理
      * @return 长度等于 {@link #total()} 的新列表
      */
     public List<ItemStack> remap(DrygmyItemSlots from, List<ItemStack> contents) {
-        List<ItemStack> mapped = new ArrayList<>(Collections.nCopies(total(), ItemStack.EMPTY));
-        copyRole(mapped, range(0, jarCount), range(0, from.jarCount), contents);
-        copyRole(mapped, range(jarCount, outputCount), range(from.jarCount, from.outputCount), contents);
-        copyRole(mapped, List.of(jarCount + outputCount), List.of(from.jarCount + from.outputCount), contents);
-        copyRole(mapped, List.of(jarCount + outputCount + 1), List.of(from.jarCount + from.outputCount + 1), contents);
+        List<ItemStack> mapped = new ArrayList<>(Collections.nCopies(total, ItemStack.EMPTY));
+        if (contents.size() != from.total) {
+            return mapped;
+        }
+        copyRole(mapped, jars, from.jars, contents);
+        copyRole(mapped, outputs, from.outputs, contents);
+        copyRole(mapped, source, from.source, contents);
+        copyRole(mapped, energy, from.energy, contents);
         return mapped;
     }
 
