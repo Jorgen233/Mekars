@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MachineItemState;
+import com.jorgen233.mekars.machine.SideConfigPersistence;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
@@ -959,18 +960,12 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     /**
      * 放下时把随身状态装回方块实体（在 Mek 恢复容器 / 能量 / 升级卡之后调用）。
      *
-     * <p>与单方块灌注机同样的处理：Mek 的物品侧配组件只保存「不是无」的面，而本机魔源六面默认全「接收」，
-     * 所以先清成「无」再交给组件写回，否则「无」会被默认值吃掉。</p>
+     * <p>与单方块灌注机同样的处理：Mek 的物品侧配组件只保存「不是无」的面，而本机各面默认是
+     * 「输入 / 接收」，所以先按「默认全无」重置再交给组件写回，否则「无」会被默认值吃掉。</p>
      */
     @Override
     protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
-        AttachedSideConfig attached = input.get(MekanismDataComponents.SIDE_CONFIG);
-        ConfigInfo info = configComponent.getConfig(SourceFaces.TYPE);
-        if (attached != null && attached.getConfig(SourceFaces.TYPE) != null && info != null) {
-            for (RelativeSide side : RelativeSide.values()) {
-                info.setDataType(DataType.NONE, side);
-            }
-        }
+        SideConfigPersistence.resetToNoneBeforeApply(input.get(MekanismDataComponents.SIDE_CONFIG), this);
         super.applyImplicitComponents(input);
         MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
     }

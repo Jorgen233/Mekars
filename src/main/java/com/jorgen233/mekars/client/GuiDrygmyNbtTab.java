@@ -1,7 +1,7 @@
 package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.MekArsMod;
-import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
+import com.jorgen233.mekars.machine.drygmy.IDrygmyLootNbt;
 import com.jorgen233.mekars.network.SetDrygmyNbtPayload;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.GuiTexturedElement;
@@ -38,9 +38,9 @@ public class GuiDrygmyNbtTab extends GuiTexturedElement {
     private static final int TAB_Y = 111;
     private static final int TAB_SIZE = 26;
 
-    private final DrygmySimulatorTile tile;
+    private final IDrygmyLootNbt tile;
 
-    public GuiDrygmyNbtTab(IGuiWrapper gui, DrygmySimulatorTile tile) {
+    public GuiDrygmyNbtTab(IGuiWrapper gui, IDrygmyLootNbt tile) {
         super(ICON_OFF, gui, TAB_X, TAB_Y, TAB_SIZE, TAB_SIZE);
         this.tile = tile;
         updateTooltip(0, 0);

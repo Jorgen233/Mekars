@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MachineItemState;
+import com.jorgen233.mekars.machine.SideConfigPersistence;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
@@ -22,6 +23,7 @@ import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.BasicInventorySlot;
@@ -818,6 +820,8 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
 
     @Override
     protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+        // 侧配置先按「默认全无」重置，否则玩家设成「无」的面会被构造默认值吃掉
+        SideConfigPersistence.resetToNoneBeforeApply(input.get(MekanismDataComponents.SIDE_CONFIG), this);
         super.applyImplicitComponents(input);
         MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
     }

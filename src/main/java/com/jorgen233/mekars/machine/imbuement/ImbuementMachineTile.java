@@ -201,26 +201,6 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
     }
 
-    /**
-     * 装回物品上的侧配置。
-     *
-     * <p>Mek 的物品组件 {@code AttachedSideConfig} 只保存「不是无」的面（{@code AttachedSideConfig.create}
-     * 会跳过 {@code DataType.NONE}）；而本机的魔源六面在构造里默认全「接收」。若直接套用组件，
-     * 组件里缺的那些面会保留默认的「接收」，「无」就被吃掉了。所以先确定物品确实带了本类型的配置，
-     * 再把这六面清成「无」，由组件把存下来的面写回去——与 Mek 自身机器「默认全是无」的前提对齐。</p>
-     */
-    @Override
-    protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
-        AttachedSideConfig attached = input.get(MekanismDataComponents.SIDE_CONFIG);
-        ConfigInfo info = configComponent.getConfig(SourceFaces.TYPE);
-        if (attached != null && attached.getConfig(SourceFaces.TYPE) != null && info != null) {
-            for (RelativeSide side : RelativeSide.values()) {
-                info.setDataType(DataType.NONE, side);
-            }
-        }
-        super.applyImplicitComponents(input);
-    }
-
     // ------------------------------------------------------------------
     // 方块属性驱动的能量参数（.withEnergyConfig(usage, storage)）
     // ------------------------------------------------------------------

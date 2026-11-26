@@ -2,8 +2,14 @@ package com.jorgen233.mekars.machine;
 
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.IContentsListener;
+import mekanism.api.RelativeSide;
+import mekanism.common.attachments.component.AttachedSideConfig;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
+import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.tile.component.config.ConfigInfo;
+import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -73,9 +79,16 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine im
         MachineItemState.collect(builder, this::writeItemState);
     }
 
-    /** 放下时把随身状态装回方块实体（在 Mek 恢复容器 / 能量 / 升级卡之后调用）。 */
+    /**
+     * 放下时把随身状态装回方块实体（在 Mek 恢复容器 / 能量 / 升级卡之后调用）。
+     *
+     * <p>侧配置先按「默认全无」重置一遍，再交给 Mek 的组件写回：本模组各机器在构造里给面设了默认
+     * （输入 / 输出 / 能量…），而 Mek 的组件只存「不是无」的面，不重置的话玩家设成「无」的面会丢，
+     * 详见 {@link SideConfigPersistence}。</p>
+     */
     @Override
     protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+        SideConfigPersistence.resetToNoneBeforeApply(input.get(MekanismDataComponents.SIDE_CONFIG), this);
         super.applyImplicitComponents(input);
         MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
     }

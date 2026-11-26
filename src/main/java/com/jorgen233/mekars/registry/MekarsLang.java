@@ -27,6 +27,7 @@ public enum MekarsLang implements ILangEntry {
     DESCRIPTION_DEBUG_MACHINE("description.debug_machine"),
     /** 德格米模拟仓的方块描述（物品 tooltip）。 */
     DESCRIPTION_DRYGMY_SIMULATOR("description.drygmy_simulator"),
+    DESCRIPTION_DRYGMY_FACTORY("description.drygmy_factory"),
     /** 魔源发电机界面的容器标题。 */
     CONTAINER_SOURCE_GENERATOR("container.source_generator"),
     /** 魔源灌注机界面的容器标题。 */

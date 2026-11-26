@@ -4,12 +4,14 @@ import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.debug.DebugMachineTile;
+import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
 import com.jorgen233.mekars.menu.DebugMachineContainer;
 import com.jorgen233.mekars.menu.DrygmySimulatorContainer;
+import com.jorgen233.mekars.menu.DrygmySimulatorFactoryContainer;
 import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.menu.ImbuementMachineContainer;
 import com.jorgen233.mekars.menu.SourceConverterContainer;
@@ -106,6 +108,34 @@ public final class ModMenus {
     /** 四档魔源转化工厂容器类型（按等级顺序，注册屏幕用）。 */
     public static Iterable<ContainerTypeRegistryObject<SourceConverterFactoryContainer>> getSourceConverterFactories() {
         return SOURCE_CONVERTER_FACTORIES.values();
+    }
+
+    /**
+     * 德格米模拟工厂的容器类型：{@code mekars:<tier>_drygmy_simulator_factory}。
+     *
+     * <p>各档共用一个容器类，容器在构造时按方块实体的等级挑对应类型；档位列表见
+     * {@link ModBlockTypes#DRYGMY_FACTORY_TIERS}（当前只有基础档）。</p>
+     */
+    private static final Map<FactoryTier, ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer>> DRYGMY_FACTORIES =
+            registerDrygmyFactories();
+
+    private static Map<FactoryTier, ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer>> registerDrygmyFactories() {
+        Map<FactoryTier, ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer>> factories = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : ModBlockTypes.DRYGMY_FACTORY_TIERS) {
+            factories.put(tier, CONTAINERS.register(tier.getBaseTier().getLowerName() + "_drygmy_simulator_factory",
+                    DrygmySimulatorFactoryTile.class, DrygmySimulatorFactoryContainer::new));
+        }
+        return factories;
+    }
+
+    /** 取某一档的德格米模拟工厂容器类型（容器构造时用）。 */
+    public static ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer> getDrygmyFactory(FactoryTier tier) {
+        return DRYGMY_FACTORIES.get(tier);
+    }
+
+    /** 已实装档位的德格米模拟工厂容器类型（按等级顺序，注册屏幕用）。 */
+    public static Iterable<ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer>> getDrygmyFactories() {
+        return DRYGMY_FACTORIES.values();
     }
 
     private ModMenus() {

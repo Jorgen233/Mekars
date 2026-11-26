@@ -5,6 +5,7 @@ import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.debug.DebugMachineTile;
+import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -112,6 +113,37 @@ public final class ModBlockEntities {
     /** 全部四档工厂方块实体类型（按等级顺序）。 */
     public static Iterable<TileEntityTypeRegistryObject<ImbuementFactoryTile>> getImbuementFactories() {
         return IMBUEMENT_FACTORIES.values();
+    }
+
+    /**
+     * 德格米模拟工厂的方块实体类型：{@code mekars:<tier>_drygmy_simulator_factory}。
+     *
+     * <p>四档共用同一个 {@link DrygmySimulatorFactoryTile}，档位在构造时直接传进去（等级决定并行槽数与面板几何）。</p>
+     */
+    private static final Map<FactoryTier, TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile>> DRYGMY_FACTORIES =
+            registerDrygmyFactories();
+
+    private static Map<FactoryTier, TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile>> registerDrygmyFactories() {
+        Map<FactoryTier, TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile>> factories = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : ModBlockTypes.DRYGMY_FACTORY_TIERS) {
+            BlockRegistryObject<?, ?> block = ModBlocks.getDrygmyFactory(tier);
+            factories.put(tier, TYPES.mekBuilder(block, (pos, state) -> new DrygmySimulatorFactoryTile(block, pos, state))
+                    .clientTicker(TileEntityMekanism::tickClient)
+                    .serverTicker(TileEntityMekanism::tickServer)
+                    .withSimple(Capabilities.CONFIG_CARD)
+                    .build());
+        }
+        return factories;
+    }
+
+    /** 取某一档的德格米模拟工厂方块实体类型。 */
+    public static TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile> getDrygmyFactory(FactoryTier tier) {
+        return DRYGMY_FACTORIES.get(tier);
+    }
+
+    /** 已实装档位的德格米模拟工厂方块实体类型（按等级顺序）。 */
+    public static Iterable<TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile>> getDrygmyFactories() {
+        return DRYGMY_FACTORIES.values();
     }
 
     /**

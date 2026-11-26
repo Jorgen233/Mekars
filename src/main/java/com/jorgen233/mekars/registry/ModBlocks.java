@@ -92,6 +92,36 @@ public final class ModBlocks {
     }
 
     /**
+     * 德格米模拟工厂方块：{@code mekars:<tier>_drygmy_simulator_factory}。
+     *
+     * <p>档位取自 {@link ModBlockTypes#DRYGMY_FACTORY_TIERS}（当前只有基础档）；方块物品用
+     * {@link ItemBlockImbuementFactory}，物品名按等级着色。</p>
+     */
+    private static final Map<FactoryTier, BlockRegistryObject<?, ?>> DRYGMY_FACTORIES = registerDrygmyFactories();
+
+    private static Map<FactoryTier, BlockRegistryObject<?, ?>> registerDrygmyFactories() {
+        Map<FactoryTier, BlockRegistryObject<?, ?>> factories = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : ModBlockTypes.DRYGMY_FACTORY_TIERS) {
+            factories.put(tier, MACHINES.register(
+                    tier.getBaseTier().getLowerName() + "_drygmy_simulator_factory",
+                    () -> new MekarsMachineBlock<>(ModBlockTypes.getDrygmyFactoryType(tier),
+                            props -> props.mapColor(MapColor.METAL)),
+                    ItemBlockImbuementFactory::new));
+        }
+        return factories;
+    }
+
+    /** 取某一档的德格米模拟工厂方块。 */
+    public static BlockRegistryObject<?, ?> getDrygmyFactory(FactoryTier tier) {
+        return DRYGMY_FACTORIES.get(tier);
+    }
+
+    /** 已实装档位的德格米模拟工厂方块（按等级顺序）。 */
+    public static Iterable<BlockRegistryObject<?, ?>> getDrygmyFactories() {
+        return DRYGMY_FACTORIES.values();
+    }
+
+    /**
      * 四档魔源转化工厂方块：{@code mekars:<tier>_source_converter_factory}。
      *
      * <p>方块物品用 {@link ItemBlockImbuementFactory}，物品名按等级着色。</p>

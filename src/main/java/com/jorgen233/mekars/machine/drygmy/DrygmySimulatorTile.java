@@ -71,7 +71,8 @@ import java.util.List;
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
-public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap, IHasDumpButton {
+public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap, IHasDumpButton,
+        IDrygmyLootNbt {
 
     // ------------------------------------------------------------------
     // 存档键

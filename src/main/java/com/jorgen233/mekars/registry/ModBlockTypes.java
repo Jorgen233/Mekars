@@ -3,6 +3,7 @@ package com.jorgen233.mekars.registry;
 import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.debug.DebugMachineTile;
+import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -16,6 +17,7 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tier.FactoryTier;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -194,6 +196,46 @@ public final class ModBlockTypes {
     /** 取某一档的魔源转化工厂方块类型。 */
     public static Machine<SourceConverterFactoryTile> getSourceConverterFactoryType(FactoryTier tier) {
         return SOURCE_CONVERTER_FACTORY_TYPES.get(tier);
+    }
+
+    /**
+     * 德格米模拟工厂<b>已实装</b>的档位。
+     *
+     * <p>按 M3 的节奏先只做基础档：版面逐档确认后再把这里换成 {@code FactoryTier.values()}，
+     * 其余注册（方块 / 方块实体 / 容器 / 资源）都按本列表循环，加档只需改这一行。</p>
+     */
+    public static final List<FactoryTier> DRYGMY_FACTORY_TIERS = List.of(FactoryTier.BASIC);
+
+    /**
+     * 德格米模拟工厂的方块类型：{@code mekars:<tier>_drygmy_simulator_factory}。
+     *
+     * <p>工厂沿用普通机器的一切（朝向、激活状态、安全、红石、比较器、默认升级支持），只多挂
+     * {@code AttributeTier<FactoryTier>}：并行槽数由它给出，物品名也按它着色。
+     * 本机不进 Mek 配方系统，所以<b>不挂</b> {@code AttributeFactoryType}（那是
+     * {@code TileEntityFactory} 构造时要求的，本机不继承它）。</p>
+     */
+    private static final Map<FactoryTier, Machine<DrygmySimulatorFactoryTile>> DRYGMY_FACTORY_TYPES =
+            createDrygmyFactoryTypes();
+
+    private static Map<FactoryTier, Machine<DrygmySimulatorFactoryTile>> createDrygmyFactoryTypes() {
+        Map<FactoryTier, Machine<DrygmySimulatorFactoryTile>> types = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : DRYGMY_FACTORY_TIERS) {
+            types.put(tier, Machine.MachineBuilder
+                    .<DrygmySimulatorFactoryTile>createMachine(() -> ModBlockEntities.getDrygmyFactory(tier),
+                            MekarsLang.DESCRIPTION_DRYGMY_FACTORY)
+                    .withGui(() -> ModMenus.getDrygmyFactory(tier))
+                    .withEnergyConfig(DrygmySimulatorFactoryTile::getBaseEnergyUsage,
+                            () -> DrygmySimulatorFactoryTile.getBaseEnergyCapacity(tier))
+                    .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
+                    .with(new AttributeTier<>(tier))
+                    .build());
+        }
+        return types;
+    }
+
+    /** 取某一档的德格米模拟工厂方块类型。 */
+    public static Machine<DrygmySimulatorFactoryTile> getDrygmyFactoryType(FactoryTier tier) {
+        return DRYGMY_FACTORY_TYPES.get(tier);
     }
 
     private ModBlockTypes() {

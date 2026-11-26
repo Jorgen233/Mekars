@@ -1,0 +1,686 @@
+package com.jorgen233.mekars.machine.drygmy;
+
+import com.hollingsworth.arsnouveau.api.source.ISourceCap;
+import com.jorgen233.mekars.Config;
+import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceFaces;
+import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
+import mekanism.api.IContentsListener;
+import mekanism.api.RelativeSide;
+import mekanism.api.Upgrade;
+import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.block.attribute.Attribute;
+import mekanism.common.capabilities.energy.MachineEnergyContainer;
+import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
+import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
+import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
+import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
+import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.slot.ContainerSlotType;
+import mekanism.common.inventory.container.sync.SyncableInt;
+import mekanism.common.inventory.slot.BasicInventorySlot;
+import mekanism.common.inventory.slot.EnergyInventorySlot;
+import mekanism.common.inventory.slot.OutputInventorySlot;
+import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.tier.FactoryTier;
+import mekanism.common.tile.component.TileComponentEjector;
+import mekanism.common.tile.component.config.ConfigInfo;
+import mekanism.common.tile.component.config.DataType;
+import mekanism.common.tile.component.config.slot.InventorySlotInfo;
+import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.util.MekanismUtils;
+import mekanism.common.util.UpgradeUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 德格米模拟工厂的方块实体，四档共用本类：{@code mekars:<tier>_drygmy_simulator_factory}。
+ *
+ * <p>与单方块模拟仓的差别只有「并行」：每个输入罐各自一份进度与生物罐档案，产物写进**整机共享**的
+ * 输出网格（每槽 2 列 × 3 行 = 6 格），魔源缓存也整机共享（配置值 × 槽数）。其余语义（不耗源不推进、
+ * 输出满当场销毁、罐子换回来从头跑）与模拟仓完全一致。</p>
+ *
+ * <p>本类<b>不继承</b> Mek 的 {@code TileEntityFactory}：那套框架把每个并行槽假定成「一进一出 + 配方缓存」，
+ * 而本机不进 Mek 配方系统、输出格数是槽数的 6 倍。工厂需要的东西（按档位区分的几何、安装器升级所需的
+ * {@code MachineUpgradeData} 迁移）都能在普通机器上做到，少一层别扭的适配。</p>
+ *
+ * <p>版面常量与 {@code art/drygmy-simulator/工厂界面坐标.md} 一一对应，界面直接引用本类，避免两处漂移。</p>
+ *
+ * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
+ */
+public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISourceCap, IHasDumpButton,
+        IDrygmyLootNbt {
+
+    // ------------------------------------------------------------------
+    // 存档键
+    // ------------------------------------------------------------------
+
+    /** NBT 键：魔源缓存。 */
+    public static final String NBT_SOURCE = "Source";
+    /** NBT 键：各槽进度（int 数组，长度 = 槽数）。 */
+    public static final String NBT_PROGRESS = "Progress";
+    /** NBT 键：产出带 NBT 战利品开关。 */
+    public static final String NBT_LOOT_NBT = "LootNbt";
+
+    // ------------------------------------------------------------------
+    // 版面几何（与工厂界面坐标表成对维护）
+    // ------------------------------------------------------------------
+
+    /** 面板高度（四档相同）。 */
+    public static final int PANEL_HEIGHT = 222;
+
+    /** 产物网格：每槽 2 列，行数固定 3，列距 18（连续，不留空隙）。 */
+    public static final int OUTPUT_ROWS = 3;
+    public static final int OUTPUT_STEP = 18;
+    public static final int OUTPUT_X0 = 46;
+    public static final int OUTPUT_Y0 = 62;
+
+    /** 输入罐行与下行箭头。 */
+    public static final int INPUT_Y = 18;
+    public static final int ARROW_Y = 38;
+    public static final int ARROW_X_OFFSET = 4;
+
+    /** 左上角能量槽 + 右边缘竖直能量条。 */
+    public static final int SLOT_ENERGY_X = 7;
+    public static final int SLOT_ENERGY_Y = 18;
+    public static final int POWER_BAR_Y = 18;
+    public static final int POWER_BAR_HEIGHT = 98;
+
+    /** 左下角魔源槽 + 底部横向魔源条 + DUMP：魔源槽底边与魔源条之间 2px，魔源条顶边在产物网格下方 2px。 */
+    public static final int SLOT_SOURCE_X = 7;
+    public static final int SLOT_SOURCE_Y = 98;
+    public static final int SOURCE_BAR_X = 7;
+    public static final int SOURCE_BAR_Y = 118;
+    public static final int SOURCE_BAR_HEIGHT = 4;
+    public static final int DUMP_Y = 115;
+
+    /** 玩家背包。 */
+    public static final int INVENTORY_LABEL_Y = 128;
+    public static final int INVENTORY_X = 8;
+    public static final int INVENTORY_Y = 140;
+
+    // ------------------------------------------------------------------
+    // 状态位
+    // ------------------------------------------------------------------
+
+    public static final int FLAG_NO_ENERGY = 1;
+    public static final int FLAG_MISSING_SOURCE = 1 << 1;
+    public static final int FLAG_OUTPUT_FULL = 1 << 2;
+
+    // ------------------------------------------------------------------
+    // 字段
+    // ------------------------------------------------------------------
+
+    /** 档位（槽数 = {@link FactoryTier#processes}）：从方块属性读，构造期（{@code getInitialInventory}）就能用。 */
+    public FactoryTier getTier() {
+        FactoryTier tier = Attribute.getTier(getBlockState().getBlock(), FactoryTier.class);
+        return tier == null ? FactoryTier.BASIC : tier;
+    }
+
+    private MachineEnergyContainer<DrygmySimulatorFactoryTile> energyContainer;
+
+    /** 各并行槽的生物罐输入槽。 */
+    private List<BasicInventorySlot> jarSlots;
+    /** 共享产物格（每槽 6 格，行优先连续排布）。 */
+    private List<OutputInventorySlot> outputSlots;
+    /** 魔源槽。 */
+    private SourceInputSlot sourceSlot;
+    /** 能量槽。 */
+    private EnergyInventorySlot energySlot;
+
+    /** 魔源缓存（整机共享）。 */
+    private int source;
+    /** 各槽进度（tick）。 */
+    private int[] progress;
+    /** 单槽一次结算所需 tick（随速度升级变化）。 */
+    private int processTicks = Math.max(1, Config.drygmyProcessTicks);
+    /** 每槽一次结算的物资预算。 */
+    private int itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
+    /** 已参与处理时间换算的速度卡数量（-1 = 尚未换算）。 */
+    private int appliedSpeedUpgrades = -1;
+    /** 各槽的生物罐档案。 */
+    @Nullable
+    private DrygmyLootEngine.Profile[] profiles;
+    /** 各槽档案对应的生物罐内容快照。 */
+    private ItemStack[] profileKeys;
+    /** 各槽「罐里没有生物」位掩码（同步给界面做悬停提示）。 */
+    private int emptyJarMask;
+    /** 状态位。 */
+    private int flags;
+    /** 是否产出带 NBT 的战利品（机器级开关）。 */
+    private boolean lootNbt = Config.drygmyLootNbtDefault;
+
+    public DrygmySimulatorFactoryTile(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
+        super(blockProvider, pos, state);
+        int processes = getProcesses();
+        progress = new int[processes];
+        profileKeys = new ItemStack[processes];
+        for (int i = 0; i < processes; i++) {
+            profileKeys[i] = ItemStack.EMPTY;
+        }
+        // 槽位与能量容器在 super(...) 期间建好，侧配置只能写在这里
+        configComponent.setupItemIOConfig(List.<IInventorySlot>copyOf(jarSlots), List.<IInventorySlot>copyOf(outputSlots),
+                energySlot, false);
+        ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
+        if (itemConfig != null) {
+            // 魔源槽是 EXTRA：手动放取，自动化不碰
+            itemConfig.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, false, List.<IInventorySlot>of(sourceSlot)));
+            // 默认面配置照 Mek 工厂：右面 = 输出、后面 = 能量槽、底面 = 魔源槽，其余三面 = 输入
+            for (RelativeSide side : RelativeSide.values()) {
+                itemConfig.setDataType(DataType.INPUT, side);
+            }
+            itemConfig.setDataType(DataType.OUTPUT, RelativeSide.RIGHT);
+            itemConfig.setDataType(DataType.ENERGY, RelativeSide.BACK);
+            itemConfig.setDataType(DataType.EXTRA, RelativeSide.BOTTOM);
+        }
+        configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
+        ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
+        if (energy != null) {
+            for (RelativeSide side : RelativeSide.values()) {
+                energy.setDataType(DataType.INPUT, side);
+            }
+        }
+        SourceFaces.setup(configComponent);
+        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
+            if (level != null) {
+                level.invalidateCapabilities(worldPosition);
+            }
+        });
+        ejectorComponent = new TileComponentEjector(this);
+        ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
+    }
+
+    // ------------------------------------------------------------------
+    // 档位与几何（界面与容器共用）
+    // ------------------------------------------------------------------
+
+    /** 并行槽数（= 输入罐数量）。 */
+    public int getProcesses() {
+        return getTier().processes;
+    }
+
+    /** 产物网格列数：每槽 2 列。 */
+    public static int outputColumns(FactoryTier tier) {
+        return tier.processes * 2;
+    }
+
+    /** 产物格数量：列数 × 3 行。 */
+    public static int outputCount(FactoryTier tier) {
+        return outputColumns(tier) * OUTPUT_ROWS;
+    }
+
+    /** 产物格第 {@code col} 列的 x。 */
+    public static int outputX(int col) {
+        return OUTPUT_X0 + col * OUTPUT_STEP;
+    }
+
+    /** 产物格第 {@code row} 行的 y。 */
+    public static int outputY(int row) {
+        return OUTPUT_Y0 + row * OUTPUT_STEP;
+    }
+
+    /** 第 {@code i} 个输入罐的 x：正对第 2i / 2i+1 两列的接缝。 */
+    public static int inputX(int i) {
+        return OUTPUT_X0 + OUTPUT_STEP * 2 * i + OUTPUT_STEP / 2;
+    }
+
+    /** 面板宽度：产物网格右侧留 22（能量条 12 + 边距）。 */
+    public static int panelWidth(FactoryTier tier) {
+        return OUTPUT_X0 + outputColumns(tier) * OUTPUT_STEP + 22;
+    }
+
+    /** 右边缘竖直能量条 x。 */
+    public static int powerBarX(FactoryTier tier) {
+        return panelWidth(tier) - 12;
+    }
+
+    /** 底部横向魔源条宽度。 */
+    public static int sourceBarWidth(FactoryTier tier) {
+        return panelWidth(tier) - 36;
+    }
+
+    /** DUMP 按钮 x：魔源条右端。 */
+    public static int dumpX(FactoryTier tier) {
+        return SOURCE_BAR_X + sourceBarWidth(tier) + 2;
+    }
+
+    // ------------------------------------------------------------------
+    // 方块属性驱动的能量与魔源参数
+    // ------------------------------------------------------------------
+
+    /** 基础耗电（FE/t，每个运行中的槽各扣一次）。 */
+    public static long getBaseEnergyUsage() {
+        return Math.max(1, Config.drygmyEnergyPerTick);
+    }
+
+    /** 基础能量缓存（FE）：按 Mek 工厂公式随并行数放大。 */
+    public static long getBaseEnergyCapacity(FactoryTier tier) {
+        long base = Math.max(1, Config.drygmyEnergyCapacity);
+        return Math.max(base / 2, getBaseEnergyUsage()) * tier.processes;
+    }
+
+    /** 本机的能量容器（界面能量条与能量页签要用）。 */
+    public MachineEnergyContainer<DrygmySimulatorFactoryTile> getEnergyContainer() {
+        return energyContainer;
+    }
+
+    // ------------------------------------------------------------------
+    // Mek 初始化钩子
+    // ------------------------------------------------------------------
+
+    @Override
+    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
+        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
+        energyContainer = MachineEnergyContainer.input(this, listener);
+        builder.addContainer(energyContainer);
+        return builder.build();
+    }
+
+    @Override
+    protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
+        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
+        int processes = getProcesses();
+        List<BasicInventorySlot> jars = new ArrayList<>(processes);
+        for (int i = 0; i < processes; i++) {
+            jars.add(builder.addSlot(DrygmyJarSlot.create(listener, inputX(i), INPUT_Y)));
+        }
+        jarSlots = List.copyOf(jars);
+        List<OutputInventorySlot> outputs = new ArrayList<>(outputCount(getTier()));
+        for (int row = 0; row < OUTPUT_ROWS; row++) {
+            for (int col = 0; col < outputColumns(getTier()); col++) {
+                outputs.add(builder.addSlot(OutputInventorySlot.at(listener, outputX(col), outputY(row))));
+            }
+        }
+        outputSlots = List.copyOf(outputs);
+        sourceSlot = builder.addSlot(SourceInputSlot.at(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
+        energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener, SLOT_ENERGY_X, SLOT_ENERGY_Y));
+        return builder.build();
+    }
+
+    // ------------------------------------------------------------------
+    // 服务端 tick
+    // ------------------------------------------------------------------
+
+    /**
+     * 每个并行槽独立推进：有罐 + 有电就涨进度、扣一次单槽耗电；进度满且整机魔源够就结算一次。
+     *
+     * <p>任一槽结算都往**同一片**输出格写，所以六列网格是整机共享的缓存。</p>
+     */
+    @Override
+    protected boolean onUpdateServer() {
+        boolean packet = super.onUpdateServer();
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return packet;
+        }
+        refreshProcessTicks();
+
+        boolean changed = false;
+        energySlot.fillContainer();
+        int fed = sourceSlot.feed(source, getSourceCapacity());
+        if (fed != SourceInputSlot.NOTHING_FED) {
+            source = fed;
+            changed = true;
+        }
+
+        int newFlags = 0;
+        boolean running = false;
+        int emptyMask = 0;
+        long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
+        int sourcePerCycle = Math.max(0, Config.drygmySourcePerCycle);
+        boolean canFunction = canFunction();
+
+        for (int i = 0; i < progress.length; i++) {
+            DrygmyLootEngine.Profile profile = currentProfile(serverLevel, i);
+            if (profile.status() == DrygmyLootEngine.JarStatus.EMPTY) {
+                emptyMask |= 1 << i;
+            }
+            if (!profile.isRunnable()) {
+                // 没罐 / 空罐 / 黑名单：本槽停机且清零进度，罐子换回来直接从头跑
+                if (progress[i] != 0) {
+                    progress[i] = 0;
+                    changed = true;
+                }
+                continue;
+            }
+            if (!canFunction) {
+                continue;
+            }
+            if (progress[i] < getProcessTicks()) {
+                if (energyContainer.getEnergy() >= perTick) {
+                    energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                    progress[i]++;
+                    running = true;
+                    changed = true;
+                } else {
+                    newFlags |= FLAG_NO_ENERGY;
+                }
+            }
+            if (progress[i] >= getProcessTicks()) {
+                if (source >= sourcePerCycle) {
+                    settle(serverLevel, i, profile);
+                    running = true;
+                    changed = true;
+                } else {
+                    newFlags |= FLAG_MISSING_SOURCE;
+                }
+            }
+        }
+
+        if (emptyMask != emptyJarMask) {
+            emptyJarMask = emptyMask;
+            changed = true;
+        }
+        if (isOutputFull()) {
+            newFlags |= FLAG_OUTPUT_FULL;
+        }
+        if (newFlags != flags) {
+            flags = newFlags;
+            changed = true;
+        }
+        if (changed) {
+            setChanged();
+        }
+        if (getActive() != running) {
+            setActive(running);
+        }
+        return packet;
+    }
+
+    /** 第 {@code index} 槽的生物罐档案；内容不变就复用上一份。 */
+    private DrygmyLootEngine.Profile currentProfile(ServerLevel serverLevel, int index) {
+        ItemStack jar = jarSlots.get(index).getStack();
+        DrygmyLootEngine.Profile cached = profiles == null ? null : profiles[index];
+        if (cached != null && ItemStack.isSameItemSameComponents(profileKeys[index], jar)) {
+            return cached;
+        }
+        if (profiles == null) {
+            profiles = new DrygmyLootEngine.Profile[progress.length];
+        }
+        profileKeys[index] = jar.isEmpty() ? ItemStack.EMPTY : jar.copy();
+        profiles[index] = DrygmyLootEngine.profileOf(serverLevel, Vec3.atCenterOf(worldPosition), jar);
+        return profiles[index];
+    }
+
+    /** 结算第 {@code index} 槽一次：滚表 → 写共享输出格 → 扣魔源 → 该槽进度清零。 */
+    private void settle(ServerLevel serverLevel, int index, DrygmyLootEngine.Profile profile) {
+        List<ItemStack> drops = DrygmyLootEngine.collectDrops(serverLevel, profile, lootNbt, itemsPerCycle,
+                serverLevel.random);
+        for (ItemStack stack : drops) {
+            if (!stack.isEmpty()) {
+                insertIntoOutputs(stack);
+            }
+        }
+        source = Math.max(0, source - Math.max(0, Config.drygmySourcePerCycle));
+        progress[index] = 0;
+        setChanged();
+    }
+
+    /** 把一份产物塞进共享输出格：先找同类堆叠、再找空位，返回放不下的部分。 */
+    private ItemStack insertIntoOutputs(ItemStack stack) {
+        ItemStack remaining = stack;
+        for (IInventorySlot slot : outputSlots) {
+            ItemStack current = slot.getStack();
+            if (current.isEmpty() || !ItemStack.isSameItemSameComponents(current, remaining)) {
+                continue;
+            }
+            remaining = slot.insertItem(remaining, Action.EXECUTE, AutomationType.INTERNAL);
+            if (remaining.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+        }
+        for (IInventorySlot slot : outputSlots) {
+            if (!slot.getStack().isEmpty()) {
+                continue;
+            }
+            remaining = slot.insertItem(remaining, Action.EXECUTE, AutomationType.INTERNAL);
+            if (remaining.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+        }
+        return remaining;
+    }
+
+    /** 输出格是否已经一个都放不下（每一格都有物品）。 */
+    private boolean isOutputFull() {
+        for (IInventorySlot slot : outputSlots) {
+            if (slot.getStack().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------
+    // 升级与读数
+    // ------------------------------------------------------------------
+
+    @Override
+    public void recalculateUpgrades(Upgrade upgrade) {
+        super.recalculateUpgrades(upgrade);
+        appliedSpeedUpgrades = -1;
+    }
+
+    /** 按已装速度卡重算单槽所需 tick，并顺带刷新产量常数。 */
+    private void refreshProcessTicks() {
+        itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
+        int speed = getComponent().getUpgrades(Upgrade.SPEED);
+        if (speed == appliedSpeedUpgrades) {
+            return;
+        }
+        appliedSpeedUpgrades = speed;
+        int newTicks = Math.max(1, MekanismUtils.getTicks(this, Math.max(1, Config.drygmyProcessTicks)));
+        if (newTicks == processTicks) {
+            return;
+        }
+        // 各槽按比例换算，装卡不会把已经跑的时间抹掉
+        for (int i = 0; i < progress.length; i++) {
+            double done = processTicks <= 0 ? 0.0D : progress[i] / (double) processTicks;
+            progress[i] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks);
+        }
+        processTicks = newTicks;
+    }
+
+    @Override
+    public List<Component> getInfo(Upgrade upgrade) {
+        return UpgradeUtils.getMultScaledInfo(this, upgrade);
+    }
+
+    /** 第 {@code index} 槽的加工进度（tick）。 */
+    public int getProgress(int index) {
+        return progress[Mth.clamp(index, 0, progress.length - 1)];
+    }
+
+    /** 单槽一次结算所需 tick。 */
+    public int getProcessTicks() {
+        return Math.max(1, processTicks);
+    }
+
+    /** 第 {@code index} 槽的进度比例（0..1），界面箭头用。 */
+    public double getScaledProgress(int index) {
+        return Mth.clamp(getProgress(index) / (double) getProcessTicks(), 0.0D, 1.0D);
+    }
+
+    /** 第 {@code index} 槽的输入槽（界面靠它判断悬停的是不是罐槽）。 */
+    public BasicInventorySlot getJarSlot(int index) {
+        return jarSlots.get(Mth.clamp(index, 0, jarSlots.size() - 1));
+    }
+
+    /** 第 {@code index} 槽的罐里是否没有生物。 */
+    public boolean isEmptyJar(int index) {
+        return (emptyJarMask & (1 << index)) != 0;
+    }
+
+    /** 全部槽的「空罐」位掩码（同步字段）。 */
+    public int getEmptyJarMask() {
+        return emptyJarMask;
+    }
+
+    /** 当前状态位。 */
+    public int getFlags() {
+        return flags;
+    }
+
+    @Override
+    public boolean isLootNbtEnabled() {
+        return lootNbt;
+    }
+
+    @Override
+    public void setLootNbt(boolean value) {
+        if (lootNbt != value) {
+            lootNbt = value;
+            setChanged();
+        }
+    }
+
+    @Override
+    public void addContainerTrackers(MekanismContainer container) {
+        super.addContainerTrackers(container);
+        for (int i = 0; i < progress.length; i++) {
+            final int index = i;
+            container.track(SyncableInt.create(() -> getProgress(index), value -> progress[index] = value));
+        }
+        container.track(SyncableInt.create(this::getProcessTicks, value -> processTicks = Math.max(1, value)));
+        container.track(SyncableInt.create(this::getSource, this::setSource));
+        container.track(SyncableInt.create(this::getFlags, value -> flags = value));
+        container.track(SyncableInt.create(this::getEmptyJarMask, value -> emptyJarMask = value));
+        container.track(SyncableInt.create(() -> lootNbt ? 1 : 0, value -> lootNbt = value != 0));
+    }
+
+    // ------------------------------------------------------------------
+    // 魔源（ISourceCap）
+    // ------------------------------------------------------------------
+
+    @Nullable
+    public ISourceCap getSourceCapForSide(@Nullable Direction side) {
+        return SourceFaces.allows(this, side) ? new SidedSourceCap(this, this, side) : null;
+    }
+
+    @Override
+    public int getSource() {
+        return source;
+    }
+
+    /** 整机魔源上限 = 配置的单槽额度 × 槽数。 */
+    @Override
+    public int getSourceCapacity() {
+        return Math.max(1, Config.drygmySourceCapacity) * getProcesses();
+    }
+
+    @Override
+    public int getMaxSource() {
+        return getSourceCapacity();
+    }
+
+    @Override
+    public void setMaxSource(int value) {
+        // 容量由配置与档位决定，不交给调用方改写
+    }
+
+    @Override
+    public int getMaxReceive() {
+        return Math.max(1, Config.drygmySourceMaxReceive);
+    }
+
+    @Override
+    public int getMaxExtract() {
+        return 0;
+    }
+
+    @Override
+    public void setSource(int value) {
+        int clamped = Mth.clamp(value, 0, getSourceCapacity());
+        if (clamped != source) {
+            source = clamped;
+            setChanged();
+        }
+    }
+
+    @Override
+    public int receiveSource(int amount, boolean simulate) {
+        if (amount <= 0) {
+            return 0;
+        }
+        int accepted = Math.min(amount, getSourceCapacity() - source);
+        if (!simulate && accepted > 0) {
+            setSource(source + accepted);
+        }
+        return Math.max(0, accepted);
+    }
+
+    @Override
+    public int extractSource(int amount, boolean simulate) {
+        return 0;
+    }
+
+    @Override
+    public boolean canAcceptSource(int amount) {
+        return getSourceCapacity() - source >= amount;
+    }
+
+    @Override
+    public boolean canProvideSource(int amount) {
+        return false;
+    }
+
+    @Override
+    public void dump() {
+        setSource(0);
+        setChanged();
+    }
+
+    // ------------------------------------------------------------------
+    // 存档
+    // ------------------------------------------------------------------
+
+    @Override
+    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        writeItemState(tag);
+    }
+
+    @Override
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        readItemState(tag);
+    }
+
+    @Override
+    protected void writeItemState(CompoundTag tag) {
+        tag.putInt(NBT_SOURCE, source);
+        tag.putIntArray(NBT_PROGRESS, progress);
+        tag.putBoolean(NBT_LOOT_NBT, lootNbt);
+    }
+
+    @Override
+    protected void readItemState(CompoundTag tag) {
+        setSource(tag.getInt(NBT_SOURCE));
+        int[] stored = tag.getIntArray(NBT_PROGRESS);
+        for (int i = 0; i < progress.length; i++) {
+            progress[i] = i < stored.length ? Mth.clamp(stored[i], 0, getProcessTicks()) : 0;
+        }
+        if (tag.contains(NBT_LOOT_NBT)) {
+            lootNbt = tag.getBoolean(NBT_LOOT_NBT);
+        }
+        // 运行期缓存全部失效，交给下一次 tick 重新解析
+        profiles = null;
+        appliedSpeedUpgrades = -1;
+    }
+}

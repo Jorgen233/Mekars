@@ -36,6 +36,10 @@ public final class ModCreativeTabs {
                         output.accept(ModBlocks.SOURCE_CONVERTER.get());
                         output.accept(ModBlocks.IMBUEMENT_MACHINE.get());
                         output.accept(ModBlocks.DRYGMY_SIMULATOR.get());
+                        // 德格米模拟工厂（已实装档位，按等级顺序）
+                        for (BlockRegistryObject<?, ?> factory : ModBlocks.getDrygmyFactories()) {
+                            output.accept(factory.get());
+                        }
                         // 四档工厂按等级顺序排列
                         for (BlockRegistryObject<?, ?> factory : ModBlocks.getImbuementFactories()) {
                             output.accept(factory.get());

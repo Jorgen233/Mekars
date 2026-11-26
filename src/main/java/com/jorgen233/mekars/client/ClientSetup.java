@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
 import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.relay.MekarsRelayBlockGeoModel;
+import com.jorgen233.mekars.menu.DrygmySimulatorFactoryContainer;
 import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
 import com.jorgen233.mekars.registry.ModBlockEntities;
@@ -43,6 +44,10 @@ public final class ClientSetup {
         event.register(ModMenus.SOURCE_CONVERTER.get(), SourceConverterScreen::new);
         event.register(ModMenus.IMBUEMENT_MACHINE.get(), ImbuementScreen::new);
         event.register(ModMenus.DRYGMY_SIMULATOR.get(), DrygmySimulatorScreen::new);
+        // 德格米模拟工厂：已实装档位共用一个屏幕类
+        for (ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer> factory : ModMenus.getDrygmyFactories()) {
+            event.register(factory.get(), DrygmySimulatorFactoryScreen::new);
+        }
         // 四档工厂共用一个屏幕类
         for (ContainerTypeRegistryObject<ImbuementFactoryContainer> factory : ModMenus.getImbuementFactories()) {
             event.register(factory.get(), ImbuementFactoryScreen::new);

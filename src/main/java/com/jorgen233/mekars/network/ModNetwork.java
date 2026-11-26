@@ -2,7 +2,7 @@ package com.jorgen233.mekars.network;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.ClientImbuementData;
-import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
+import com.jorgen233.mekars.machine.drygmy.IDrygmyLootNbt;
 import com.jorgen233.mekars.machine.imbuement.IImbuementRecipeHolder;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.server.level.ServerPlayer;
@@ -118,8 +118,8 @@ public final class ModNetwork {
                     payload.pos().getZ() + 0.5D) > 64.0D) {
                 return;
             }
-            // 3) 目标方块必须是德格米模拟仓，且就是当前界面开着的那台
-            if (!(player.level().getBlockEntity(payload.pos()) instanceof DrygmySimulatorTile tile)) {
+            // 3) 目标方块必须是德格米机器（模拟仓或工厂），且就是当前界面开着的那台
+            if (!(player.level().getBlockEntity(payload.pos()) instanceof IDrygmyLootNbt tile)) {
                 return;
             }
             if (!tile.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {
