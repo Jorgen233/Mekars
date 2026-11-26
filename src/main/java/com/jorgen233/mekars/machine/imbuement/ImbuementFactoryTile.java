@@ -8,6 +8,7 @@ import com.jorgen233.mekars.machine.SideConfigPersistence;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.tick.OpsBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
 import com.jorgen233.mekars.registry.ModDataComponents;
@@ -91,7 +92,8 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     public static final int ARROW_Y = 38;
     /** 电力槽（绿色）坐标。 */
     public static final int SLOT_ENERGY_X = 7;
-    public static final int SLOT_ENERGY_Y = 18;
+    /** 电力槽 y：**必须与 Mek `TileEntityFactory` 的 (7, 13) 对齐**，否则界面画框与物品实际位置会差 5px。 */
+    public static final int SLOT_ENERGY_Y = 13;
     /** 魔源输入槽（黄色）坐标。 */
     public static final int SLOT_SOURCE_X = 7;
     public static final int SLOT_SOURCE_Y = 62;
@@ -157,6 +159,10 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     private int source;
     /** 单次加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
     private final ProcessTicks processTicks = new ProcessTicks(Config.imbuementProcessTicks);
+    /** 亚刻额度（Mek 的 getOperationsPerTick + 跨 tick 顺延）；照 Mek 原生不另设上限。 */
+    private final OpsBudget opsBudget = new OpsBudget(1024);
+    /** 本 tick 从哪一槽开始发额度（每 tick 轮转一格）。 */
+    private int rotation;
     /** 选中配方 id 字符串；空串 = 未选择（持久化）。 */
     private String selectedRecipeId = "";
     /** 解析后的配方快照（运行期缓存，不持久化）。 */
@@ -613,7 +619,23 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             boolean sourceOk = source >= recipe.source();
             // 红石条件未满足时整机暂停：不推进进度、不耗电，已有进度保留
             boolean redstoneOk = canFunction();
-            for (int i = 0; i < progress.length; i++) {
+            // 本 tick 的亚刻额度（单位 = 一个 tick 的工作量）；确实有槽能跑时才领
+            int work = 0;
+            if (redstoneOk && pedestalsOk && sourceOk) {
+                for (int i = 0; i < progress.length; i++) {
+                    if (recipe.input().test(inputs[i].getStack()) && canOutput(i, recipe.output())) {
+                        work = opsBudget.take(this, Config.imbuementProcessTicks);
+                        break;
+                    }
+                }
+            }
+            if (work == 0) {
+                opsBudget.reset();
+            }
+            boolean outOfEnergy = false;
+            // 从轮转起点发额度，避免低编号槽一直抢先、后面几槽饿死
+            for (int n = 0; n < progress.length; n++) {
+                int i = Math.floorMod(rotation + n, progress.length);
                 boolean running = false;
                 boolean inputOk = recipe.input().test(inputs[i].getStack());
                 boolean outputOk = canOutput(i, recipe.output());
@@ -626,25 +648,41 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
                     newFlags |= FLAG_MISSING_SOURCE;
                 }
                 if (inputOk && pedestalsOk && sourceOk && redstoneOk) {
-                    if (!canOutput(i, recipe.output())) {
+                    if (!outputOk) {
                         newFlags |= FLAG_OUTPUT_BLOCKED;
                         progress[i] = 0;
-                    } else if (energyContainer.getEnergy() >= perTick) {
-                        energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-                        running = true;
-                        anyRunning = true;
-                        runningSlots++;
-                        if (++progress[i] >= getProcessTicks()) {
-                            finishRecipe(i, recipe);
-                        }
                     } else {
-                        newFlags |= FLAG_NO_ENERGY;
+                        // 一次 tick 内可以连续完成多次（速度卡把耗时压到 1 tick 以下时）。
+                        // 每轮都要重判：输入还在、基座仍齐、魔源够、输出收得下——少判一样就会刷物品
+                        while (work > 0 && progress[i] < getProcessTicks()
+                                && source >= recipe.source()
+                                && recipe.input().test(inputs[i].getStack())
+                                && canOutput(i, recipe.output())) {
+                            if (energyContainer.getEnergy() < perTick) {
+                                outOfEnergy = true;
+                                break;
+                            }
+                            // 推进一格扣一格的电
+                            energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                            work--;
+                            running = true;
+                            anyRunning = true;
+                            runningSlots++;
+                            if (++progress[i] >= getProcessTicks()) {
+                                finishRecipe(i, recipe);
+                            }
+                        }
                     }
                 } else if (!inputOk) {
                     progress[i] = 0;
                 }
                 setActiveState(running, i);
             }
+            if (outOfEnergy) {
+                newFlags |= FLAG_NO_ENERGY;
+            }
+            opsBudget.carry(work);
+            rotation = (rotation + 1) % progress.length;
         }
         if (anyRunning) {
             newFlags |= FLAG_RUNNING;

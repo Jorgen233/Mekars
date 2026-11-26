@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.tick.OpsBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
 import com.jorgen233.mekars.registry.ModBlocks;
@@ -148,6 +149,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     private int progress;
     /** 单次加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
     private final ProcessTicks processTicks = new ProcessTicks(Config.imbuementProcessTicks);
+    /** 亚刻额度（Mek 的 getOperationsPerTick + 跨 tick 顺延）。 */
+    private final OpsBudget opsBudget = new OpsBudget(1024);
     /** 选中配方 id 字符串；空串 = 未选择（持久化）。 */
     private String selectedRecipeId = "";
     /** 解析后的配方快照（运行期缓存，不持久化）。 */
@@ -472,22 +475,37 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
             if (materialOk && canFunction()) {
                 if (outputOk) {
                     long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
-                    if (energyContainer.getEnergy() >= perTick) {
+                    // 亚刻额度：速度卡把耗时压到 1 tick 以下时，一次 tick 内连续完成多次
+                    int work = opsBudget.take(this, Config.imbuementProcessTicks);
+                    boolean outOfEnergy = false;
+                    while (work > 0 && progress < getProcessTicks()
+                            && recipe.input().test(inputSlot.getStack())
+                            && source >= recipe.source() && canOutput(recipe.output())) {
+                        if (energyContainer.getEnergy() < perTick) {
+                            outOfEnergy = true;
+                            break;
+                        }
+                        // 推进一格扣一格的电
                         energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                        work--;
                         progress++;
                         running = true;
                         changed = true;
                         if (progress >= getProcessTicks()) {
                             finishRecipe(recipe);
                         }
-                    } else {
-                        // 没电：保留进度，等来电后接着跑
+                    }
+                    if (outOfEnergy) {
                         newFlags |= FLAG_NO_ENERGY;
                     }
+                    opsBudget.carry(work);
+                } else {
+                    opsBudget.reset();
                 }
             } else if (!materialOk && progress != 0) {
                 // 物料/魔源条件破裂：进度归零；输出被挡时停在原地，不倒退
                 progress = 0;
+                opsBudget.reset();
                 changed = true;
             }
         }

@@ -10,6 +10,7 @@ import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
+import com.jorgen233.mekars.machine.tick.OpsBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.Action;
@@ -146,6 +147,10 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
     private int[] laneSource;
     /** 单件加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
     private final ProcessTicks processTicks = new ProcessTicks(Config.converterProcessTicks);
+    /** 亚刻额度（Mek 的 getOperationsPerTick + 跨 tick 顺延）；照 Mek 原生不另设上限。 */
+    private final OpsBudget opsBudget = new OpsBudget(1024);
+    /** 本 tick 从哪一列开始发额度（每 tick 轮转一格）。 */
+    private int rotation;
     /** 状态位。 */
     private int flags;
     /** 上一 tick 的实际耗电（运行列数 × 单列耗电）。 */
@@ -443,11 +448,30 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         int newFlags = 0;
         boolean anyRunning = false;
         int runningSlots = 0;
+        int usedWork = 0;
         long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
         // 红石条件未满足时整机暂停：不推进进度、不耗电，已有进度保留
         boolean redstoneOk = canFunction();
 
-        for (int i = 0; i < progress.length; i++) {
+        // 本 tick 的亚刻额度（单位 = 一个 tick 的工作量）；确实有列能跑时才领
+        int work = 0;
+        if (redstoneOk) {
+            for (int i = 0; i < progress.length; i++) {
+                int value = SourceInputSlot.getConversionValue(inputs[i].getStack());
+                if (value > 0 && lanes[i] + value <= capacity) {
+                    work = opsBudget.take(this, Config.converterProcessTicks);
+                    break;
+                }
+            }
+        }
+        if (work == 0) {
+            opsBudget.reset();
+        }
+        boolean outOfEnergy = false;
+
+        // 从轮转起点发额度，避免低编号列一直抢先、后面几列饿死
+        for (int n = 0; n < progress.length; n++) {
+            int i = Math.floorMod(rotation + n, progress.length);
             boolean running = false;
             int value = SourceInputSlot.getConversionValue(inputs[i].getStack());
             boolean inputOk = value > 0;
@@ -456,16 +480,26 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
                 newFlags |= FLAG_SOURCE_FULL;
             }
             if (inputOk && spaceOk && redstoneOk) {
-                if (energyContainer.getEnergy() >= perTick) {
+                // 一次 tick 内可以连续完成多件（速度卡把耗时压到 1 tick 以下时）。
+                // 每轮都要重取折算值并重判缓存余量：输入空了却继续加魔源会变成凭空产源
+                while (work > 0 && progress[i] < getProcessTicks()) {
+                    int current = SourceInputSlot.getConversionValue(inputs[i].getStack());
+                    if (current <= 0 || lanes[i] + current > capacity) {
+                        break;
+                    }
+                    if (energyContainer.getEnergy() < perTick) {
+                        outOfEnergy = true;
+                        break;
+                    }
                     energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                    work--;
+                    usedWork++;
                     running = true;
                     anyRunning = true;
                     runningSlots++;
                     if (++progress[i] >= getProcessTicks()) {
-                        finishLane(i, value);
+                        finishLane(i, current);
                     }
-                } else {
-                    newFlags |= FLAG_NO_ENERGY;
                 }
             } else if (!inputOk || !spaceOk) {
                 // 缺料或本列装不下：该列进度归零，其余列不受影响
@@ -474,10 +508,15 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
             setActiveState(running, i);
         }
 
+        if (outOfEnergy) {
+            newFlags |= FLAG_NO_ENERGY;
+        }
+        opsBudget.carry(work);
+        rotation = (rotation + 1) % progress.length;
         if (anyRunning) {
             newFlags |= FLAG_RUNNING;
         }
-        lastUsage = runningSlots * perTick;
+        lastUsage = usedWork * perTick;
         if (newFlags != flags) {
             flags = newFlags;
             setChanged();

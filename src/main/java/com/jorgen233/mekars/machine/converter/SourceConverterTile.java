@@ -9,6 +9,7 @@ import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
+import com.jorgen233.mekars.machine.tick.OpsBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
@@ -116,6 +117,8 @@ public class SourceConverterTile extends MekarsMachineTile
     private int progress;
     /** 单件转化所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
     private final ProcessTicks processTicks = new ProcessTicks(Config.converterProcessTicks);
+    /** 亚刻额度（Mek 的 getOperationsPerTick + 跨 tick 顺延）。 */
+    private final OpsBudget opsBudget = new OpsBudget(1024);
     /** 状态位。 */
     private int flags;
 
@@ -252,21 +255,36 @@ public class SourceConverterTile extends MekarsMachineTile
 
         if (hasInput && spaceOk && canFunction()) {
             long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
-            if (energyContainer.getEnergy() >= perTick) {
+            // 亚刻额度：速度卡把耗时压到 1 tick 以下时，一次 tick 内连续转化多件
+            int work = opsBudget.take(this, Config.converterProcessTicks);
+            boolean outOfEnergy = false;
+            while (work > 0 && progress < getProcessTicks()) {
+                int current = SourceInputSlot.getConversionValue(inputSlot.getStack());
+                if (current <= 0 || source + current > capacity) {
+                    break;
+                }
+                if (energyContainer.getEnergy() < perTick) {
+                    outOfEnergy = true;
+                    break;
+                }
+                // 推进一格扣一格的电
                 energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                work--;
                 progress++;
                 running = true;
                 changed = true;
                 if (progress >= getProcessTicks()) {
-                    finishConversion(value);
+                    finishConversion(current);
                 }
-            } else {
-                // 没电：保留进度，等来电后接着跑
+            }
+            if (outOfEnergy) {
                 newFlags |= FLAG_NO_ENERGY;
             }
+            opsBudget.carry(work);
         } else if (progress != 0 && (!hasInput || !spaceOk)) {
             // 缺料或缓存装不下：进度归零；红石条件不满足时原地暂停
             progress = 0;
+            opsBudget.reset();
             changed = true;
         }
 
