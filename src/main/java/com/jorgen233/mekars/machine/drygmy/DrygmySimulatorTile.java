@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -167,12 +168,10 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     private int source;
     /** 加工进度（tick）。 */
     private int progress;
-    /** 单次结算所需 tick（随速度升级变化，取 Mek 的换算函数）。 */
-    private int processTicks = Math.max(1, Config.drygmyProcessTicks);
+    /** 单次结算所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
+    private final ProcessTicks processTicks = new ProcessTicks(Config.drygmyProcessTicks);
     /** 每槽一次结算的物资预算（配置折叠后的常数，随配置刷新）。 */
     private int itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
-    /** 已参与处理时间换算的速度卡数量（-1 = 尚未换算）。 */
-    private int appliedSpeedUpgrades = -1;
     /** 生物罐档案；槽里那堆物品不变就一直复用（不缓存滚表结果本身）。 */
     @Nullable
     private DrygmyLootEngine.Profile profile;
@@ -462,50 +461,26 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
 
     /** 一次结算所需 tick。 */
     public int getProcessTicks() {
-        return Math.max(1, processTicks);
+        return processTicks.get();
     }
 
     /**
-     * 速度升级换算：**直接调用 Mek 的 {@link MekanismUtils#getTicks}**，不自己抄公式，
-     * 保证与 Mek 机器同一套换算（含 {@code maxUpgradeMultiplier} 配置与下限 1 tick）。
-     *
-     * <p>装 / 卸速度卡时进度按比例换算，装卡不会把已经跑的时间抹掉；实际换算放在每 tick 开头
-     * （{@link #refreshProcessTicks()}），存档重载后也会在下一 tick 自动对齐。</p>
+     * 速度升级换算：装 / 卸卡时进度按比例换算，不会把已经跑的时间抹掉；实际换算放在每 tick 开头
+     * （{@link #refreshProcessTicks()}），存档重载后也会在下一 tick 自动对齐。
      */
     @Override
     public void recalculateUpgrades(Upgrade upgrade) {
         super.recalculateUpgrades(upgrade);
-        appliedSpeedUpgrades = -1;
+        processTicks.invalidate();
     }
 
     /** 按已装速度卡重算单次所需 tick，并顺带刷新产量常数（配置重载后立刻生效）。 */
     private void refreshProcessTicks() {
         itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
-        int speed = getComponent().getUpgrades(Upgrade.SPEED);
-        if (speed == appliedSpeedUpgrades) {
-            return;
-        }
-        appliedSpeedUpgrades = speed;
-        int newTicks = Math.max(1, MekanismUtils.getTicks(this, Math.max(1, Config.drygmyProcessTicks)));
-        if (newTicks == processTicks) {
-            return;
-        }
-        double done = processTicks <= 0 ? 0.0D : progress / (double) processTicks;
-        processTicks = newTicks;
-        progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks);
-    }
-
-    /**
-     * 升级窗口里的效果行。
-     *
-     * <p>默认实现（{@code ITileUpgradable#getInfo}）对速度用的是**指数**显示（2^卡数），
-     * 而 Mek 自己的进度机器（{@code TileEntityProgressMachine}）与工厂都覆写成
-     * {@link UpgradeUtils#getMultScaledInfo}，显示的是 {@code maxUpgradeMultiplier^(卡数/上限)}
-     * ——也就是 8 张 = 10 倍、32 张 = 10000 倍。本机照 Mek 机器的做法覆写，避免出现 2^n 的读数。</p>
-     */
-    @Override
-    public List<Component> getInfo(Upgrade upgrade) {
-        return UpgradeUtils.getMultScaledInfo(this, upgrade);
+        processTicks.refresh(this, () -> Config.drygmyProcessTicks, (oldTicks, newTicks) -> {
+            double done = oldTicks <= 0 ? 0.0D : progress / (double) oldTicks;
+            progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks);
+        });
     }
 
     /** 进度比例（0..1），进度箭头用。 */
@@ -530,7 +505,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
         container.track(SyncableInt.create(this::getProgress, value -> progress = value));
-        container.track(SyncableInt.create(this::getProcessTicks, value -> processTicks = Math.max(1, value)));
+        container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
         container.track(SyncableInt.create(this::getSource, this::setSource));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
         container.track(SyncableInt.create(() -> emptyJar ? 1 : 0, value -> emptyJar = value != 0));

@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -158,12 +159,10 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     private int source;
     /** 各槽进度（tick）。 */
     private int[] progress;
-    /** 单槽一次结算所需 tick（随速度升级变化）。 */
-    private int processTicks = Math.max(1, Config.drygmyProcessTicks);
+    /** 单槽一次结算所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
+    private final ProcessTicks processTicks = new ProcessTicks(Config.drygmyProcessTicks);
     /** 每槽一次结算的物资预算。 */
     private int itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
-    /** 已参与处理时间换算的速度卡数量（-1 = 尚未换算）。 */
-    private int appliedSpeedUpgrades = -1;
     /** 各槽的生物罐档案。 */
     @Nullable
     private DrygmyLootEngine.Profile[] profiles;
@@ -483,32 +482,19 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     @Override
     public void recalculateUpgrades(Upgrade upgrade) {
         super.recalculateUpgrades(upgrade);
-        appliedSpeedUpgrades = -1;
+        processTicks.invalidate();
     }
 
     /** 按已装速度卡重算单槽所需 tick，并顺带刷新产量常数。 */
     private void refreshProcessTicks() {
         itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
-        int speed = getComponent().getUpgrades(Upgrade.SPEED);
-        if (speed == appliedSpeedUpgrades) {
-            return;
-        }
-        appliedSpeedUpgrades = speed;
-        int newTicks = Math.max(1, MekanismUtils.getTicks(this, Math.max(1, Config.drygmyProcessTicks)));
-        if (newTicks == processTicks) {
-            return;
-        }
-        // 各槽按比例换算，装卡不会把已经跑的时间抹掉
-        for (int i = 0; i < progress.length; i++) {
-            double done = processTicks <= 0 ? 0.0D : progress[i] / (double) processTicks;
-            progress[i] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks);
-        }
-        processTicks = newTicks;
-    }
-
-    @Override
-    public List<Component> getInfo(Upgrade upgrade) {
-        return UpgradeUtils.getMultScaledInfo(this, upgrade);
+        processTicks.refresh(this, () -> Config.drygmyProcessTicks, (oldTicks, newTicks) -> {
+            // 各槽按比例换算，装卡不会把已经跑的时间抹掉
+            for (int i = 0; i < progress.length; i++) {
+                double done = oldTicks <= 0 ? 0.0D : progress[i] / (double) oldTicks;
+                progress[i] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks);
+            }
+        });
     }
 
     /** 第 {@code index} 槽的加工进度（tick）。 */
@@ -518,7 +504,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
 
     /** 单槽一次结算所需 tick。 */
     public int getProcessTicks() {
-        return Math.max(1, processTicks);
+        return processTicks.get();
     }
 
     /** 第 {@code index} 槽的进度比例（0..1），界面箭头用。 */
@@ -566,7 +552,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
             final int index = i;
             container.track(SyncableInt.create(() -> getProgress(index), value -> progress[index] = value));
         }
-        container.track(SyncableInt.create(this::getProcessTicks, value -> processTicks = Math.max(1, value)));
+        container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
         container.track(SyncableInt.create(this::getSource, this::setSource));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
         container.track(SyncableInt.create(this::getEmptyJarMask, value -> emptyJarMask = value));
@@ -721,6 +707,6 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         }
         // 运行期缓存全部失效，交给下一次 tick 重新解析
         profiles = null;
-        appliedSpeedUpgrades = -1;
+        processTicks.invalidate();
     }
 }

@@ -10,6 +10,7 @@ import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
+import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -143,10 +144,8 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
 
     /** 各列魔源缓存。 */
     private int[] laneSource;
-    /** 单件加工所需 tick（随速度升级变化）。 */
-    private int processTicks = Math.max(1, Config.converterProcessTicks);
-    /** 已参与处理时间换算的速度卡数量（-1 = 尚未换算）。 */
-    private int appliedSpeedUpgrades = -1;
+    /** 单件加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
+    private final ProcessTicks processTicks = new ProcessTicks(Config.converterProcessTicks);
     /** 状态位。 */
     private int flags;
     /** 上一 tick 的实际耗电（运行列数 × 单列耗电）。 */
@@ -411,21 +410,12 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
      * <p>各列已推进的进度按比例换算，装卡与卸卡都不清零。</p>
      */
     private void refreshProcessTicks() {
-        int speed = getComponent().getUpgrades(Upgrade.SPEED);
-        if (speed == appliedSpeedUpgrades) {
-            return;
-        }
-        appliedSpeedUpgrades = speed;
-        int baseTicks = Math.max(1, Config.converterProcessTicks);
-        int newTicks = MekanismUtils.getTicks(this, baseTicks);
-        if (newTicks == processTicks) {
-            return;
-        }
-        for (int i = 0; i < progress.length; i++) {
-            double done = processTicks <= 0 ? 0.0D : progress[i] / (double) processTicks;
-            progress[i] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
-        }
-        processTicks = newTicks;
+        processTicks.refresh(this, () -> Config.converterProcessTicks, (oldTicks, newTicks) -> {
+            for (int i = 0; i < progress.length; i++) {
+                double done = oldTicks <= 0 ? 0.0D : progress[i] / (double) oldTicks;
+                progress[i] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
+            }
+        });
     }
 
     // ------------------------------------------------------------------
@@ -471,7 +461,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
                     running = true;
                     anyRunning = true;
                     runningSlots++;
-                    if (++progress[i] >= processTicks) {
+                    if (++progress[i] >= getProcessTicks()) {
                         finishLane(i, value);
                     }
                 } else {
@@ -576,12 +566,12 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
     /** 第 {@code lane} 列的进度百分比（0..1）。 */
     public double getScaledProgress(int lane) {
         int index = lane < 0 || lane >= progress.length ? 0 : lane;
-        return progress[index] / (double) Math.max(1, processTicks);
+        return progress[index] / (double) getProcessTicks();
     }
 
     /** 单件转化所需 tick（含速度升级）。 */
     public int getProcessTicks() {
-        return Math.max(1, processTicks);
+        return processTicks.get();
     }
 
     /** 状态位（FLAG_*）。 */
@@ -651,7 +641,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         // 各列魔源：数组整体同步，客户端读哪一列都能拿到服务端的数值
         container.trackArray(lanes());
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
-        container.track(SyncableInt.create(this::getProcessTicks, value -> processTicks = Math.max(1, value)));
+        container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
         // 基类的 lastUsage 追踪器同步进的是基类私有字段，读的却是本类覆写后的 getter，这里再注册一份
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
     }
@@ -837,6 +827,6 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         for (int i = 0; i < lanes.length; i++) {
             lanes[i] = i < saved.length ? Mth.clamp(saved[i], 0, capacity) : 0;
         }
-        appliedSpeedUpgrades = -1;
+        processTicks.invalidate();
     }
 }

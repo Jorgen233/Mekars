@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
@@ -145,8 +146,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     private int source;
     /** 加工进度（tick）。 */
     private int progress;
-    /** 单次加工所需 tick（随速度升级变化）。 */
-    private int processTicks = Math.max(1, Config.imbuementProcessTicks);
+    /** 单次加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
+    private final ProcessTicks processTicks = new ProcessTicks(Config.imbuementProcessTicks);
     /** 选中配方 id 字符串；空串 = 未选择（持久化）。 */
     private String selectedRecipeId = "";
     /** 解析后的配方快照（运行期缓存，不持久化）。 */
@@ -154,8 +155,6 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     private SelectedImbuement selectedRecipe;
     /** 快照对应的配方代际；与 {@link ImbuementRecipes#generation()} 不一致时重新解析。 */
     private int recipeGeneration = -1;
-    /** 已参与处理时间换算的速度卡数量（-1 = 尚未换算）。 */
-    private int appliedSpeedUpgrades = -1;
     /** 当前配方的基座数量（服务端计算，客户端由追踪器写入）。 */
     private int pedestalCount;
     /** 选中配方在服务端排序列表中的下标（-1 = 未选择）。 */
@@ -311,19 +310,10 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
      * <p>单次耗电与缓存上限不在本类处理：{@link MachineEnergyContainer} 自己按 Mek 的能量公式重算。</p>
      */
     private void refreshProcessTicks() {
-        int speed = getComponent().getUpgrades(Upgrade.SPEED);
-        if (speed == appliedSpeedUpgrades) {
-            return;
-        }
-        appliedSpeedUpgrades = speed;
-        int baseTicks = Math.max(1, Config.imbuementProcessTicks);
-        int newTicks = MekanismUtils.getTicks(this, baseTicks);
-        if (newTicks == processTicks) {
-            return;
-        }
-        double done = processTicks <= 0 ? 0.0D : progress / (double) processTicks;
-        processTicks = newTicks;
-        progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
+        processTicks.refresh(this, () -> Config.imbuementProcessTicks, (oldTicks, newTicks) -> {
+            double done = oldTicks <= 0 ? 0.0D : progress / (double) oldTicks;
+            progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
+        });
     }
 
     // ------------------------------------------------------------------
@@ -487,7 +477,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
                         progress++;
                         running = true;
                         changed = true;
-                        if (progress >= processTicks) {
+                        if (progress >= getProcessTicks()) {
                             finishRecipe(recipe);
                         }
                     } else {
@@ -586,7 +576,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     /** 单次加工所需 tick（含速度升级）。 */
     public int getProcessTicks() {
-        return Math.max(1, processTicks);
+        return processTicks.get();
     }
 
     /** 进度百分比（0..1），供进度箭头使用。 */
@@ -627,7 +617,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
         container.track(SyncableInt.create(this::getSelectedIndex, value -> selectedIndex = value));
         container.track(SyncableInt.create(ImbuementRecipes::generation, value -> catalogGeneration = value));
-        container.track(SyncableInt.create(this::getProcessTicks, value -> processTicks = Math.max(1, value)));
+        container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
     }
 
     // ------------------------------------------------------------------
@@ -794,7 +784,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         // 运行期缓存全部失效，交给下一次 tick 重新解析
         selectedRecipe = null;
         recipeGeneration = -1;
-        appliedSpeedUpgrades = -1;
+        processTicks.invalidate();
         selectedIndex = -1;
         pedestalCount = 0;
     }

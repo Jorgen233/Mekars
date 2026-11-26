@@ -9,6 +9,7 @@ import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
+import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -113,10 +114,8 @@ public class SourceConverterTile extends MekarsMachineTile
     private int source;
     /** 加工进度（tick）。 */
     private int progress;
-    /** 单件转化所需 tick（随速度升级变化）。 */
-    private int processTicks = Math.max(1, Config.converterProcessTicks);
-    /** 已参与处理时间换算的速度卡数量（-1 = 尚未换算）。 */
-    private int appliedSpeedUpgrades = -1;
+    /** 单件转化所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
+    private final ProcessTicks processTicks = new ProcessTicks(Config.converterProcessTicks);
     /** 状态位。 */
     private int flags;
 
@@ -218,19 +217,10 @@ public class SourceConverterTile extends MekarsMachineTile
      * <p>已推进的进度按比例换算，装卸卡都不清零。</p>
      */
     private void refreshProcessTicks() {
-        int speed = getComponent().getUpgrades(Upgrade.SPEED);
-        if (speed == appliedSpeedUpgrades) {
-            return;
-        }
-        appliedSpeedUpgrades = speed;
-        int baseTicks = Math.max(1, Config.converterProcessTicks);
-        int newTicks = MekanismUtils.getTicks(this, baseTicks);
-        if (newTicks == processTicks) {
-            return;
-        }
-        double done = processTicks <= 0 ? 0.0D : progress / (double) processTicks;
-        processTicks = newTicks;
-        progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
+        processTicks.refresh(this, () -> Config.converterProcessTicks, (oldTicks, newTicks) -> {
+            double done = oldTicks <= 0 ? 0.0D : progress / (double) oldTicks;
+            progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
+        });
     }
 
     // ------------------------------------------------------------------
@@ -267,7 +257,7 @@ public class SourceConverterTile extends MekarsMachineTile
                 progress++;
                 running = true;
                 changed = true;
-                if (progress >= processTicks) {
+                if (progress >= getProcessTicks()) {
                     finishConversion(value);
                 }
             } else {
@@ -339,7 +329,7 @@ public class SourceConverterTile extends MekarsMachineTile
 
     /** 单件转化所需 tick（含速度升级）。 */
     public int getProcessTicks() {
-        return Math.max(1, processTicks);
+        return processTicks.get();
     }
 
     /** 进度百分比（0..1），供进度箭头使用。 */
@@ -362,7 +352,7 @@ public class SourceConverterTile extends MekarsMachineTile
         container.track(SyncableInt.create(this::getProgress, value -> progress = value));
         container.track(SyncableInt.create(this::getSource, this::setSource));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
-        container.track(SyncableInt.create(this::getProcessTicks, value -> processTicks = Math.max(1, value)));
+        container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
     }
 
     // ------------------------------------------------------------------
@@ -506,7 +496,7 @@ public class SourceConverterTile extends MekarsMachineTile
                 component.read(data.components, provider);
             }
             setSource(data.source.length > 0 ? data.source[0] : 0);
-            appliedSpeedUpgrades = -1;
+            processTicks.invalidate();
             setChanged();
         } else {
             super.parseUpgradeData(provider, upgradeData);
@@ -542,6 +532,6 @@ public class SourceConverterTile extends MekarsMachineTile
     protected void readItemState(CompoundTag tag) {
         setSource(tag.getInt(NBT_SOURCE));
         progress = Mth.clamp(tag.getInt(NBT_PROGRESS), 0, getProcessTicks());
-        appliedSpeedUpgrades = -1;
+        processTicks.invalidate();
     }
 }

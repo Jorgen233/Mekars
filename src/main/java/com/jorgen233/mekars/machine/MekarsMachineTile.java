@@ -3,6 +3,7 @@ package com.jorgen233.mekars.machine;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
+import mekanism.api.Upgrade;
 import mekanism.common.attachments.component.AttachedSideConfig;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.lib.transmitter.TransmissionType;
@@ -11,13 +12,17 @@ import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
+import mekanism.common.util.UpgradeUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.List;
 
 /**
  * 本模组机器方块实体的公共基类。
@@ -52,6 +57,19 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine im
     @Override
     protected boolean onUpdateServer() {
         return super.onUpdateServer();
+    }
+
+    /**
+     * 升级窗口里的效果行。
+     *
+     * <p>默认实现（{@code ITileUpgradable#getInfo}）对速度用的是<b>指数</b>显示（2^卡数），
+     * 而 Mek 自己的进度机器与工厂都覆写成 {@link UpgradeUtils#getMultScaledInfo}，显示的是
+     * {@code maxUpgradeMultiplier^(卡数/上限)}——8 张 = 10 倍、32 张 = 10000 倍。本模组统一按
+     * Mek 进度机器的读法显示，避免出现 2^n 的读数。</p>
+     */
+    @Override
+    public List<Component> getInfo(Upgrade upgrade) {
+        return UpgradeUtils.getMultScaledInfo(this, upgrade);
     }
 
     /**

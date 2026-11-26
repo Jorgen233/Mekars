@@ -8,6 +8,7 @@ import com.jorgen233.mekars.machine.SideConfigPersistence;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.Action;
@@ -154,10 +155,8 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
 
     /** 魔源缓存。 */
     private int source;
-    /** 单次加工所需 tick（随速度升级变化）。 */
-    private int processTicks = Math.max(1, Config.imbuementProcessTicks);
-    /** 已参与处理时间换算的速度卡数量（-1 = 尚未换算）。 */
-    private int appliedSpeedUpgrades = -1;
+    /** 单次加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
+    private final ProcessTicks processTicks = new ProcessTicks(Config.imbuementProcessTicks);
     /** 选中配方 id 字符串；空串 = 未选择（持久化）。 */
     private String selectedRecipeId = "";
     /** 解析后的配方快照（运行期缓存，不持久化）。 */
@@ -326,21 +325,12 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
      * {@code MachineEnergyContainer} 自己按 Mek 公式重算。</p>
      */
     private void refreshProcessTicks() {
-        int speed = getComponent().getUpgrades(Upgrade.SPEED);
-        if (speed == appliedSpeedUpgrades) {
-            return;
-        }
-        appliedSpeedUpgrades = speed;
-        int baseTicks = Math.max(1, Config.imbuementProcessTicks);
-        int newTicks = MekanismUtils.getTicks(this, baseTicks);
-        if (newTicks == processTicks) {
-            return;
-        }
-        for (int i = 0; i < progress.length; i++) {
-            double done = processTicks <= 0 ? 0.0D : progress[i] / (double) processTicks;
-            progress[i] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
-        }
-        processTicks = newTicks;
+        processTicks.refresh(this, () -> Config.imbuementProcessTicks, (oldTicks, newTicks) -> {
+            for (int i = 0; i < progress.length; i++) {
+                double done = oldTicks <= 0 ? 0.0D : progress[i] / (double) oldTicks;
+                progress[i] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
+            }
+        });
     }
 
     // ------------------------------------------------------------------
@@ -644,7 +634,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
                         running = true;
                         anyRunning = true;
                         runningSlots++;
-                        if (++progress[i] >= processTicks) {
+                        if (++progress[i] >= getProcessTicks()) {
                             finishRecipe(i, recipe);
                         }
                     } else {
@@ -715,12 +705,12 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
 
     /** 第 {@code process} 槽的进度百分比（0..1）。 */
     public double getScaledProgress(int process) {
-        return progress[process] / (double) Math.max(1, processTicks);
+        return progress[process] / (double) getProcessTicks();
     }
 
     /** 单次加工所需 tick（含速度升级）。 */
     public int getProcessTicks() {
-        return Math.max(1, processTicks);
+        return processTicks.get();
     }
 
     @Override
@@ -760,7 +750,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
         container.track(SyncableInt.create(this::getSelectedIndex, value -> selectedIndex = value));
         container.track(SyncableInt.create(ImbuementRecipes::generation, value -> catalogGeneration = value));
-        container.track(SyncableInt.create(this::getProcessTicks, value -> processTicks = Math.max(1, value)));
+        container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
         // 基类也注册了一个 lastUsage 追踪器，但它同步进的是基类的私有字段，读的却是本类覆写后的 getter；
         // 这里再注册一份，让客户端的 getLastUsage() 真正拿到服务端的数值
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
@@ -985,7 +975,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         selectedRecipeId = tag.getString(NBT_SELECTED);
         selectedRecipe = null;
         recipeGeneration = -1;
-        appliedSpeedUpgrades = -1;
+        processTicks.invalidate();
         selectedIndex = -1;
         pedestalCount = 0;
     }
