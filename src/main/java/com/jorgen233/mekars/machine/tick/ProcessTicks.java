@@ -13,7 +13,7 @@ import java.util.function.IntSupplier;
  * <p>换算是**直接调 Mek 的 {@link MekanismUtils#getTicks}**，公式与 Mek 机器完全一致
  * （含 {@code maxUpgradeMultiplier} 配置与下限 1 tick），不自己抄一遍。</p>
  *
- * <p>只在速度卡数量变化时才重算，并顺手把已推进的进度按比例换算：装卡不会把已经跑的时间抹掉，
+ * <p>只在速度卡数量或配置的基础耗时变化时才重算，并顺手把已推进的进度按比例换算：装卡不会把已经跑的时间抹掉，
  * 卸卡也不会。进度字段属于各机器（单进度或每槽数组），所以缩放动作通过回调交给机器自己做。</p>
  *
  * <p>用法：机器持有一个实例，<b>每 tick 开头</b>调 {@link #refresh}（配置改动也能立刻生效），
@@ -24,6 +24,8 @@ public final class ProcessTicks {
 
     /** 已装速度卡数量，{@code -1} 表示「还没算过」。 */
     private int appliedSpeedUpgrades = -1;
+    /** 上次换算用的基础耗时，{@code -1} 表示「还没算过」。 */
+    private int appliedBaseTicks = -1;
     /** 当前单次耗时；{@code 0} 表示尚未初始化。 */
     private int ticks;
 
@@ -47,10 +49,11 @@ public final class ProcessTicks {
     /** 让下一轮 {@link #refresh} 强制重算（拆装、读档、升级后调用）。 */
     public void invalidate() {
         this.appliedSpeedUpgrades = -1;
+        this.appliedBaseTicks = -1;
     }
 
     /**
-     * 按已装速度卡重算单次耗时；速度卡数量没变时什么都不做。
+     * 按已装速度卡与配置的基础耗时重算单次耗时；两者都没变时什么都不做。
      *
      * @param tile    机器（取升级组件用）
      * @param baseTicks 基础耗时，每次调用都会重新读取，配置改动即时生效
@@ -58,11 +61,12 @@ public final class ProcessTicks {
      */
     public void refresh(IUpgradeTile tile, IntSupplier baseTicks, BiConsumer<Integer, Integer> onScale) {
         int speed = tile.getComponent().getUpgrades(Upgrade.SPEED);
-        if (speed == appliedSpeedUpgrades) {
+        int base = Math.max(1, baseTicks.getAsInt());
+        if (speed == appliedSpeedUpgrades && base == appliedBaseTicks) {
             return;
         }
         appliedSpeedUpgrades = speed;
-        int base = Math.max(1, baseTicks.getAsInt());
+        appliedBaseTicks = base;
         int next = Math.max(1, MekanismUtils.getTicks(tile, base));
         int old = get();
         ticks = next;

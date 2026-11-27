@@ -9,8 +9,8 @@ import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
-import com.jorgen233.mekars.machine.tick.OpsBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
+import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -117,8 +117,6 @@ public class SourceConverterTile extends MekarsMachineTile
     private int progress;
     /** 单件转化所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
     private final ProcessTicks processTicks = new ProcessTicks(Config.converterProcessTicks);
-    /** 亚刻额度（Mek 的 getOperationsPerTick + 跨 tick 顺延）。 */
-    private final OpsBudget opsBudget = new OpsBudget(1024);
     /** 状态位。 */
     private int flags;
 
@@ -250,21 +248,23 @@ public class SourceConverterTile extends MekarsMachineTile
 
         if (hasInput && spaceOk && canFunction()) {
             long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
-            // 亚刻额度：速度卡把耗时压到 1 tick 以下时，一次 tick 内连续转化多件
-            int work = opsBudget.take(this, Config.converterProcessTicks);
+            // 额度只按本 tick 现算、不跨 tick 攒：攒下来的额度一通电就放成一截进度
+            int budget = energyContainer.getEnergy() >= perTick
+                    ? SlotOps.perSlot(this, Config.converterProcessTicks) : 0;
             boolean outOfEnergy = false;
-            while (work > 0 && progress < getProcessTicks()) {
+            while (budget > 0 && progress < getProcessTicks()) {
                 int current = SourceInputSlot.getConversionValue(inputSlot.getStack());
                 if (current <= 0 || source + current > capacity) {
                     break;
                 }
-                if (energyContainer.getEnergy() < perTick) {
+                // 推进一格扣一格的电：抽不满就回滚并中断，绝不凭空涨进度
+                long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                if (drained < perTick) {
+                    energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
                     outOfEnergy = true;
                     break;
                 }
-                // 推进一格扣一格的电
-                energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-                work--;
+                budget--;
                 progress++;
                 running = true;
                 changed = true;
@@ -275,11 +275,9 @@ public class SourceConverterTile extends MekarsMachineTile
             if (outOfEnergy) {
                 newFlags |= FLAG_NO_ENERGY;
             }
-            opsBudget.carry(work);
         } else if (progress != 0 && (!hasInput || !spaceOk)) {
             // 缺料或缓存装不下：进度归零；红石条件不满足时原地暂停
             progress = 0;
-            opsBudget.reset();
             changed = true;
         }
 

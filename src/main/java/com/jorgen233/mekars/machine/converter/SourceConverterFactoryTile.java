@@ -10,8 +10,8 @@ import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
-import com.jorgen233.mekars.machine.tick.OpsBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
+import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -147,8 +147,6 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
     private int[] laneSource;
     /** 单件加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
     private final ProcessTicks processTicks = new ProcessTicks(Config.converterProcessTicks);
-    /** 亚刻额度（Mek 的 getOperationsPerTick + 跨 tick 顺延）；照 Mek 原生不另设上限。 */
-    private final OpsBudget opsBudget = new OpsBudget(1024);
     /** 本 tick 从哪一列开始发额度（每 tick 轮转一格）。 */
     private int rotation;
     /** 状态位。 */
@@ -447,29 +445,26 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         int capacity = getLaneCapacity();
         int newFlags = 0;
         boolean anyRunning = false;
-        int runningSlots = 0;
         int usedWork = 0;
         long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
         // 红石条件未满足时整机暂停：不推进进度、不耗电，已有进度保留
         boolean redstoneOk = canFunction();
 
-        // 本 tick 的亚刻额度（单位 = 一个 tick 的工作量）；确实有列能跑时才领
-        int work = 0;
-        if (redstoneOk) {
+        // 本 tick 的亚刻额度：Mek 的 operationsPerTick 是**每列**的量，每列各领一份、互不抢占。
+        // 额度只按本 tick 现算、不跨 tick 攒（Mek 也是这样），否则停机/缺料攒下的额度一恢复就放成一截进度
+        int perSlotOps = 0;
+        if (redstoneOk && energyContainer.getEnergy() >= perTick) {
             for (int i = 0; i < progress.length; i++) {
                 int value = SourceInputSlot.getConversionValue(inputs[i].getStack());
                 if (value > 0 && lanes[i] + value <= capacity) {
-                    work = opsBudget.take(this, Config.converterProcessTicks);
+                    perSlotOps = SlotOps.perSlot(this, Config.converterProcessTicks);
                     break;
                 }
             }
         }
-        if (work == 0) {
-            opsBudget.reset();
-        }
         boolean outOfEnergy = false;
 
-        // 从轮转起点发额度，避免低编号列一直抢先、后面几列饿死
+        // 从轮转起点发额度：只影响同一 tick 内谁先扣电，各列额度相同
         for (int n = 0; n < progress.length; n++) {
             int i = Math.floorMod(rotation + n, progress.length);
             boolean running = false;
@@ -482,21 +477,22 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
             if (inputOk && spaceOk && redstoneOk) {
                 // 一次 tick 内可以连续完成多件（速度卡把耗时压到 1 tick 以下时）。
                 // 每轮都要重取折算值并重判缓存余量：输入空了却继续加魔源会变成凭空产源
-                while (work > 0 && progress[i] < getProcessTicks()) {
+                int slotBudget = perSlotOps;
+                while (slotBudget > 0 && progress[i] < getProcessTicks()) {
                     int current = SourceInputSlot.getConversionValue(inputs[i].getStack());
                     if (current <= 0 || lanes[i] + current > capacity) {
                         break;
                     }
-                    if (energyContainer.getEnergy() < perTick) {
+                    long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                    if (drained < perTick) {
+                        energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
                         outOfEnergy = true;
                         break;
                     }
-                    energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-                    work--;
+                    slotBudget--;
                     usedWork++;
                     running = true;
                     anyRunning = true;
-                    runningSlots++;
                     if (++progress[i] >= getProcessTicks()) {
                         finishLane(i, current);
                     }
@@ -511,7 +507,6 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         if (outOfEnergy) {
             newFlags |= FLAG_NO_ENERGY;
         }
-        opsBudget.carry(work);
         rotation = (rotation + 1) % progress.length;
         if (anyRunning) {
             newFlags |= FLAG_RUNNING;
