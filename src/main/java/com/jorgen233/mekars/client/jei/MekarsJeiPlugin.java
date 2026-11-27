@@ -36,13 +36,15 @@ public class MekarsJeiPlugin implements IModPlugin {
     public void registerCategories(@NotNull IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(
                 new ImbuementRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
-                new SourceConversionRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
+                new SourceConversionRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
+                new SourceEnchantingRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
     public void registerRecipes(@NotNull IRecipeRegistration registration) {
         registration.addRecipes(ImbuementRecipeCategory.TYPE, ImbuementJeiRecipes.collect());
         registration.addRecipes(SourceConversionRecipeCategory.TYPE, SourceConversionJeiRecipes.collect());
+        registration.addRecipes(SourceEnchantingRecipeCategory.TYPE, SourceEnchantingJeiRecipes.collect());
     }
 
     @Override
@@ -55,6 +57,12 @@ public class MekarsJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.SOURCE_CONVERTER.get()), SourceConversionRecipeCategory.TYPE);
         for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceConverterFactories()) {
             registration.addRecipeCatalyst(new ItemStack(factory.get()), SourceConversionRecipeCategory.TYPE);
+        }
+        // 魔源附魔：单方块附魔室与四档附魔工厂都是它的催化剂
+        registration.addRecipeCatalyst(new ItemStack(ModBlocks.SOURCE_ENCHANTING_ROOM.get()),
+                SourceEnchantingRecipeCategory.TYPE);
+        for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceEnchantingFactories()) {
+            registration.addRecipeCatalyst(new ItemStack(factory.get()), SourceEnchantingRecipeCategory.TYPE);
         }
     }
 }

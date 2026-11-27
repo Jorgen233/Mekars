@@ -1,0 +1,258 @@
+package com.jorgen233.mekars.client.jei;
+
+import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.client.SourceFormat;
+import com.jorgen233.mekars.registry.ModBlocks;
+import mekanism.client.gui.GuiUtils;
+import mekanism.client.gui.GuiUtils.TilingDirection;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
+import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * 魔源附魔室的 JEI 配方页。
+ *
+ * <p>版面（见 {@code art/source-enchanting-jei/}）：中心沿用机器界面的 4 列 × 2 行基座 →
+ * 黄格（中心物品 / 催化剂）→ 右向箭头 → 蓝格（产物）；左侧竖向魔源条（**只有配方需要魔源时才画**，
+ * 数量靠悬停显示）、右侧贴着能量条正中的不可交互电力槽、右边缘竖向能量条；
+ * 右下角写明「来源：附魔装置」。</p>
+ *
+ * <p>三种配方共用一个页签：普通装置配方、附魔书（左下写「附魔：锋利 III」，否则所有附魔书长得一样）、
+ * 盔甲升级（产物取决于玩家放进来的盔甲，改为在产物格上方写 Ars 自己的产物说明）。</p>
+ */
+public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnchantingJeiRecipe> {
+
+    /** JEI 侧类别标识（只用于配方查看器，不进原版注册表）。 */
+    public static final RecipeType<SourceEnchantingJeiRecipe> TYPE = new RecipeType<>(
+            ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "enchanting_room"),
+            SourceEnchantingJeiRecipe.class);
+
+    private static final int WIDTH = 176;
+    private static final int HEIGHT = 88;
+    private static final int SLOT_SIZE = 18;
+    /** JEI 的槽坐标是「物品位置」，18×18 槽底要从 -1 开始画。 */
+    private static final int SLOT_OFFSET = -1;
+
+    /** 左侧竖向魔源条。 */
+    private static final int BAR_X = 7;
+    private static final int BAR_Y = 20;
+    private static final int BAR_WIDTH = 4;
+    private static final int BAR_HEIGHT = 52;
+    /** 右边缘竖向能量条。 */
+    private static final int ENERGY_BAR_X = 164;
+    private static final int ENERGY_BAR_Y = 16;
+    /** 不可交互的电力槽：贴能量条左侧、与能量条垂直居中、间隔 2px。 */
+    private static final int POWER_SLOT_X = ENERGY_BAR_X - 2 - SLOT_SIZE;
+    private static final int POWER_SLOT_Y = ENERGY_BAR_Y + (BAR_HEIGHT - SLOT_SIZE) / 2;
+
+    /** 基座：4 列 × 2 行，与机器界面同一套坐标（面板内居中）。 */
+    private static final int[] PEDESTAL_XS = {53, 71, 89, 107};
+    private static final int[] PEDESTAL_YS = {16, 34};
+
+    /** 黄格（中心物品 / 催化剂）。 */
+    private static final int REAGENT_X = 48;
+    private static final int REAGENT_Y = 56;
+    /** 产物。 */
+    private static final int OUTPUT_X = 112;
+    private static final int OUTPUT_Y = 56;
+
+    /** Mek 的进度箭头：{@code ProgressType.RIGHT}，32×8，三行（空 / 填充 / 警告填充）。 */
+    private static final int ARROW_X = 72;
+    private static final int ARROW_Y = 61;
+    private static final int ARROW_WIDTH = 32;
+    private static final int ARROW_HEIGHT = 8;
+    private static final long ARROW_CYCLE_MS = 1000L;
+
+    /** 右下角「来源」文本的基线。 */
+    private static final int ORIGIN_Y = 78;
+    private static final int TEXT_COLOR = 0x404040;
+    /** 附魔说明用固定暗红，避免被附魔名自带的样式盖住。 */
+    private static final int NOTE_COLOR = 0x961818;
+
+    private static final ResourceLocation ARROW_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/progress/right.png");
+    private static final ResourceLocation BAR_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/bar/base.png");
+    private static final ResourceLocation ENERGY_FILL =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/bar/vertical_power.png");
+    private static final ResourceLocation SLOT_INPUT =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/input.png");
+    private static final ResourceLocation SLOT_OUTPUT =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/output.png");
+    private static final ResourceLocation SLOT_EXTRA =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/extra.png");
+    private static final ResourceLocation SLOT_POWER =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/power.png");
+    private static final ResourceLocation SLOT_OVERLAY_POWER =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/overlay_power.png");
+    /** 新生魔艺的魔源贴图（与灌注页、发电机魔源表同一张）。 */
+    private static final ResourceLocation MANA_STILL =
+            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "block/mana_still");
+
+    private final IDrawable icon;
+    private final IDrawable inputSlot;
+    private final IDrawable outputSlot;
+    private final IDrawable extraSlot;
+    private final IDrawable powerSlot;
+    @Nullable
+    private TextureAtlasSprite manaSprite;
+
+    public SourceEnchantingRecipeCategory(IGuiHelper helper) {
+        this.icon = helper.createDrawableItemStack(new ItemStack(ModBlocks.SOURCE_ENCHANTING_ROOM.get()));
+        this.inputSlot = slotDrawable(helper, SLOT_INPUT);
+        this.outputSlot = slotDrawable(helper, SLOT_OUTPUT);
+        this.extraSlot = slotDrawable(helper, SLOT_EXTRA);
+        this.powerSlot = slotDrawable(helper, SLOT_POWER);
+    }
+
+    /** 取一张 18×18 的 Mek 槽贴图（必须显式声明贴图尺寸，否则 JEI 按 256×256 算 UV）。 */
+    private static IDrawable slotDrawable(IGuiHelper helper, ResourceLocation texture) {
+        return helper.drawableBuilder(texture, 0, 0, SLOT_SIZE, SLOT_SIZE)
+                .setTextureSize(SLOT_SIZE, SLOT_SIZE)
+                .build();
+    }
+
+    @NotNull
+    @Override
+    public RecipeType<SourceEnchantingJeiRecipe> getRecipeType() {
+        return TYPE;
+    }
+
+    @NotNull
+    @Override
+    public Component getTitle() {
+        return Component.translatable("mekars.jei.enchanting_room");
+    }
+
+    @Override
+    public int getWidth() {
+        return WIDTH;
+    }
+
+    @Override
+    public int getHeight() {
+        return HEIGHT;
+    }
+
+    @NotNull
+    @Override
+    public IDrawable getIcon() {
+        return icon;
+    }
+
+    @Override
+    public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceEnchantingJeiRecipe recipe,
+                          @NotNull IFocusGroup focuses) {
+        // 基座：固定画满 8 个槽位（没配方的位置也留空槽底，和机器界面一致），物品无序
+        List<List<ItemStack>> pedestals = recipe.pedestals();
+        for (int i = 0; i < SourceEnchantingJeiRecipe.MAX_PEDESTALS; i++) {
+            var slot = builder.addSlot(RecipeIngredientRole.CATALYST,
+                            PEDESTAL_XS[i % PEDESTAL_XS.length], PEDESTAL_YS[i / PEDESTAL_XS.length])
+                    .setBackground(inputSlot, SLOT_OFFSET, SLOT_OFFSET);
+            if (i < pedestals.size() && !pedestals.get(i).isEmpty()) {
+                slot.addItemStacks(pedestals.get(i));
+            }
+        }
+        // 黄格：普通配方是中心物品，附魔书是书，盔甲升级没有代表物品
+        if (!recipe.reagent().isEmpty()) {
+            builder.addSlot(RecipeIngredientRole.CATALYST, REAGENT_X, REAGENT_Y)
+                    .setBackground(extraSlot, SLOT_OFFSET, SLOT_OFFSET)
+                    .addItemStacks(recipe.reagent());
+        }
+        // 产物：盔甲升级的产物取决于催化剂，不画产物格，改为在图上写说明
+        if (!recipe.output().isEmpty()) {
+            builder.addOutputSlot(OUTPUT_X, OUTPUT_Y)
+                    .setBackground(outputSlot, SLOT_OFFSET, SLOT_OFFSET)
+                    .addIngredient(VanillaTypes.ITEM_STACK, recipe.output());
+        }
+    }
+
+    @Override
+    public void draw(@NotNull SourceEnchantingJeiRecipe recipe, @NotNull IRecipeSlotsView slots,
+                     @NotNull GuiGraphics graphics, double mouseX, double mouseY) {
+        // 魔源条：只有配方需要魔源时才画
+        if (recipe.sourceCost() > 0) {
+            GuiUtils.renderExtendedTexture(graphics, BAR_TEXTURE, 2, 2, BAR_X, BAR_Y, BAR_WIDTH + 2, BAR_HEIGHT + 2);
+            drawMana(graphics, BAR_X + 1, BAR_Y + 1);
+        }
+        // 能量条 + 不可交互的电力槽
+        GuiUtils.renderExtendedTexture(graphics, BAR_TEXTURE, 2, 2, ENERGY_BAR_X, ENERGY_BAR_Y,
+                BAR_WIDTH + 2, BAR_HEIGHT + 2);
+        graphics.blit(ENERGY_FILL, ENERGY_BAR_X + 1, ENERGY_BAR_Y + 1, 0, 0,
+                BAR_WIDTH, BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT);
+        powerSlot.draw(graphics, POWER_SLOT_X + SLOT_OFFSET, POWER_SLOT_Y + SLOT_OFFSET);
+        graphics.blit(SLOT_OVERLAY_POWER, POWER_SLOT_X + SLOT_OFFSET, POWER_SLOT_Y + SLOT_OFFSET, 0, 0,
+                SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE);
+        drawArrow(graphics);
+        // 文本：右下「来源」、左上附魔说明
+        var font = Minecraft.getInstance().font;
+        Component origin = Component.translatable("mekars.jei.enchanting.origin");
+        graphics.drawString(font, origin, WIDTH - 6 - font.width(origin), ORIGIN_Y, TEXT_COLOR);
+        if (recipe.note() != null) {
+            // 纯文本 + 固定暗红：附魔名可能被其他模组改写样式，取 getString 后统一着色
+            graphics.drawString(font, recipe.note(), 3, 3, NOTE_COLOR);
+        }
+    }
+
+    /** 把魔源贴图平铺进条的内部；{@code drawTiledSprite} 从 y 起点向上铺，所以起点给底边。 */
+    private void drawMana(GuiGraphics graphics, int x, int y) {
+        GuiUtils.drawTiledSprite(graphics, x, y + BAR_HEIGHT, 0, BAR_WIDTH, BAR_HEIGHT,
+                manaSprite(), 16, 16, 0, TilingDirection.UP_RIGHT);
+    }
+
+    private TextureAtlasSprite manaSprite() {
+        if (manaSprite == null) {
+            manaSprite = Minecraft.getInstance()
+                    .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
+                    .apply(MANA_STILL);
+        }
+        return manaSprite;
+    }
+
+    /** Mek 的进度箭头：先画空箭头，再按时间比例把填充行贴上去，循环 0→1。 */
+    private static void drawArrow(GuiGraphics graphics) {
+        graphics.blit(ARROW_TEXTURE, ARROW_X, ARROW_Y, 0.0F, 0.0F,
+                ARROW_WIDTH, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT * 3);
+        int filled = (int) (arrowProgress() * ARROW_WIDTH);
+        if (filled > 0) {
+            graphics.blit(ARROW_TEXTURE, ARROW_X, ARROW_Y, 0.0F, (float) ARROW_HEIGHT,
+                    filled, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT * 3);
+        }
+    }
+
+    private static float arrowProgress() {
+        return (System.currentTimeMillis() % ARROW_CYCLE_MS) / (float) ARROW_CYCLE_MS;
+    }
+
+    /** 悬停左侧魔源条时给出一条配方的魔源消耗（数量不占版面）。 */
+    @Override
+    public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull SourceEnchantingJeiRecipe recipe,
+                           @NotNull IRecipeSlotsView slots, double mouseX, double mouseY) {
+        if (recipe.sourceCost() > 0 && isOver(mouseX, mouseY, BAR_X - 2, BAR_Y, BAR_WIDTH + 4, BAR_HEIGHT)) {
+            tooltip.add(Component.translatable("mekars.jei.enchanting.source",
+                    SourceFormat.of(recipe.sourceCost())));
+        }
+    }
+
+    private static boolean isOver(double mouseX, double mouseY, int x, int y, int width, int height) {
+        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+    }
+}
