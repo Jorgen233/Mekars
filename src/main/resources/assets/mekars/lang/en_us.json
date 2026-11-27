@@ -143,6 +143,7 @@
   "mekars.description.source_enchanting_room": "Fill the 8 red slots with pedestal items and the yellow slot with the apparatus reagent to craft Enchanting Apparatus recipes.",
   "description.mekars.source_enchanting_room": "Fill the 8 red slots with pedestal items and the yellow slot with the apparatus reagent to craft Enchanting Apparatus recipes.",
   "mekars.enchant.locked": "Locked",
+  "mekars.enchant.jar_hint": "Insert a source jar to raise this machine's source capacity",
   "mekars.status.enchant.no_energy": "Not enough energy",
   "mekars.status.enchant.missing_source": "Not enough Source",
   "mekars.status.enchant.output_blocked": "Output blocked",

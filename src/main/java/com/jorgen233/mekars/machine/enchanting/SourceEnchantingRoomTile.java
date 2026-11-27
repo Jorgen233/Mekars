@@ -1,12 +1,19 @@
 package com.jorgen233.mekars.machine.enchanting;
 
+import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.ApparatusRecipeInput;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusRecipe;
+import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
+import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceFaces;
+import com.jorgen233.mekars.machine.source.SourceJarSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.registry.ModBlocks;
+import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -30,10 +37,14 @@ import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IHasDumpButton;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,7 +70,8 @@ import java.util.List;
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
-public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISourceMachine, IHasDumpButton {
+public class SourceEnchantingRoomTile extends MekarsMachineTile
+        implements ISourceMachine, ISourceCap, IHasDumpButton {
 
     // ------------------------------------------------------------------
     // 槽位坐标（与 art/source-enchanting-room/界面坐标.md 一致）
@@ -146,6 +158,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
 
     /** 整机共享的魔源缓存。 */
     private int source;
+    /** 界面同步用的魔源上限（服务端每 tick 刷新，客户端只读）。 */
+    private int syncedCapacity = -1;
     /** 聚合后的状态位。 */
     private int flags;
     /** 上一 tick 的实际耗电（界面能量页签读它）。 */
@@ -182,6 +196,13 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
         // 弹出组件必须存在：TileEntityConfigurableMachine 每 tick 无条件 tickServer()，为 null 会 NPE
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
+        // 魔源：六面「接收 / 无」，默认全接收；面被改动后要让邻居重新询问 Ars 的源能力
+        SourceFaces.setup(configComponent);
+        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
+            if (level != null) {
+                level.invalidateCapabilities(worldPosition);
+            }
+        });
     }
 
     // ------------------------------------------------------------------
@@ -242,7 +263,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
         unitReagentSlots = List.copyOf(reagents);
         unitOutputSlots = List.copyOf(outputs);
         unitProgress = progress;
-        jarSlot = builder.addSlot(EnchantSlots.jar(listener, SLOT_JAR_X, SLOT_JAR_Y));
+        jarSlot = builder.addSlot(EnchantSlots.jar(listenerForJar(listener),
+                SLOT_JAR_X, SLOT_JAR_Y, this::onJarRemoved));
         energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener,
                 SLOT_ENERGY_X, SLOT_ENERGY_Y));
         return builder.build();
@@ -358,6 +380,14 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
         refreshProcessTicks();
         // 电力槽：把物品里的电灌进机器缓存
         energySlot.fillContainer();
+        // 罐槽：把罐里的魔源倒进整机缓存
+        tickSourceJar();
+        // 上限随罐槽变化，推给客户端供魔源条显示
+        int capacity = computeCapacity();
+        if (capacity != syncedCapacity) {
+            syncedCapacity = capacity;
+            setChanged();
+        }
         // 配方索引只在 RecipeManager 换过之后重建；代际变了就把所有单元标脏重新匹配
         ApparatusRecipes.ensure(level.getRecipeManager());
         int recipeGeneration = ApparatusRecipes.generation();
@@ -630,16 +660,39 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
     }
 
     /**
-     * 魔源缓存上限：每单元 {@code Config.enchantSourcePerUnit}，整机按单元数放大；
-     * 魔源罐槽提供的额外容量随后接入。
+     * 魔源缓存上限：每单元 {@code Config.enchantSourcePerUnit}，整机按单元数放大，再加罐槽里那只罐的容量；
+     * 创造源罐直接把上限锁到 {@code Integer.MAX_VALUE}。
+     *
+     * <p>客户端读同步值：机器槽的内容不在客户端方块实体里，界面只能靠服务端每 tick 推过来的值画魔源条。</p>
      */
     @Override
     public int getSourceCapacity() {
-        return Math.max(1, Config.enchantSourcePerUnit * unitCount());
+        if (level != null && level.isClientSide) {
+            return Math.max(1, syncedCapacity);
+        }
+        return computeCapacity();
     }
 
-    /** 写入魔源缓存（越界自动夹紧）。 */
+    /** 服务端实际容量。 */
+    private int computeCapacity() {
+        ItemStack jar = jarStack();
+        if (isCreativeJar(jar)) {
+            return Integer.MAX_VALUE;
+        }
+        long total = (long) Config.enchantSourcePerUnit * unitCount() + jarCapacity(jar);
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(1L, total));
+    }
+
+    /**
+     * 写入魔源缓存（服务端越界自动夹紧）。
+     *
+     * <p>客户端只当镜像：容器同步下来的值不夹紧，避免上限还没到、余量先被压小的时序问题。</p>
+     */
     public void setSource(int value) {
+        if (level != null && level.isClientSide) {
+            source = Math.max(0, value);
+            return;
+        }
         int clamped = Mth.clamp(value, 0, getSourceCapacity());
         if (clamped != source) {
             source = clamped;
@@ -656,6 +709,187 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
         }
     }
 
+    // ---- ISourceCap：纯消费方，只收不放 ----
+
+    @Override
+    public int getMaxSource() {
+        return getSourceCapacity();
+    }
+
+    @Override
+    public void setMaxSource(int value) {
+        // 容量由配置与罐槽决定，不交给调用方改写
+        setSource(Math.min(source, Math.max(0, value)));
+    }
+
+    @Override
+    public boolean canAcceptSource(int amount) {
+        return amount > 0 && source < getSourceCapacity();
+    }
+
+    @Override
+    public boolean canProvideSource(int amount) {
+        return false;
+    }
+
+    @Override
+    public int getMaxReceive() {
+        return Math.max(1, Config.enchantSourceMaxReceive);
+    }
+
+    @Override
+    public int getMaxExtract() {
+        return 0;
+    }
+
+    @Override
+    public boolean canReceive() {
+        return true;
+    }
+
+    @Override
+    public boolean canExtract() {
+        return false;
+    }
+
+    @Override
+    public int receiveSource(int amount, boolean simulate) {
+        if (amount <= 0) {
+            return 0;
+        }
+        int accepted = Math.min(amount, getSourceCapacity() - source);
+        if (accepted <= 0) {
+            return 0;
+        }
+        if (!simulate) {
+            source += accepted;
+            setChanged();
+        }
+        return accepted;
+    }
+
+    @Override
+    public int extractSource(int amount, boolean simulate) {
+        return 0;
+    }
+
+    /** 按面取魔源能力：该面不是「接收」时返回 null，Ars 的中继器 / 支配之杖不区分面，始终放行。 */
+    @Nullable
+    public ISourceCap getSourceCapForSide(@Nullable Direction side) {
+        return SourceFaces.allows(this, side) ? new SidedSourceCap(this, this, side) : null;
+    }
+
+    // ---- 罐槽 ----
+
+    /** 罐槽当前内容（槽子还没建好时给空栈）。 */
+    private ItemStack jarStack() {
+        return jarSlot == null ? ItemStack.EMPTY : jarSlot.getStack();
+    }
+
+    /** 创造源罐：把上限与余量锁死在 {@code Integer.MAX_VALUE}（物品在首次用到时才查注册表）。 */
+    @Nullable
+    private static Item creativeJarItem;
+
+    private static Item creativeJar() {
+        Item cached = creativeJarItem;
+        if (cached == null) {
+            creativeJarItem = cached = BuiltInRegistries.ITEM.get(
+                    ResourceLocation.fromNamespaceAndPath("ars_nouveau", "creative_source_jar"));
+        }
+        return cached;
+    }
+
+    private static boolean isCreativeJar(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(creativeJar());
+    }
+
+    /** 某只罐能提供的额外容量；创造罐按上限处理。 */
+    private static int jarCapacity(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        return isCreativeJar(stack) ? Integer.MAX_VALUE : Math.max(0, SourceJarTier.capacityOf(stack));
+    }
+
+    /**
+     * 罐子内容变化：只把改动转给机器本身。
+     *
+     * <p>这里刻意<b>不做</b>余量夹紧——拿走罐子时要先把溢出装回罐子，夹紧的动作交给
+     * {@link #onJarRemoved} 在回灌之后统一处理，否则溢出会在回灌前就被丢掉。</p>
+     */
+    private IContentsListener listenerForJar(IContentsListener base) {
+        return base::onContentsChanged;
+    }
+
+    /**
+     * 罐子被拿走或换成别的罐时调用。
+     *
+     * <p>拿走（槽里变空）：缓存溢出的部分装回被拿走的那只罐子，装不下的丢弃；
+     * 换罐（罐换罐）：按定稿规则不做溢出检测，直接截断到新上限。</p>
+     *
+     * @param removed 原来那只罐子的物品实例（拿走时就是玩家手里那一个）
+     */
+    private void onJarRemoved(ItemStack removed) {
+        if (removed.isEmpty()) {
+            return;
+        }
+        ItemStack now = jarStack();
+        int capacityAfter = jarCapacity(now)
+                + (int) Math.min(Integer.MAX_VALUE, (long) Config.enchantSourcePerUnit * unitCount());
+        if (now.isEmpty() && !isCreativeJar(removed)) {
+            int overflow = source - capacityAfter;
+            if (overflow > 0) {
+                int stored = SourceJarSlot.getAmount(removed);
+                int moved = Math.min(overflow, Math.max(0, jarCapacity(removed) - stored));
+                if (moved > 0) {
+                    removed.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(stored + moved));
+                    source -= moved;
+                }
+            }
+        }
+        setSource(source);
+        setChanged();
+    }
+
+    /**
+     * 每 tick 把罐子里的魔源倒进机器缓存，直到罐子空或缓存满。
+     *
+     * <p>创造罐直接锁满，不需要搬运。</p>
+     */
+    private void tickSourceJar() {
+        ItemStack jar = jarStack();
+        if (jar.isEmpty()) {
+            return;
+        }
+        if (isCreativeJar(jar)) {
+            if (source != Integer.MAX_VALUE) {
+                source = Integer.MAX_VALUE;
+                setChanged();
+            }
+            return;
+        }
+        int space = getSourceCapacity() - source;
+        if (space <= 0) {
+            return;
+        }
+        int stored = SourceJarSlot.getAmount(jar);
+        if (stored <= 0) {
+            return;
+        }
+        int moved = Math.min(stored, space);
+        if (moved >= stored) {
+            jar.remove(DataComponentRegistry.BLOCK_FILL_CONTENTS);
+        } else {
+            jar.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(stored - moved));
+        }
+        source += moved;
+        // 就地改了罐子的数据组件，通知一次让界面与容器同步跟上
+        if (jarSlot != null) {
+            jarSlot.onContentsChanged();
+        }
+        setChanged();
+    }
+
     // ------------------------------------------------------------------
     // 容器追踪器
     // ------------------------------------------------------------------
@@ -663,6 +897,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
+        container.track(SyncableInt.create(() -> syncedCapacity, value -> syncedCapacity = value));
         container.track(SyncableInt.create(this::getSource, this::setSource));
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));

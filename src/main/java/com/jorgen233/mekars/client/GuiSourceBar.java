@@ -54,8 +54,9 @@ public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
             @Nullable
             @Override
             public Component getTooltip() {
+                // 魔源动辄上百万，tooltip 里按千进位缩写（1.2k / 3.4M / 2.1G）
                 return Component.translatable("mekars.status.source_value",
-                        sourceSupplier.getAsInt(), capacitySupplier.getAsInt());
+                        SourceFormat.of(sourceSupplier.getAsInt()), SourceFormat.of(capacitySupplier.getAsInt()));
             }
 
             @Override

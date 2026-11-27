@@ -108,7 +108,8 @@ public final class ModBlockTypes {
      * 魔源附魔室的方块类型：{@code mekars:source_enchanting_room}。
      *
      * <p>能量参数按「先耗电、后容量」传入，取 {@code Config.enchant*}（默认 200 FE/t、40,000 FE）。
-     * 侧配置声明物品与能量两类，顺序即界面页签顺序：物品 → 电力；魔源那一页随后接入。</p>
+     * 侧配置声明物品、魔源与能量三类，顺序即界面页签顺序：物品 → 魔源 → 电力。魔源这一页是
+     * 「接收 / 无」六面开关，由 {@code SourceFaces#setup} 承载（魔源借 CHEMICAL 传输类型承载）。</p>
      *
      * <p>安装器升级链：附魔室 → 基础附魔工厂，随工厂一同接入。</p>
      */
@@ -116,7 +117,7 @@ public final class ModBlockTypes {
             .createMachine(() -> ModBlockEntities.SOURCE_ENCHANTING_ROOM, MekarsLang.DESCRIPTION_SOURCE_ENCHANTING_ROOM)
             .withGui(() -> ModMenus.SOURCE_ENCHANTING_ROOM)
             .withEnergyConfig(SourceEnchantingRoomTile::getBaseEnergyUsage, SourceEnchantingRoomTile::getBaseEnergyCapacity)
-            .withSideConfig(TransmissionType.ITEM, TransmissionType.ENERGY)
+            .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             .build();
 
     /**

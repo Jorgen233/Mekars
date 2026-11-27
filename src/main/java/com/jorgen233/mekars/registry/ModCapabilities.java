@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.relay.RelayKind;
@@ -74,6 +75,11 @@ public final class ModCapabilities {
                     factory.get(),
                     SourceConverterFactoryTile::getSourceCapForSide);
         }
+        // 魔源附魔室吃魔源：六面按「接收 / 无」判定，支配之杖 / 中继器可灌源
+        event.registerBlockEntity(
+                CapabilityRegistry.SOURCE_CAPABILITY,
+                ModBlockEntities.SOURCE_ENCHANTING_ROOM.get(),
+                SourceEnchantingRoomTile::getSourceCapForSide);
         // 四档魔源罐：与 Ars 源罐一致，任意面都返回自身的 SourceStorage（中继器 / ArsEng 可直接收发）
         for (SourceJarTier tier : SourceJarTier.values()) {
             event.registerBlockEntity(

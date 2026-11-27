@@ -1,12 +1,14 @@
 package com.jorgen233.mekars.machine.enchanting;
 
 import com.jorgen233.mekars.machine.source.SourceItems;
+import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * 魔源附魔室的三种槽位。
@@ -35,9 +37,14 @@ public final class EnchantSlots {
         return new ReagentSlot(listener, x, y);
     }
 
-    /** 魔源罐槽：只收魔源罐，且只允许玩家手动放取。 */
-    public static BasicInventorySlot jar(IContentsListener listener, int x, int y) {
-        return new JarSlot(listener, x, y);
+    /**
+     * 魔源罐槽：只收魔源罐，且只允许玩家手动放取。
+     *
+     * @param onRemoved 槽里的罐子被拿走或换成别的物品时回调，参数是<b>原来那只罐子的物品实例</b>
+     *                  （拿走时它就是玩家手里那一个，可以直接把溢出的魔源写回去）
+     */
+    public static BasicInventorySlot jar(IContentsListener listener, int x, int y, Consumer<ItemStack> onRemoved) {
+        return new JarSlot(listener, x, y, onRemoved);
     }
 
     /** 能不能放进罐槽：按 {@code mekars:enchanting_room_jars} 标签判定（含创造源罐）。 */
@@ -76,11 +83,41 @@ public final class EnchantSlots {
 
     private static class JarSlot extends BasicInventorySlot {
 
-        private JarSlot(IContentsListener listener, int x, int y) {
+        private final Consumer<ItemStack> onRemoved;
+
+        private JarSlot(IContentsListener listener, int x, int y, Consumer<ItemStack> onRemoved) {
             super((stack, automation) -> automation == AutomationType.MANUAL,
                     (stack, automation) -> automation == AutomationType.MANUAL,
                     EnchantSlots::isEnchantingRoomJar,
                     listener, x, y);
+            this.onRemoved = onRemoved;
+        }
+
+        /**
+         * 罐子被拿走 / 换掉时通知机器：拿走的罐子还要接住机器缓存里溢出的魔源。
+         *
+         * <p>两条路径都要接：玩家「拿走」走的是 {@code extractItem}（Mek 的容器槽 {@code remove(int)}
+         * 直接调它，槽里的栈是被 shrink 掉的，不会经过 {@code setStackUnchecked}）；
+         * 「放进来 / 换罐」才走 {@code setStackUnchecked}。只挂后面那条会漏掉拿走的情形。</p>
+         */
+        @Override
+        public ItemStack extractItem(int amount, Action action, AutomationType automationType) {
+            boolean wasJar = isEnchantingRoomJar(getStack());
+            ItemStack extracted = super.extractItem(amount, action, automationType);
+            if (action.execute() && wasJar && !extracted.isEmpty()) {
+                onRemoved.accept(extracted);
+            }
+            return extracted;
+        }
+
+        @Override
+        public void setStackUnchecked(ItemStack stack) {
+            ItemStack previous = getStack();
+            boolean wasJar = isEnchantingRoomJar(previous);
+            super.setStackUnchecked(stack);
+            if (wasJar && stack != previous) {
+                onRemoved.accept(previous);
+            }
         }
     }
 }

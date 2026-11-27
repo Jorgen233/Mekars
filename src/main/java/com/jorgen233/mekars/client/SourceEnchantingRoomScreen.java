@@ -11,13 +11,16 @@ import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
-import mekanism.client.gui.element.tab.window.GuiSideConfigurationTab;
 import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.warning.IWarningTracker;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -66,9 +69,9 @@ public class SourceEnchantingRoomScreen
     private static final int POWER_BAR_X = 164;
     private static final int POWER_BAR_Y = 20;
 
-    /** 左侧栏侧配置页签：必须存字段，关窗时 Mek 通过它复活页签。 */
+    /** 左侧栏侧配置页签（带「魔源」页）；必须存字段，关窗时 Mek 通过它复活页签。 */
     @Nullable
-    private GuiSideConfigurationTab<SourceEnchantingRoomTile> sideConfigTab;
+    private GuiSourceSideConfigTab<SourceEnchantingRoomTile> sideConfigTab;
     /** 左侧栏物流配置页签：同样必须存字段。 */
     @Nullable
     private GuiTransporterConfigTab<SourceEnchantingRoomTile> transporterTab;
@@ -97,7 +100,7 @@ public class SourceEnchantingRoomScreen
                 new GuiEnchantWarnings(tile::getFlags, GuiEnchantWarnings.redstoneBlocked(tile)), false));
         addMachineSlots();
         addPlayerInventorySlots();
-        this.sideConfigTab = addRenderableWidget(new GuiSideConfigurationTab<>(this, tile, () -> this.sideConfigTab));
+        this.sideConfigTab = addRenderableWidget(new GuiSourceSideConfigTab<>(this, tile, () -> this.sideConfigTab));
         this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
     }
 
@@ -140,11 +143,19 @@ public class SourceEnchantingRoomScreen
         }
     }
 
+    /** 幽灵罐的蒙层：z 必须比物品渲染的 150 高，否则盖不上去（方块类物品不吃 alpha）。 */
+    private static final int GHOST_VEIL_Z = 200;
+    private static final int GHOST_VEIL = 0x99606060;
+
+    /** 幽灵罐用的 Ars 源罐物品（客户端侧缓存）。 */
+    @Nullable
+    private ItemStack jarGhost;
+
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
         renderTitleText(graphics);
         renderInventoryText(graphics);
-        // 锁定框直接画在前景里：做成控件会吃掉覆盖区域的鼠标点击，槽位就点不动了
+        // 锁定框与幽灵罐直接画在前景里：做成控件会吃掉覆盖区域的鼠标点击，槽位就点不动了
         for (int unit = 0; unit < tile.getUnitCount(); unit++) {
             if (tile.isUnitLocked(unit)) {
                 GuiEnchantLockFrame.render(graphics, font,
@@ -152,7 +163,52 @@ public class SourceEnchantingRoomScreen
                         tile.unitFrameWidth(unit), tile.unitFrameHeight(unit));
             }
         }
+        renderJarGhost(graphics);
         super.drawForegroundText(graphics, mouseX, mouseY);
+    }
+
+    /** 罐槽空着时画一只半透明的 Ars 源罐，提示这里可以放罐子。 */
+    private void renderJarGhost(GuiGraphics graphics) {
+        int x = SourceEnchantingRoomTile.SLOT_JAR_X;
+        int y = SourceEnchantingRoomTile.SLOT_JAR_Y;
+        if (!slotStack(x, y).isEmpty()) {
+            return;
+        }
+        ItemStack ghost = jarGhost();
+        if (ghost.isEmpty()) {
+            return;
+        }
+        graphics.renderItem(ghost, x, y);
+        graphics.fill(x, y, x + 16, y + 16, GHOST_VEIL_Z, GHOST_VEIL);
+    }
+
+    private ItemStack jarGhost() {
+        if (jarGhost == null) {
+            jarGhost = new ItemStack(BuiltInRegistries.ITEM.get(
+                    ResourceLocation.fromNamespaceAndPath("ars_nouveau", "source_jar")));
+        }
+        return jarGhost;
+    }
+
+    /** 按槽位坐标取菜单里的实际物品（找不到返回空栈）。 */
+    private ItemStack slotStack(int x, int y) {
+        for (Slot slot : menu.slots) {
+            if (slot.x == x && slot.y == y) {
+                return slot.getItem();
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** 罐槽空着且鼠标停在上面时给出提示。 */
+    @Override
+    protected void renderTooltip(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
+        super.renderTooltip(graphics, mouseX, mouseY);
+        int x = SourceEnchantingRoomTile.SLOT_JAR_X;
+        int y = SourceEnchantingRoomTile.SLOT_JAR_Y;
+        if (slotStack(x, y).isEmpty() && isHovering(x, y, 16, 16, mouseX, mouseY)) {
+            graphics.renderTooltip(font, Component.translatable("mekars.enchant.jar_hint"), mouseX, mouseY);
+        }
     }
 
     /**

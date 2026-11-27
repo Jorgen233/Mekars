@@ -143,6 +143,7 @@
   "mekars.description.source_enchanting_room": "用 8 个红格摆基座物品、黄格放附魔装置的中心物品，按新生魔艺的附魔装置配方产出成品。",
   "description.mekars.source_enchanting_room": "用 8 个红格摆基座物品、黄格放附魔装置的中心物品，按新生魔艺的附魔装置配方产出成品。",
   "mekars.enchant.locked": "已锁定",
+  "mekars.enchant.jar_hint": "放置魔源罐来提高机器缓存",
   "mekars.status.enchant.no_energy": "能量不足",
   "mekars.status.enchant.missing_source": "魔源不足",
   "mekars.status.enchant.output_blocked": "输出被占用",
