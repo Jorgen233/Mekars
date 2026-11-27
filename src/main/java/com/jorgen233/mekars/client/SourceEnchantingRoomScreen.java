@@ -10,9 +10,11 @@ import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
+import mekanism.client.gui.element.tab.GuiWarningTab;
 import mekanism.client.gui.element.tab.window.GuiSideConfigurationTab;
 import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
 import mekanism.common.inventory.container.slot.SlotOverlay;
+import mekanism.common.inventory.warning.IWarningTracker;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -89,7 +91,10 @@ public class SourceEnchantingRoomScreen
                 tile::getSource, tile::getSourceCapacity));
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
-        addRenderableWidget(new GuiProgress(tile::getScaledProgress, ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
+        addRenderableWidget(new GuiProgress(() -> tile.getScaledProgress(0), ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
+        // 停机原因：右侧警告页签（含红石控制条件）
+        addRenderableWidget(new GuiWarningTab(this,
+                new GuiEnchantWarnings(tile::getFlags, GuiEnchantWarnings.redstoneBlocked(tile)), false));
         addMachineSlots();
         addPlayerInventorySlots();
         this.sideConfigTab = addRenderableWidget(new GuiSideConfigurationTab<>(this, tile, () -> this.sideConfigTab));
@@ -139,6 +144,25 @@ public class SourceEnchantingRoomScreen
     protected void drawForegroundText(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
         renderTitleText(graphics);
         renderInventoryText(graphics);
+        // 锁定框直接画在前景里：做成控件会吃掉覆盖区域的鼠标点击，槽位就点不动了
+        for (int unit = 0; unit < tile.getUnitCount(); unit++) {
+            if (tile.isUnitLocked(unit)) {
+                GuiEnchantLockFrame.render(graphics, font,
+                        tile.unitFrameX(unit), tile.unitFrameY(unit),
+                        tile.unitFrameWidth(unit), tile.unitFrameHeight(unit));
+            }
+        }
         super.drawForegroundText(graphics, mouseX, mouseY);
+    }
+
+    /**
+     * 不挂 Mek 自动生成的警告页签。
+     *
+     * <p>Mek 会自己往侧栏加一个警告页签，里面含「红石条件未满足」这类条目；本机已经有自己的
+     * 警告页签（{@link GuiEnchantWarnings}，同样含红石条件），两个都挂会在同一屏出现两条红石警告。</p>
+     */
+    @Override
+    protected void addWarningTab(IWarningTracker warningTracker) {
+        // 见方法注释：内容已并入本机自己的警告页签
     }
 }

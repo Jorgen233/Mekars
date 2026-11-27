@@ -1,9 +1,14 @@
 package com.jorgen233.mekars.machine.enchanting;
 
+import com.hollingsworth.arsnouveau.common.crafting.recipes.ApparatusRecipeInput;
+import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusRecipe;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.registry.ModBlocks;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.inventory.IInventorySlot;
@@ -15,6 +20,7 @@ import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
+import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
@@ -28,8 +34,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,14 +46,16 @@ import java.util.List;
  * 魔源附魔室的方块实体：{@code mekars:source_enchanting_room}。
  *
  * <p>把 Ars 附魔装置的配方搬进一台 Mek 风格的电动机器：8 个红格当基座物品、1 个黄格当 reagent、
- * 1 个蓝格当产物，外带一个紫色的魔源罐槽与一条整机共享的魔源缓存。单方块机器只有 1 个单元，
+ * 1 个蓝格当产物，外带一个魔源罐槽与一条整机共享的魔源缓存。单方块机器只有 1 个单元，
  * 工厂按等级把单元数放大到 3 / 5 / 7 / 9。</p>
  *
- * <p>本机当前只提供槽位、能量与魔源读数，还没有加工逻辑；魔源罐槽的扩容、锁定与配方匹配随后接入。</p>
+ * <p>一次加工的判定与 Ars 原版一致：红格里的非空物品作为一个<b>无序多重集</b>，必须与配方的
+ * {@code pedestalItems} 一一对应（每格 1 件，0 基座的配方也支持），黄格物品必须通过配方的
+ * {@code reagent}。结算走 {@code recipe.assemble(...)}，因此本模组那几条改写了 assemble 的
+ * 附魔装置配方（魔源罐 / 中转器逐档升级）也能正确搬运内容。</p>
  *
- * <p>槽位语义（与界面坐标一一对应）：红格每格 1 件、只允许玩家手动取出；黄格是独立的
- * {@code EXTRA} 槽类型，侧配置里可以按面单独放行，这就是自动化给 reagent 走的「额外通道」；
- * 紫框罐槽整块只允许玩家手动放取，管道既不能塞罐也不能抽罐。</p>
+ * <p>锁定：黄格非空即该单元锁定，锁定期间该列红格拒绝自动化插入（玩家不受影响），
+ * 界面画一圈倒角框并标注「已锁定」。黄格取走即解锁。</p>
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
@@ -77,8 +87,23 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
 
     /** NBT 键：魔源缓存。 */
     public static final String NBT_SOURCE = "Source";
-    /** NBT 键：加工进度（tick）。 */
+    /** NBT 键：各单元进度。 */
     public static final String NBT_PROGRESS = "Progress";
+    /** NBT 键：锁定位图。 */
+    public static final String NBT_LOCKED = "Locked";
+
+    // ------------------------------------------------------------------
+    // 状态位（界面据此显示停机原因）
+    // ------------------------------------------------------------------
+
+    /** 本 tick 有单元在推进。 */
+    public static final int FLAG_RUNNING = 1;
+    /** 有单元等着开工，但电不够扣一次。 */
+    public static final int FLAG_NO_ENERGY = 1 << 1;
+    /** 有单元等着开工，但魔源不足配方消耗。 */
+    public static final int FLAG_MISSING_SOURCE = 1 << 2;
+    /** 有单元配好了，但输出槽收不下产物。 */
+    public static final int FLAG_OUTPUT_BLOCKED = 1 << 3;
 
     // ------------------------------------------------------------------
     // 字段
@@ -86,23 +111,47 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
 
     private MachineEnergyContainer<SourceEnchantingRoomTile> energyContainer;
 
-    /** 8 个红格：每格 1 件，只允许玩家手动取出。 */
-    private List<IInventorySlot> redSlots;
-    /** 黄框 reagent 槽。 */
-    private IInventorySlot reagentSlot;
-    /** 蓝框输出槽。 */
-    private OutputInventorySlot outputSlot;
-    /** 紫框魔源罐槽：只允许玩家手动放取。 */
-    private IInventorySlot jarSlot;
+    /** 每个单元的红格（行优先，每格 1 件）。 */
+    private List<List<BasicInventorySlot>> unitRedSlots;
+    /** 每个单元的黄格（reagent）。 */
+    private List<BasicInventorySlot> unitReagentSlots;
+    /** 每个单元的输出槽。 */
+    private List<OutputInventorySlot> unitOutputSlots;
+    /** 魔源罐槽：只允许玩家手动放取。 */
+    private BasicInventorySlot jarSlot;
     /** 绿框能量槽。 */
     private EnergyInventorySlot energySlot;
 
+    /** 每个单元的加工进度（tick）。 */
+    private int[] unitProgress;
+    /** 锁定位图：第 n 位 = 第 n 个单元已锁定。 */
+    private int lockedMask;
+    /** 每个单元当前匹配到的配方（运行期缓存，不持久化）。 */
+    private final EnchantingApparatusRecipe[] unitRecipe = new EnchantingApparatusRecipe[16];
+    /**
+     * 每个单元当前配方的产物（运行期缓存）。
+     *
+     * <p>产物在「内容变了、重新匹配」时才算一次：{@code assemble} 要拷基座栈、建配方输入，
+     * 逐 tick 算等于每 tick 分配十来个物品栈。运行期间内容不会变，缓存即可。</p>
+     */
+    private final ItemStack[] unitResult = new ItemStack[16];
+    /**
+     * 需要重新解析配方的单元位图：红格 / 黄格的内容回调负责置位，初值全脏。
+     *
+     * <p>这样每 tick 不必比对 8 个红格的内容，只有内容真的变了才做一次匹配。</p>
+     */
+    private int dirtyMask = -1;
+    /** 上次采用的配方索引代际；{@code /reload} 换代时把所有单元标脏。 */
+    private int appliedRecipeGeneration = -1;
+
     /** 整机共享的魔源缓存。 */
     private int source;
-    /** 加工进度（tick）；本机还没有加工逻辑，接入后由 tick 推进。 */
-    private int progress;
-    /** 上一 tick 的实际耗电（没在跑就是 0，界面能量页签读它）。 */
+    /** 聚合后的状态位。 */
+    private int flags;
+    /** 上一 tick 的实际耗电（界面能量页签读它）。 */
     private long lastUsage;
+    /** 单次加工耗时（随速度升级变化）。 */
+    private final ProcessTicks processTicks = new ProcessTicks(Config.enchantProcessTicks);
 
     public SourceEnchantingRoomTile(BlockPos pos, BlockState state) {
         this(ModBlocks.SOURCE_ENCHANTING_ROOM, pos, state);
@@ -113,10 +162,15 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
         // 槽位与能量容器在 super(...) 期间由 getInitial* 建好，侧配置只能写在这里。
         // 红格按输入、产物按输出（槽底红 / 蓝框与 IO 角色都按它来），黄格单独挂在 EXTRA 类型下，
         // 这样「额外通道」在侧配置里就是独立的一行，可以只让某几面收 reagent。
-        configComponent.setupItemIOConfig(redSlots, List.of(outputSlot), energySlot, false);
+        List<IInventorySlot> inputs = new ArrayList<>();
+        for (List<BasicInventorySlot> reds : unitRedSlots) {
+            inputs.addAll(reds);
+        }
+        configComponent.setupItemIOConfig(inputs, new ArrayList<>(unitOutputSlots), energySlot, false);
         ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
         if (itemConfig != null) {
-            itemConfig.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, false, List.of(reagentSlot)));
+            List<IInventorySlot> reagents = new ArrayList<>(unitReagentSlots);
+            itemConfig.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, false, reagents));
         }
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
@@ -134,7 +188,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
     // 方块属性驱动的能量参数（.withEnergyConfig(usage, storage)）
     // ------------------------------------------------------------------
 
-    /** 基础耗电（FE/t）；工厂里每个真正运行的单元各扣一次。 */
+    /** 基础耗电（FE/t）；每个真正运行的单元各扣一次。 */
     public static long getBaseEnergyUsage() {
         return Math.max(1, Config.enchantEnergyPerTick);
     }
@@ -165,15 +219,29 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
-        List<IInventorySlot> reds = new ArrayList<>(RED_SLOT_COUNT);
-        for (int y : RED_SLOT_YS) {
-            for (int x : RED_SLOT_XS) {
-                reds.add(builder.addSlot(EnchantSlots.single(listener, x, y)));
+        int units = unitCount();
+        int[] progress = new int[units];
+        List<List<BasicInventorySlot>> redsByUnit = new ArrayList<>(units);
+        List<BasicInventorySlot> reagents = new ArrayList<>(units);
+        List<OutputInventorySlot> outputs = new ArrayList<>(units);
+        for (int unit = 0; unit < units; unit++) {
+            // 锁定位的谓词要捕获循环变量，先存一份 effectively-final 的副本
+            final int unitIndex = unit;
+            List<BasicInventorySlot> reds = new ArrayList<>(RED_SLOT_COUNT);
+            for (int slot = 0; slot < RED_SLOT_COUNT; slot++) {
+                reds.add(builder.addSlot(EnchantSlots.input(listenerForContentChange(unit, listener),
+                        redSlotX(unit, slot), redSlotY(unit, slot),
+                        () -> isUnitLocked(unitIndex))));
             }
+            redsByUnit.add(List.copyOf(reds));
+            reagents.add(builder.addSlot(EnchantSlots.reagent(listenerForReagent(unit, listener),
+                    reagentSlotX(unit), reagentSlotY(unit))));
+            outputs.add(builder.addSlot(OutputInventorySlot.at(listener, outputSlotX(unit), outputSlotY(unit))));
         }
-        redSlots = List.copyOf(reds);
-        reagentSlot = builder.addSlot(EnchantSlots.single(listener, SLOT_REAGENT_X, SLOT_REAGENT_Y));
-        outputSlot = builder.addSlot(OutputInventorySlot.at(listener, SLOT_OUTPUT_X, SLOT_OUTPUT_Y));
+        unitRedSlots = List.copyOf(redsByUnit);
+        unitReagentSlots = List.copyOf(reagents);
+        unitOutputSlots = List.copyOf(outputs);
+        unitProgress = progress;
         jarSlot = builder.addSlot(EnchantSlots.jar(listener, SLOT_JAR_X, SLOT_JAR_Y));
         energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener,
                 SLOT_ENERGY_X, SLOT_ENERGY_Y));
@@ -181,7 +249,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
     }
 
     // ------------------------------------------------------------------
-    // 单元数与界面读取
+    // 单元几何（工厂按单元重排时覆写这几支）
     // ------------------------------------------------------------------
 
     /** 本机的并行单元数：单方块 1，工厂按等级（3 / 5 / 7 / 9）。 */
@@ -189,19 +257,362 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
         return 1;
     }
 
-    /** 加工进度（tick）。 */
-    public int getProgress() {
-        return progress;
+    /** 单元数（界面按它遍历）。 */
+    public int getUnitCount() {
+        return unitCount();
     }
 
-    /** 单个单元一次加工所需 tick。 */
+    /**
+     * 黄格的内容回调：在黄格被写入 / 取空的那一次调用里同步刷新该单元的锁定位。
+     *
+     * <p>锁定判定不走 tick 扫描，而是挂在槽位的「内容变化」回调上：玩家或管道把 reagent 放进来的
+     * 同一个调用栈里就把位标起来，因此同 tick 里后续的自动化插入立刻被红格谓词拒绝，
+     * 界面也能在本次容器同步里收到新状态，没有肉眼可察的延迟。</p>
+     */
+    private IContentsListener listenerForReagent(int unit, IContentsListener base) {
+        return () -> {
+            base.onContentsChanged();
+            markUnitDirty(unit);
+            // 建槽期间 unitReagentSlots 还没赋值，这里必须防空
+            if (unitReagentSlots == null || unit >= unitReagentSlots.size()) {
+                return;
+            }
+            setUnitLocked(unit, !unitReagentSlots.get(unit).getStack().isEmpty());
+        };
+    }
+
+    /**
+     * 红格的内容回调：内容一变就把该单元标脏，下一 tick 才重新匹配配方。
+     *
+     * <p>取代了逐 tick 比对 8 个红格内容的做法。</p>
+     */
+    private IContentsListener listenerForContentChange(int unit, IContentsListener base) {
+        return () -> {
+            base.onContentsChanged();
+            markUnitDirty(unit);
+        };
+    }
+
+    /** 第 {@code unit} 单元第 {@code slot} 个红格的 x。 */
+    protected int redSlotX(int unit, int slot) {
+        return RED_SLOT_XS[slot % RED_SLOT_XS.length];
+    }
+
+    /** 第 {@code unit} 单元第 {@code slot} 个红格的 y。 */
+    protected int redSlotY(int unit, int slot) {
+        return RED_SLOT_YS[slot / RED_SLOT_XS.length];
+    }
+
+    /** 第 {@code unit} 单元黄格的 x。 */
+    protected int reagentSlotX(int unit) {
+        return SLOT_REAGENT_X;
+    }
+
+    /** 第 {@code unit} 单元黄格的 y。 */
+    protected int reagentSlotY(int unit) {
+        return SLOT_REAGENT_Y;
+    }
+
+    /** 第 {@code unit} 单元输出槽的 x。 */
+    protected int outputSlotX(int unit) {
+        return SLOT_OUTPUT_X;
+    }
+
+    /** 第 {@code unit} 单元输出槽的 y。 */
+    protected int outputSlotY(int unit) {
+        return SLOT_OUTPUT_Y;
+    }
+
+    /** 上锁倒角框的左边界：内容包围盒往左留 7px。 */
+    public int unitFrameX(int unit) {
+        return Math.min(RED_SLOT_XS[0], SLOT_REAGENT_X) - 7;
+    }
+
+    /** 上锁倒角框的上边界：内容包围盒往上留 6px。 */
+    public int unitFrameY(int unit) {
+        return Math.min(RED_SLOT_YS[0], SLOT_REAGENT_Y) - 6;
+    }
+
+    /** 上锁倒角框的宽度。 */
+    public int unitFrameWidth(int unit) {
+        int right = Math.max(RED_SLOT_XS[RED_SLOT_XS.length - 1] + 17, SLOT_OUTPUT_X + 17);
+        return right - unitFrameX(unit) + 1 + 7;
+    }
+
+    /** 上锁倒角框的高度。 */
+    public int unitFrameHeight(int unit) {
+        int bottom = Math.max(RED_SLOT_YS[RED_SLOT_YS.length - 1] + 17, SLOT_REAGENT_Y + 17);
+        return bottom - unitFrameY(unit) + 1 + 7;
+    }
+
+    // ------------------------------------------------------------------
+    // 服务端 tick
+    // ------------------------------------------------------------------
+
+    @Override
+    protected boolean onUpdateServer() {
+        boolean packet = super.onUpdateServer();
+        if (level == null || level.isClientSide) {
+            return packet;
+        }
+        refreshProcessTicks();
+        // 电力槽：把物品里的电灌进机器缓存
+        energySlot.fillContainer();
+        // 配方索引只在 RecipeManager 换过之后重建；代际变了就把所有单元标脏重新匹配
+        ApparatusRecipes.ensure(level.getRecipeManager());
+        int recipeGeneration = ApparatusRecipes.generation();
+        if (recipeGeneration != appliedRecipeGeneration) {
+            appliedRecipeGeneration = recipeGeneration;
+            dirtyMask = -1;
+        }
+
+        int newFlags = 0;
+        boolean running = false;
+        lastUsage = 0L;
+        for (int unit = 0; unit < unitCount(); unit++) {
+            int unitFlags = tickUnit(unit);
+            newFlags |= unitFlags & (FLAG_NO_ENERGY | FLAG_MISSING_SOURCE | FLAG_OUTPUT_BLOCKED);
+            if ((unitFlags & FLAG_RUNNING) != 0) {
+                newFlags |= FLAG_RUNNING;
+                running = true;
+            }
+        }
+        if (newFlags != flags) {
+            flags = newFlags;
+            setChanged();
+        }
+        if (getActive() != running) {
+            setActive(running);
+        }
+        return packet;
+    }
+
+    /** 推进一个单元；返回本单元的状态位。 */
+    private int tickUnit(int unit) {
+        IInventorySlot reagentSlot = unitReagentSlots.get(unit);
+        boolean locked = !reagentSlot.getStack().isEmpty();
+        setUnitLocked(unit, locked);
+        if (!locked) {
+            // 黄格空着 = 没在等料：清掉缓存与进度，安静待机
+            unitRecipe[unit] = null;
+            unitResult[unit] = ItemStack.EMPTY;
+            if (unitProgress[unit] != 0) {
+                unitProgress[unit] = 0;
+                setChanged();
+            }
+            return 0;
+        }
+        EnchantingApparatusRecipe recipe = resolveRecipe(unit);
+        if (recipe == null) {
+            // 摆着的基座物品还对不上任何配方：待机，不报警
+            if (unitProgress[unit] != 0) {
+                unitProgress[unit] = 0;
+                setChanged();
+            }
+            return 0;
+        }
+        ItemStack result = unitResult[unit];
+        if (result == null || result.isEmpty()) {
+            if (unitProgress[unit] != 0) {
+                unitProgress[unit] = 0;
+                setChanged();
+            }
+            return 0;
+        }
+        if (!canFunction()) {
+            // 红石条件不满足：整机暂停，进度保留（红石警告由界面侧判定）
+            return 0;
+        }
+        if (!canOutput(unitOutputSlots.get(unit), result)) {
+            return FLAG_OUTPUT_BLOCKED;
+        }
+        if (source < Math.max(0, recipe.sourceCost())) {
+            return FLAG_MISSING_SOURCE;
+        }
+        long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
+        long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+        if (drained < perTick) {
+            // 抽不满就回滚，绝不凭空涨进度
+            energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
+            return FLAG_NO_ENERGY;
+        }
+        lastUsage += perTick;
+        unitProgress[unit]++;
+        // 进度不逐 tick setChanged：完成时与内容变化时各标一次就够，否则每 tick 都会把区块标脏
+        if (unitProgress[unit] >= getProcessTicks()) {
+            finishRecipe(unit, recipe, result);
+            unitProgress[unit] = 0;
+        }
+        return FLAG_RUNNING;
+    }
+
+    /**
+     * 解析该单元当前匹配的配方。
+     *
+     * <p>不逐 tick 比对内容：红格与黄格的内容回调会把该单元标脏，只有脏了才重新匹配。</p>
+     */
+    @Nullable
+    private EnchantingApparatusRecipe resolveRecipe(int unit) {
+        if (!isUnitDirty(unit)) {
+            return unitRecipe[unit];
+        }
+        dirtyMask &= ~(1 << unit);
+        EnchantingApparatusRecipe recipe = ApparatusRecipes.find(level == null ? null : level.getRecipeManager(),
+                unitReagentSlots.get(unit).getStack(), pedestalStacks(unit));
+        unitRecipe[unit] = recipe;
+        unitResult[unit] = recipe == null ? ItemStack.EMPTY : assemble(recipe, unit);
+        return recipe;
+    }
+
+    /** 把某个单元标脏（下一次 tick 重新解析配方）。 */
+    private void markUnitDirty(int unit) {
+        if (unit >= 0 && unit < 32) {
+            dirtyMask |= 1 << unit;
+        }
+    }
+
+    /** 该单元是否需要重新解析配方。 */
+    private boolean isUnitDirty(int unit) {
+        return unit >= 0 && unit < 32 && (dirtyMask & (1 << unit)) != 0;
+    }
+
+    /** 该单元红格里的非空物品（匹配与结算都用这份）。 */
+    private List<ItemStack> pedestalStacks(int unit) {
+        List<ItemStack> stacks = new ArrayList<>(RED_SLOT_COUNT);
+        for (IInventorySlot slot : unitRedSlots.get(unit)) {
+            ItemStack stack = slot.getStack();
+            if (!stack.isEmpty()) {
+                stacks.add(stack.copy());
+            }
+        }
+        return stacks;
+    }
+
+    /** 用当前槽位内容拼出 Ars 的配方输入并结算产物（走 recipe.assemble，兼容自定义组装）。 */
+    private ItemStack assemble(EnchantingApparatusRecipe recipe, int unit) {
+        ApparatusRecipeInput input = new ApparatusRecipeInput(
+                unitReagentSlots.get(unit).getStack().copy(), pedestalStacks(unit), null);
+        HolderLookup.Provider registries = level == null ? null : level.registryAccess();
+        if (registries == null) {
+            return ItemStack.EMPTY;
+        }
+        return recipe.assemble(input, registries);
+    }
+
+    /** 完成一次附魔：红格各 -1、黄格 -1、扣魔源、产物入输出槽。 */
+    private void finishRecipe(int unit, EnchantingApparatusRecipe recipe, ItemStack result) {
+        for (BasicInventorySlot slot : unitRedSlots.get(unit)) {
+            ItemStack stack = slot.getStack();
+            if (!stack.isEmpty()) {
+                ItemStack remaining = stack.copy();
+                remaining.shrink(1);
+                // 用 unchecked 写入：扣料必须真正生效，否则会变成"料没少、产物一直出"
+                slot.setStackUnchecked(remaining);
+            }
+        }
+        BasicInventorySlot reagentSlot = unitReagentSlots.get(unit);
+        ItemStack reagent = reagentSlot.getStack();
+        if (!reagent.isEmpty()) {
+            ItemStack remaining = reagent.copy();
+            remaining.shrink(1);
+            reagentSlot.setStackUnchecked(remaining);
+        }
+        writeOutput(unitOutputSlots.get(unit), result);
+        source = Math.max(0, source - Math.max(0, recipe.sourceCost()));
+        setChanged();
+    }
+
+    /** 把产物写进输出槽；输出槽谓词拒绝插入时用 unchecked 兜底，避免「已扣料扣源但产物丢失」。 */
+    private static void writeOutput(BasicInventorySlot slot, ItemStack result) {
+        ItemStack remainder = slot.insertItem(result, Action.EXECUTE, AutomationType.INTERNAL);
+        if (remainder.isEmpty()) {
+            return;
+        }
+        ItemStack current = slot.getStack();
+        ItemStack merged = current.isEmpty() ? remainder.copy() : current.copy();
+        if (!current.isEmpty()) {
+            merged.setCount(Math.min(merged.getMaxStackSize(), current.getCount() + remainder.getCount()));
+        }
+        slot.setStackUnchecked(merged);
+    }
+
+    /** 输出槽能否收下产物（空格，或同物品且未超上限）。 */
+    private static boolean canOutput(BasicInventorySlot slot, ItemStack result) {
+        if (result.isEmpty()) {
+            return false;
+        }
+        ItemStack current = slot.getStack();
+        if (current.isEmpty()) {
+            return result.getCount() <= result.getMaxStackSize();
+        }
+        if (!ItemStack.isSameItemSameComponents(current, result)) {
+            return false;
+        }
+        return current.getCount() + result.getCount() <= current.getMaxStackSize();
+    }
+
+    /** 按已装速度卡重算单次耗时，已推进的进度按比例换算。 */
+    private void refreshProcessTicks() {
+        processTicks.refresh(this, () -> Config.enchantProcessTicks, (oldTicks, newTicks) -> {
+            if (unitProgress == null) {
+                return;
+            }
+            for (int unit = 0; unit < unitProgress.length; unit++) {
+                double done = oldTicks <= 0 ? 0.0D : unitProgress[unit] / (double) oldTicks;
+                unitProgress[unit] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // 锁定
+    // ------------------------------------------------------------------
+
+    /** 第 {@code unit} 单元是否已锁定（黄格非空）。 */
+    public boolean isUnitLocked(int unit) {
+        return unit >= 0 && unit < 32 && (lockedMask & (1 << unit)) != 0;
+    }
+
+    private void setUnitLocked(int unit, boolean locked) {
+        if (unit < 0 || unit >= 32) {
+            return;
+        }
+        int bit = 1 << unit;
+        boolean current = (lockedMask & bit) != 0;
+        if (current == locked) {
+            return;
+        }
+        lockedMask = locked ? (lockedMask | bit) : (lockedMask & ~bit);
+        setChanged();
+    }
+
+    /** 锁定位图（容器同步用）。 */
+    public int getLockedMask() {
+        return lockedMask;
+    }
+
+    // ------------------------------------------------------------------
+    // 界面读取
+    // ------------------------------------------------------------------
+
+    /** 单个单元一次加工所需 tick（含速度升级）。 */
     public int getProcessTicks() {
-        return Math.max(1, Config.enchantProcessTicks);
+        return processTicks.get();
     }
 
-    /** 进度百分比（0..1），供进度箭头使用。 */
-    public double getScaledProgress() {
-        return progress / (double) getProcessTicks();
+    /** 第 {@code unit} 单元的加工进度（tick）。 */
+    public int getProgress(int unit) {
+        return unitProgress == null || unit >= unitProgress.length ? 0 : unitProgress[unit];
+    }
+
+    /** 第 {@code unit} 单元的进度百分比（0..1），供进度箭头使用。 */
+    public double getScaledProgress(int unit) {
+        return getProgress(unit) / (double) getProcessTicks();
+    }
+
+    /** 聚合状态位（FLAG_*）。 */
+    public int getFlags() {
+        return flags;
     }
 
     /** 上一 tick 的实际耗电（界面能量页签读它）。 */
@@ -253,8 +664,19 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
         container.track(SyncableInt.create(this::getSource, this::setSource));
-        container.track(SyncableInt.create(this::getProgress, value -> progress = value));
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
+        container.track(SyncableInt.create(this::getFlags, value -> flags = value));
+        container.track(SyncableInt.create(this::getLockedMask, value -> lockedMask = value));
+        container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
+        for (int unit = 0; unit < unitCount(); unit++) {
+            final int index = unit;
+            container.track(SyncableInt.create(() -> getProgress(index),
+                    value -> {
+                        if (unitProgress != null && index < unitProgress.length) {
+                            unitProgress[index] = value;
+                        }
+                    }));
+        }
     }
 
     // ------------------------------------------------------------------
@@ -273,16 +695,24 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile implements ISour
         readItemState(tag);
     }
 
-    /** 魔源与进度同时进方块存档与物品组件，拆下再放下不丢。 */
+    /** 魔源、进度与锁定位图同时进方块存档与物品组件，拆下再放下不丢。 */
     @Override
     protected void writeItemState(CompoundTag tag) {
         tag.putInt(NBT_SOURCE, source);
-        tag.putInt(NBT_PROGRESS, progress);
+        tag.putIntArray(NBT_PROGRESS, unitProgress == null ? new int[0] : unitProgress);
+        tag.putInt(NBT_LOCKED, lockedMask);
     }
 
     @Override
     protected void readItemState(CompoundTag tag) {
         setSource(tag.getInt(NBT_SOURCE));
-        progress = Mth.clamp(tag.getInt(NBT_PROGRESS), 0, getProcessTicks());
+        lockedMask = tag.getInt(NBT_LOCKED);
+        int[] saved = tag.getIntArray(NBT_PROGRESS);
+        if (unitProgress != null) {
+            for (int unit = 0; unit < unitProgress.length; unit++) {
+                unitProgress[unit] = unit < saved.length ? Mth.clamp(saved[unit], 0, getProcessTicks()) : 0;
+            }
+        }
+        processTicks.invalidate();
     }
 }
