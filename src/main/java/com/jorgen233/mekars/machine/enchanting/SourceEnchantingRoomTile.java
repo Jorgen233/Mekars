@@ -313,6 +313,17 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         return unitCount();
     }
 
+    /** 有效配方数量：已匹配到配方（因而会进入加工）的单元数，Jade 面板用。 */
+    public int validRecipeUnits() {
+        int valid = 0;
+        for (int unit = 0; unit < unitCount(); unit++) {
+            if (unitRecipe[unit] != null) {
+                valid++;
+            }
+        }
+        return valid;
+    }
+
     /**
      * 黄格的内容回调：在黄格被写入 / 取空的那一次调用里同步刷新该单元的锁定位。
      *

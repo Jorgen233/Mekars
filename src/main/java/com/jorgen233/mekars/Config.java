@@ -140,7 +140,7 @@ public class Config {
 
     private static final ModConfigSpec.IntValue ENCHANT_PROCESS_TICKS = BUILDER
             .comment("魔源附魔室单个单元一次的加工耗时（tick）；默认 60 = 3 秒")
-            .defineInRange("enchantProcessTicks", 60, 1, 72_000);
+            .defineInRange("enchantProcessTicks", 200, 1, 72_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_ENERGY_PER_TICK = BUILDER
             .comment("魔源附魔室每个运行单元每 tick 耗电（FE/t）")

@@ -37,6 +37,7 @@
   "block.mekars.elite_source_warp": "Elite Source Relay: Warper",
   "block.mekars.ultimate_source_warp": "Ultimate Source Relay: Warper",
   "mekars.jade.relay.transfer": "Transfer rate %s/s",
+  "mekars.jade.enchanting.recipes": "Active recipes: %s",
   "config.jade.plugin_mekars.source_jar": "Source Jar",
   "config.jade.plugin_mekars.source_relay": "Source Relay",
   "container.mekars.source_generator": "Source Generator",
