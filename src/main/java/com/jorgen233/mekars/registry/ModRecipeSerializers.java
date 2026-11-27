@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusR
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.recipe.ConverterUpgradeRecipe;
 import com.jorgen233.mekars.recipe.DrygmyUpgradeRecipe;
+import com.jorgen233.mekars.recipe.EnchantUpgradeRecipe;
 import com.jorgen233.mekars.recipe.ImbuementUpgradeRecipe;
 import com.jorgen233.mekars.recipe.RelayUpgradeRecipe;
 import com.jorgen233.mekars.recipe.SourceJarUpgradeRecipe;
@@ -97,6 +98,25 @@ public final class ModRecipeSerializers {
 
                 @Override
                 public StreamCodec<RegistryFriendlyByteBuf, DrygmyUpgradeRecipe> streamCodec() {
+                    return streamCodec;
+                }
+            });
+
+    /** 附魔工厂 / 附魔室的「工作台升级」配方：{@code mekars:enchant_upgrade}。 */
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<EnchantUpgradeRecipe>> ENCHANT_UPGRADE =
+            RECIPE_SERIALIZERS.register("enchant_upgrade", () -> new RecipeSerializer<>() {
+                private final MapCodec<EnchantUpgradeRecipe> codec = RecipeSerializer.SHAPED_RECIPE.codec()
+                        .xmap(EnchantUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
+                private final StreamCodec<RegistryFriendlyByteBuf, EnchantUpgradeRecipe> streamCodec = RecipeSerializer.SHAPED_RECIPE.streamCodec()
+                        .map(EnchantUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
+
+                @Override
+                public MapCodec<EnchantUpgradeRecipe> codec() {
+                    return codec;
+                }
+
+                @Override
+                public StreamCodec<RegistryFriendlyByteBuf, EnchantUpgradeRecipe> streamCodec() {
                     return streamCodec;
                 }
             });

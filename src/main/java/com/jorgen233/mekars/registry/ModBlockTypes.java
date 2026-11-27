@@ -120,6 +120,7 @@ public final class ModBlockTypes {
             .withGui(() -> ModMenus.SOURCE_ENCHANTING_ROOM)
             .withEnergyConfig(SourceEnchantingRoomTile::getBaseEnergyUsage, SourceEnchantingRoomTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
+            .with(new AttributeUpgradeable(() -> ModBlocks.getSourceEnchantingFactory(FactoryTier.BASIC)))
             .build();
 
     /** 已接入的附魔工厂档位：四档全开（3 / 5 / 7 / 9 单元）。 */
@@ -151,6 +152,16 @@ public final class ModBlockTypes {
                     // 等级属性只用于物品名着色与安装器判定；本工厂不是 TileEntityFactory，不需要 AttributeFactoryType
                     .with(new AttributeTier<>(tier))
                     .build());
+        }
+        // 安装器升级链：基础 → 高级 → 精英 → 终极（最后一档没有下一个）
+        FactoryTier[] tiers = FactoryTier.values();
+        for (int i = 0; i < tiers.length - 1; i++) {
+            FactoryTier current = tiers[i];
+            FactoryTier next = tiers[i + 1];
+            Machine<SourceEnchantingFactoryTile> type = types.get(current);
+            if (type != null && types.containsKey(next)) {
+                type.add(new AttributeUpgradeable(() -> ModBlocks.getSourceEnchantingFactory(next)));
+            }
         }
         return types;
     }

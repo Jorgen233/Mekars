@@ -36,7 +36,9 @@ import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
+import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.upgrade.IUpgradeData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -49,6 +51,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -674,6 +677,66 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 上一 tick 的实际耗电（界面能量页签读它）。 */
     public long getLastUsage() {
         return lastUsage;
+    }
+
+    // ------------------------------------------------------------------
+    // 安装器升级
+    // ------------------------------------------------------------------
+
+    @Nullable
+    @Override
+    public IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+        List<ItemStack> pedestals = new ArrayList<>(unitCount() * EnchantItemSlots.REDS_PER_UNIT);
+        List<ItemStack> reagents = new ArrayList<>(unitCount());
+        List<ItemStack> outputs = new ArrayList<>(unitCount());
+        for (int unit = 0; unit < unitCount(); unit++) {
+            for (BasicInventorySlot slot : unitRedSlots.get(unit)) {
+                pedestals.add(slot.getStack().copy());
+            }
+            reagents.add(unitReagentSlots.get(unit).getStack().copy());
+            outputs.add(unitOutputSlots.get(unit).getStack().copy());
+        }
+        return new EnchantUpgradeData(provider, redstone, getControlType(), energyContainer, unitProgress.clone(),
+                energySlot, List.of(), List.of(), false, getComponents(), source, lockedMask,
+                pedestals, reagents, outputs, jarSlot == null ? ItemStack.EMPTY : jarSlot.getStack().copy());
+    }
+
+    @Override
+    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+        if (!(upgradeData instanceof EnchantUpgradeData data)) {
+            super.parseUpgradeData(provider, upgradeData);
+            return;
+        }
+        redstone = data.redstone;
+        setControlType(data.controlType);
+        energyContainer.setEnergy(data.energyContainer.getEnergy());
+        energySlot.deserializeNBT(provider, data.energySlot.serializeNBT(provider));
+        for (ITileComponent component : getComponents()) {
+            component.read(data.components, provider);
+        }
+        // 单元内容按角色搬：单机 1 单元 → 工厂时进第 0 单元，其余单元空着；反过来的多单元内容按单元顺序对齐
+        int units = unitCount();
+        int shared = Math.min(units, Math.min(data.reagents.size(), data.outputs.size()));
+        for (int unit = 0; unit < units; unit++) {
+            List<BasicInventorySlot> reds = unitRedSlots.get(unit);
+            for (int slot = 0; slot < reds.size(); slot++) {
+                int index = unit * EnchantItemSlots.REDS_PER_UNIT + slot;
+                reds.get(slot).setStack(index < data.pedestals.size() ? data.pedestals.get(index) : ItemStack.EMPTY);
+            }
+            ItemStack reagent = unit < shared ? data.reagents.get(unit) : ItemStack.EMPTY;
+            unitReagentSlots.get(unit).setStack(reagent);
+            unitOutputSlots.get(unit).setStack(unit < shared ? data.outputs.get(unit) : ItemStack.EMPTY);
+            setUnitLocked(unit, !reagent.isEmpty());
+            unitProgress[unit] = unit < data.progress.length
+                    ? Mth.clamp(data.progress[unit], 0, getProcessTicks()) : 0;
+        }
+        if (jarSlot != null) {
+            jarSlot.setStack(data.jar);
+        }
+        setSource(data.source);
+        processTicks.invalidate();
+        dirtyMask = -1;
+        setChanged();
     }
 
     // ------------------------------------------------------------------
