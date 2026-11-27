@@ -48,8 +48,13 @@ import java.util.List;
 public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & ISideConfiguration & IImbuementPedestals,
         CONTAINER extends MekanismTileContainer<TILE>> extends GuiMekanismTile<TILE, CONTAINER> {
 
-    /** 基座占位图标上叠的蒙层：槽底灰 + 60% 不透明度，把图标压成「淡淡的占位」。 */
-    private static final int GHOST_VEIL = 0x998B8B8B;
+    /**
+     * 基座占位图标上叠的蒙层：红色 + 55% 不透明度。
+     *
+     * <p>用红色而不是中性灰是刻意的：这层蒙层只在「配方要这个基座物品、槽里还空着」时出现，
+     * 也就是「当前配方缺哪一格」的直接提示，红色一眼就能扫出来。灰色会被误认为单纯的压暗效果。</p>
+     */
+    private static final int GHOST_VEIL = 0x8CFF3B30;
     /** 蒙层的 z：物品图标由 {@code GuiGraphics#renderItem} 画在 z=150，蒙层必须压在它上面。 */
     private static final int GHOST_VEIL_Z = 200;
     /** 快捷栏相对背包首行的 y 偏移（与 {@code MekanismTileContainer} 一致）。 */
@@ -231,10 +236,10 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
     }
 
     /**
-     * 半透明地画一个占位物品。
+     * 半透明地画一个占位物品（= 当前配方缺的基座物品）。
      *
      * <p>不能直接给物品渲染上 alpha：方块类物品（雪块、火把这类有 3D 模型的）走的是不透明渲染类型，
-     * shader 颜色里的 alpha 对它们无效。所以改成「正常画图标 + 叠一层半透明槽底灰色蒙层」：
+     * shader 颜色里的 alpha 对它们无效。所以改成「正常画图标 + 叠一层红色蒙层」：
      * 图标由 {@code renderItem} 画在 z=150 并自行 flush，蒙层必须用更高的 z 才能落在它上面。</p>
      */
     private void renderGhost(GuiGraphics graphics, ItemStack stack, int x, int y) {
