@@ -513,7 +513,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             return unitRecipe[unit];
         }
         dirtyMask &= ~(1 << unit);
-        EnchantingApparatusRecipe recipe = ApparatusRecipes.find(level == null ? null : level.getRecipeManager(),
+        EnchantingApparatusRecipe recipe = ApparatusRecipes.find(level,
                 unitReagentSlots.get(unit).getStack(), pedestalStacks(unit));
         unitRecipe[unit] = recipe;
         unitResult[unit] = recipe == null ? ItemStack.EMPTY : assemble(recipe, unit);
