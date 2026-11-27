@@ -148,6 +148,8 @@ public final class ModBlockTypes {
                     .withEnergyConfig(SourceEnchantingFactoryTile::getBaseEnergyUsage,
                             () -> SourceEnchantingFactoryTile.getBaseEnergyCapacity(tier))
                     .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
+                    // 等级属性只用于物品名着色与安装器判定；本工厂不是 TileEntityFactory，不需要 AttributeFactoryType
+                    .with(new AttributeTier<>(tier))
                     .build());
         }
         return types;

@@ -66,7 +66,7 @@ public class SourceEnchantingFactoryScreen
         super(container, inventory, title);
         this.imageWidth = tile.panelWidth();
         this.imageHeight = SourceEnchantingFactoryTile.PANEL_HEIGHT;
-        this.inventoryLabelX = SourceEnchantingFactoryTile.INVENTORY_X;
+        this.inventoryLabelX = tile.inventoryX() - 1;
         this.inventoryLabelY = SourceEnchantingFactoryTile.INVENTORY_LABEL_Y;
         this.titleLabelY = 4;
         this.dynamicSlots = false;
@@ -128,18 +128,19 @@ public class SourceEnchantingFactoryScreen
         addRenderableWidget(widget);
     }
 
-    /** 画玩家背包 3 行 + 快捷栏的槽底；坐标必须与容器的背包偏移一致。 */
+    /** 画玩家背包 3 行 + 快捷栏的槽底；坐标必须与容器的背包偏移一致（面板内居中）。 */
     private void addPlayerInventorySlots() {
+        int inventoryX = tile.inventoryX();
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlotWidget(SlotType.NORMAL, null,
-                        SourceEnchantingFactoryTile.INVENTORY_X + col * SLOT,
+                        inventoryX + col * SLOT,
                         SourceEnchantingFactoryTile.INVENTORY_Y + row * SLOT);
             }
         }
         for (int col = 0; col < 9; col++) {
             addSlotWidget(SlotType.NORMAL, null,
-                    SourceEnchantingFactoryTile.INVENTORY_X + col * SLOT,
+                    inventoryX + col * SLOT,
                     SourceEnchantingFactoryTile.INVENTORY_Y + HOTBAR_OFFSET);
         }
     }

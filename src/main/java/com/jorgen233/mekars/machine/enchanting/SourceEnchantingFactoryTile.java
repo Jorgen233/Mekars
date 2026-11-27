@@ -78,10 +78,15 @@ public class SourceEnchantingFactoryTile extends SourceEnchantingRoomTile {
     public static final int POWER_BAR_Y = 18;
     public static final int POWER_BAR_HEIGHT = 52;
     public static final int POWER_BAR_INSET = 12;
-    /** 玩家背包。 */
-    public static final int INVENTORY_X = 8;
-    public static final int INVENTORY_Y = 198;
-    public static final int INVENTORY_LABEL_Y = 184;
+    /**
+     * 玩家背包（横向居中）与它上面那行标题。
+     *
+     * <p>背包首行 193 → 三行 193..250、快捷栏 251..268，距面板底（275）留 7px，
+     * 与 Mek 机器一致；早期版本放在 198 时快捷栏底只剩 2px，视觉上贴着边框。</p>
+     */
+    public static final int PLAYER_INVENTORY_WIDTH = 9 * 18;
+    public static final int INVENTORY_Y = 193;
+    public static final int INVENTORY_LABEL_Y = 178;
 
     /** 等级缓存：槽位在 {@code super(...)} 期间就要用到它，所以只能查方块，不能依赖构造参数。 */
     @Nullable
@@ -140,6 +145,11 @@ public class SourceEnchantingFactoryTile extends SourceEnchantingRoomTile {
     /** 右边缘能量条的 x。 */
     public static int powerBarX(FactoryTier tier) {
         return panelWidth(tier) - POWER_BAR_INSET;
+    }
+
+    /** 玩家背包首格 x：按面板宽度居中（宽面板左对齐会明显偏）。 */
+    public static int inventoryX(FactoryTier tier) {
+        return (panelWidth(tier) - PLAYER_INVENTORY_WIDTH) / 2;
     }
 
     /** 工厂的能量缓存按单元数放大（每单元一份 {@code Config.enchantEnergyCapacity}）。 */
@@ -245,6 +255,11 @@ public class SourceEnchantingFactoryTile extends SourceEnchantingRoomTile {
     /** 右边缘能量条 x。 */
     public int powerBarX() {
         return powerBarX(tier());
+    }
+
+    /** 玩家背包首格 x（面板内居中）。 */
+    public int inventoryX() {
+        return inventoryX(tier());
     }
 
     /** 单元数（界面按它遍历，与 {@link #unitCount()} 同义）。 */

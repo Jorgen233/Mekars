@@ -20,7 +20,7 @@ public class SourceEnchantingFactoryContainer extends MekanismTileContainer<Sour
 
     @Override
     protected int getInventoryXOffset() {
-        return SourceEnchantingFactoryTile.INVENTORY_X;
+        return SourceEnchantingFactoryTile.inventoryX(tile.tier());
     }
 
     @Override

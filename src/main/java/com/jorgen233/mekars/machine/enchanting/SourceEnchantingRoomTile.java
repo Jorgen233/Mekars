@@ -25,6 +25,7 @@ import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.BasicInventorySlot;
@@ -250,13 +251,18 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             final int unitIndex = unit;
             List<BasicInventorySlot> reds = new ArrayList<>(RED_SLOT_COUNT);
             for (int slot = 0; slot < RED_SLOT_COUNT; slot++) {
-                reds.add(builder.addSlot(EnchantSlots.input(listenerForContentChange(unit, listener),
+                BasicInventorySlot red = builder.addSlot(EnchantSlots.input(listenerForContentChange(unit, listener),
                         redSlotX(unit, slot), redSlotY(unit, slot),
-                        () -> isUnitLocked(unitIndex))));
+                        () -> isUnitLocked(unitIndex)));
+                // 侧配置窗口按槽位类型给槽位上色：红格必须标成输入，否则会画成普通槽
+                red.setSlotType(ContainerSlotType.INPUT);
+                reds.add(red);
             }
             redsByUnit.add(List.copyOf(reds));
-            reagents.add(builder.addSlot(EnchantSlots.reagent(listenerForReagent(unit, listener),
-                    reagentSlotX(unit), reagentSlotY(unit))));
+            BasicInventorySlot reagent = builder.addSlot(EnchantSlots.reagent(listenerForReagent(unit, listener),
+                    reagentSlotX(unit), reagentSlotY(unit)));
+            reagent.setSlotType(ContainerSlotType.EXTRA);
+            reagents.add(reagent);
             outputs.add(builder.addSlot(OutputInventorySlot.at(listener, outputSlotX(unit), outputSlotY(unit))));
         }
         unitRedSlots = List.copyOf(redsByUnit);

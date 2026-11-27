@@ -1,7 +1,7 @@
 package com.jorgen233.mekars.registry;
 
 import com.jorgen233.mekars.MekArsMod;
-import com.jorgen233.mekars.block.ItemBlockImbuementFactory;
+import com.jorgen233.mekars.block.ItemBlockMekarsFactory;
 import com.jorgen233.mekars.block.MekarsMachineBlock;
 import com.jorgen233.mekars.relay.MekarsRelayBlock;
 import com.jorgen233.mekars.relay.MekarsRelayItem;
@@ -91,10 +91,11 @@ public final class ModBlocks {
     private static Map<FactoryTier, BlockRegistryObject<?, ?>> registerSourceEnchantingFactories() {
         Map<FactoryTier, BlockRegistryObject<?, ?>> factories = new EnumMap<>(FactoryTier.class);
         for (FactoryTier tier : ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS) {
-            factories.put(tier, withItemSlots(MACHINES.registerDetails(
+            factories.put(tier, withItemSlots(MACHINES.register(
                     tier.getBaseTier().getLowerName() + "_source_enchanting_factory",
                     () -> new MekarsMachineBlock<>(ModBlockTypes.getSourceEnchantingFactoryType(tier),
-                            props -> props.mapColor(MapColor.METAL))),
+                            props -> props.mapColor(MapColor.METAL)),
+                    ItemBlockMekarsFactory::new),
                     slots -> {
                         // 顺序与 SourceEnchantingFactoryTile 的建槽顺序一致：每单元 8 红格 + 黄格 + 蓝格
                         for (int unit = 0; unit < tier.processes; unit++) {
@@ -144,7 +145,7 @@ public final class ModBlocks {
     /**
      * 四档魔源灌注工厂方块：{@code mekars:<tier>_imbuement_factory}。
      *
-     * <p>方块物品用 {@link ItemBlockImbuementFactory}，物品名按等级着色。</p>
+     * <p>方块物品用 {@link ItemBlockMekarsFactory}，物品名按等级着色。</p>
      */
     private static final Map<FactoryTier, BlockRegistryObject<?, ?>> IMBUEMENT_FACTORIES = registerImbuementFactories();
 
@@ -154,7 +155,7 @@ public final class ModBlocks {
             factories.put(tier, withItemSlots(MACHINES.register(
                     tier.getBaseTier().getLowerName() + "_imbuement_factory",
                     () -> new MekarsMachineBlock<>(ModBlockTypes.getImbuementFactoryType(tier), props -> props.mapColor(MapColor.METAL)),
-                    ItemBlockImbuementFactory::new),
+                    ItemBlockMekarsFactory::new),
                     // 顺序与 ImbuementFactoryTile#addSlots 一致：每并行槽「输出 + 输入」，然后源槽、8 个基座、能量
                     slots -> {
                         for (int process = 0; process < tier.processes; process++) {
@@ -180,7 +181,7 @@ public final class ModBlocks {
      * 德格米模拟工厂方块：{@code mekars:<tier>_drygmy_simulator_factory}。
      *
      * <p>档位取自 {@link ModBlockTypes#DRYGMY_FACTORY_TIERS}（当前只有基础档）；方块物品用
-     * {@link ItemBlockImbuementFactory}，物品名按等级着色。</p>
+     * {@link ItemBlockMekarsFactory}，物品名按等级着色。</p>
      */
     private static final Map<FactoryTier, BlockRegistryObject<?, ?>> DRYGMY_FACTORIES = registerDrygmyFactories();
 
@@ -191,7 +192,7 @@ public final class ModBlocks {
                     tier.getBaseTier().getLowerName() + "_drygmy_simulator_factory",
                     () -> new MekarsMachineBlock<>(ModBlockTypes.getDrygmyFactoryType(tier),
                             props -> props.mapColor(MapColor.METAL)),
-                    ItemBlockImbuementFactory::new),
+                    ItemBlockMekarsFactory::new),
                     // 顺序与 DrygmySimulatorFactoryTile 的建槽顺序一致：每并行槽一只罐、每槽 2 列 × 3 行产物，然后源槽、能量
                     slots -> slots.addBasic(tier.processes).addOutput(tier.processes * 6).addBasic(1).addEnergy()));
         }
@@ -211,7 +212,7 @@ public final class ModBlocks {
     /**
      * 四档魔源转化工厂方块：{@code mekars:<tier>_source_converter_factory}。
      *
-     * <p>方块物品用 {@link ItemBlockImbuementFactory}，物品名按等级着色。</p>
+     * <p>方块物品用 {@link ItemBlockMekarsFactory}，物品名按等级着色。</p>
      */
     private static final Map<FactoryTier, BlockRegistryObject<?, ?>> SOURCE_CONVERTER_FACTORIES =
             registerSourceConverterFactories();
@@ -222,7 +223,7 @@ public final class ModBlocks {
             factories.put(tier, withItemSlots(MACHINES.register(
                     tier.getBaseTier().getLowerName() + "_source_converter_factory",
                     () -> new MekarsMachineBlock<>(ModBlockTypes.getSourceConverterFactoryType(tier), props -> props.mapColor(MapColor.METAL)),
-                    ItemBlockImbuementFactory::new),
+                    ItemBlockMekarsFactory::new),
                     // 顺序与 SourceConverterFactoryTile#addSlots 一致：每并行槽一个输入，最后一个源罐
                     slots -> slots.addInput(tier.processes).addBasic(1)));
         }
