@@ -10,15 +10,20 @@ import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarBlock;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarItem;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
+import mekanism.common.attachments.containers.ContainerType;
+import mekanism.common.attachments.containers.item.ItemSlotsBuilder;
 import mekanism.common.registration.impl.BlockDeferredRegister;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.tier.FactoryTier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.MapColor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * 方块注册表。
@@ -41,29 +46,38 @@ public final class ModBlocks {
     public static final BlockDeferredRegister RELAYS = new BlockDeferredRegister(MekArsMod.MODID);
 
     /** 魔源发电机方块：{@code mekars:source_generator}。 */
-    public static final BlockRegistryObject<?, ?> SOURCE_GENERATOR = MACHINES.registerDetails(
+    public static final BlockRegistryObject<?, ?> SOURCE_GENERATOR = withItemSlots(MACHINES.registerDetails(
             "source_generator",
-            () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_GENERATOR_TYPE, props -> props.mapColor(MapColor.METAL)));
+            () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_GENERATOR_TYPE, props -> props.mapColor(MapColor.METAL))),
+            slots -> slots.addBasic(1).addEnergy());
 
     /** 魔源灌注机方块：{@code mekars:imbuement_machine}。 */
-    public static final BlockRegistryObject<?, ?> IMBUEMENT_MACHINE = MACHINES.registerDetails(
+    public static final BlockRegistryObject<?, ?> IMBUEMENT_MACHINE = withItemSlots(MACHINES.registerDetails(
             "imbuement_machine",
-            () -> new MekarsMachineBlock<>(ModBlockTypes.IMBUEMENT_MACHINE_TYPE, props -> props.mapColor(MapColor.METAL)));
+            () -> new MekarsMachineBlock<>(ModBlockTypes.IMBUEMENT_MACHINE_TYPE, props -> props.mapColor(MapColor.METAL))),
+            // 顺序与 ImbuementMachineTile#getInitialInventory 一致：源槽、主输入、8 个基座、输出、能量
+            slots -> slots.addBasic(1).addInput(1).addBasic(8).addOutput(1).addEnergy());
 
     /** 魔源转化机方块：{@code mekars:source_converter}。 */
-    public static final BlockRegistryObject<?, ?> SOURCE_CONVERTER = MACHINES.registerDetails(
+    public static final BlockRegistryObject<?, ?> SOURCE_CONVERTER = withItemSlots(MACHINES.registerDetails(
             "source_converter",
-            () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_CONVERTER_TYPE, props -> props.mapColor(MapColor.METAL)));
+            () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_CONVERTER_TYPE, props -> props.mapColor(MapColor.METAL))),
+            // 顺序与 SourceConverterTile#getInitialInventory 一致：主输入、能量、源罐
+            slots -> slots.addInput(1).addEnergy().addBasic(1));
 
     /** 德格米模拟仓方块：{@code mekars:drygmy_simulator}。 */
-    public static final BlockRegistryObject<?, ?> DRYGMY_SIMULATOR = MACHINES.registerDetails(
+    public static final BlockRegistryObject<?, ?> DRYGMY_SIMULATOR = withItemSlots(MACHINES.registerDetails(
             "drygmy_simulator",
-            () -> new MekarsMachineBlock<>(ModBlockTypes.DRYGMY_SIMULATOR_TYPE, props -> props.mapColor(MapColor.METAL)));
+            () -> new MekarsMachineBlock<>(ModBlockTypes.DRYGMY_SIMULATOR_TYPE, props -> props.mapColor(MapColor.METAL))),
+            // 顺序与 DrygmySimulatorTile#getInitialInventory 一致：源槽、罐槽、6 个产物格、能量
+            slots -> slots.addBasic(1).addBasic(1).addOutput(6).addEnergy());
 
     /** 魔源附魔室方块：{@code mekars:source_enchanting_room}。 */
-    public static final BlockRegistryObject<?, ?> SOURCE_ENCHANTING_ROOM = MACHINES.registerDetails(
+    public static final BlockRegistryObject<?, ?> SOURCE_ENCHANTING_ROOM = withItemSlots(MACHINES.registerDetails(
             "source_enchanting_room",
-            () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_ENCHANTING_ROOM_TYPE, props -> props.mapColor(MapColor.METAL)));
+            () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_ENCHANTING_ROOM_TYPE, props -> props.mapColor(MapColor.METAL))),
+            // 顺序与 SourceEnchantingRoomTile#getInitialInventory 一致：8 红格、黄格、蓝格、罐槽、能量
+            slots -> slots.addInput(8).addBasic(1).addOutput(1).addBasic(1).addEnergy());
 
     /**
      * 魔源附魔工厂方块：{@code mekars:<tier>_source_enchanting_factory}。
@@ -77,12 +91,43 @@ public final class ModBlocks {
     private static Map<FactoryTier, BlockRegistryObject<?, ?>> registerSourceEnchantingFactories() {
         Map<FactoryTier, BlockRegistryObject<?, ?>> factories = new EnumMap<>(FactoryTier.class);
         for (FactoryTier tier : ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS) {
-            factories.put(tier, MACHINES.registerDetails(
+            factories.put(tier, withItemSlots(MACHINES.registerDetails(
                     tier.getBaseTier().getLowerName() + "_source_enchanting_factory",
                     () -> new MekarsMachineBlock<>(ModBlockTypes.getSourceEnchantingFactoryType(tier),
-                            props -> props.mapColor(MapColor.METAL))));
+                            props -> props.mapColor(MapColor.METAL))),
+                    slots -> {
+                        // 顺序与 SourceEnchantingFactoryTile 的建槽顺序一致：每单元 8 红格 + 黄格 + 蓝格
+                        for (int unit = 0; unit < tier.processes; unit++) {
+                            slots.addInput(8).addBasic(1).addOutput(1);
+                        }
+                        slots.addBasic(1).addEnergy();
+                    }));
         }
         return factories;
+    }
+
+    /**
+     * 给机器物品补上「随身物品栏」的默认槽位构造器（{@code ContainerType.ITEM}）。
+     *
+     * <p>Mek 的机器方块带 {@code AttributeInventory}，破坏时战利品表会把机器内的槽位内容写进物品的
+     * {@code mekanism:items} 组件。若物品侧没有对应的槽位构造器，任何读取该组件的行为都会抛
+     * {@code IllegalArgumentException: No known containers for item ...}——例如悬停出详情、
+     * 或 AE2 样板供应器渲染样板里的机器物品。</p>
+     *
+     * <p><b>槽位数与顺序必须与方块实体建槽完全一致</b>：{@code TileEntityMekanism#applyInventorySlots}
+     * 只在数量相等时按索引还原，数量对不上会静默丢失内容。这里不模拟原槽位的谓词（还原走
+     * {@code setStackUnchecked} 本来也绕过校验），只保证数量与次序。</p>
+     *
+     * @param block  已注册的机器方块
+     * @param slots  按方块实体建槽顺序追加槽位的构造器
+     */
+    private static <B extends Block, I extends Item> BlockRegistryObject<B, I> withItemSlots(
+            BlockRegistryObject<B, I> block, Consumer<ItemSlotsBuilder> slots) {
+        return block.forItemHolder(holder -> holder.addAttachmentOnlyContainers(ContainerType.ITEM, () -> {
+            ItemSlotsBuilder builder = ItemSlotsBuilder.builder();
+            slots.accept(builder);
+            return builder.build();
+        }));
     }
 
     /** 某一档的附魔工厂方块；未接入的档位返回 {@code null}。 */
@@ -106,10 +151,17 @@ public final class ModBlocks {
     private static Map<FactoryTier, BlockRegistryObject<?, ?>> registerImbuementFactories() {
         Map<FactoryTier, BlockRegistryObject<?, ?>> factories = new EnumMap<>(FactoryTier.class);
         for (FactoryTier tier : FactoryTier.values()) {
-            factories.put(tier, MACHINES.register(
+            factories.put(tier, withItemSlots(MACHINES.register(
                     tier.getBaseTier().getLowerName() + "_imbuement_factory",
                     () -> new MekarsMachineBlock<>(ModBlockTypes.getImbuementFactoryType(tier), props -> props.mapColor(MapColor.METAL)),
-                    ItemBlockImbuementFactory::new));
+                    ItemBlockImbuementFactory::new),
+                    // 顺序与 ImbuementFactoryTile#addSlots 一致：每并行槽「输出 + 输入」，然后源槽、8 个基座、能量
+                    slots -> {
+                        for (int process = 0; process < tier.processes; process++) {
+                            slots.addOutput(1).addInput(1);
+                        }
+                        slots.addBasic(1).addBasic(8).addEnergy();
+                    }));
         }
         return factories;
     }
@@ -135,11 +187,13 @@ public final class ModBlocks {
     private static Map<FactoryTier, BlockRegistryObject<?, ?>> registerDrygmyFactories() {
         Map<FactoryTier, BlockRegistryObject<?, ?>> factories = new EnumMap<>(FactoryTier.class);
         for (FactoryTier tier : ModBlockTypes.DRYGMY_FACTORY_TIERS) {
-            factories.put(tier, MACHINES.register(
+            factories.put(tier, withItemSlots(MACHINES.register(
                     tier.getBaseTier().getLowerName() + "_drygmy_simulator_factory",
                     () -> new MekarsMachineBlock<>(ModBlockTypes.getDrygmyFactoryType(tier),
                             props -> props.mapColor(MapColor.METAL)),
-                    ItemBlockImbuementFactory::new));
+                    ItemBlockImbuementFactory::new),
+                    // 顺序与 DrygmySimulatorFactoryTile 的建槽顺序一致：每并行槽一只罐、每槽 2 列 × 3 行产物，然后源槽、能量
+                    slots -> slots.addBasic(tier.processes).addOutput(tier.processes * 6).addBasic(1).addEnergy()));
         }
         return factories;
     }
@@ -165,10 +219,12 @@ public final class ModBlocks {
     private static Map<FactoryTier, BlockRegistryObject<?, ?>> registerSourceConverterFactories() {
         Map<FactoryTier, BlockRegistryObject<?, ?>> factories = new EnumMap<>(FactoryTier.class);
         for (FactoryTier tier : FactoryTier.values()) {
-            factories.put(tier, MACHINES.register(
+            factories.put(tier, withItemSlots(MACHINES.register(
                     tier.getBaseTier().getLowerName() + "_source_converter_factory",
                     () -> new MekarsMachineBlock<>(ModBlockTypes.getSourceConverterFactoryType(tier), props -> props.mapColor(MapColor.METAL)),
-                    ItemBlockImbuementFactory::new));
+                    ItemBlockImbuementFactory::new),
+                    // 顺序与 SourceConverterFactoryTile#addSlots 一致：每并行槽一个输入，最后一个源罐
+                    slots -> slots.addInput(tier.processes).addBasic(1)));
         }
         return factories;
     }
