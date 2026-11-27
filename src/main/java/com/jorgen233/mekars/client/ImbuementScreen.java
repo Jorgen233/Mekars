@@ -3,6 +3,7 @@ package com.jorgen233.mekars.client;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.menu.ImbuementMachineContainer;
 import mekanism.client.gui.element.GuiDumpButton;
+import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
@@ -83,6 +84,8 @@ public class ImbuementScreen extends AbstractImbuementScreen<ImbuementMachineTil
         addRenderableWidget(new GuiSourceBar(this, SOURCE_BAR_X, SOURCE_BAR_Y, SOURCE_BAR_WIDTH, SOURCE_BAR_HEIGHT,
                 tile::getSource, tile::getSourceCapacity));
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
+        // 左下角能量页签（与灌注工厂一致）：显示缓存与耗电
+        addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
         addRenderableWidget(new GuiProgress(tile::getScaledProgress, ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
         // 停机原因：右侧（含红石控制条件）
         addRenderableWidget(new GuiWarningTab(this, new GuiImbuementWarnings(tile::getFlags, ImbuementWarnings.redstoneBlocked(tile)), false));
