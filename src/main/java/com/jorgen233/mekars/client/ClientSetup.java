@@ -7,6 +7,7 @@ import com.jorgen233.mekars.client.relay.MekarsRelayBlockGeoModel;
 import com.jorgen233.mekars.menu.DrygmySimulatorFactoryContainer;
 import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
+import com.jorgen233.mekars.menu.SourceEnchantingFactoryContainer;
 import com.jorgen233.mekars.registry.ModBlockEntities;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.registry.ModMenus;
@@ -45,6 +46,9 @@ public final class ClientSetup {
         event.register(ModMenus.IMBUEMENT_MACHINE.get(), ImbuementScreen::new);
         event.register(ModMenus.DRYGMY_SIMULATOR.get(), DrygmySimulatorScreen::new);
         event.register(ModMenus.SOURCE_ENCHANTING_ROOM.get(), SourceEnchantingRoomScreen::new);
+        for (ContainerTypeRegistryObject<SourceEnchantingFactoryContainer> factory : ModMenus.getSourceEnchantingFactories()) {
+            event.register(factory.get(), SourceEnchantingFactoryScreen::new);
+        }
         // 德格米模拟工厂：已实装档位共用一个屏幕类
         for (ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer> factory : ModMenus.getDrygmyFactories()) {
             event.register(factory.get(), DrygmySimulatorFactoryScreen::new);

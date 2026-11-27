@@ -48,6 +48,10 @@ public final class ModCreativeTabs {
                         for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceConverterFactories()) {
                             output.accept(factory.get());
                         }
+                        // 已实装的附魔工厂档位
+                        for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceEnchantingFactories()) {
+                            output.accept(factory.get());
+                        }
                         // 四档魔源罐按等级顺序排列
                         for (BlockRegistryObject<MekarsSourceJarBlock, MekarsSourceJarItem> jar : ModBlocks.getSourceJars()) {
                             output.accept(jar);

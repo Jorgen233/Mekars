@@ -4,6 +4,7 @@ import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingFactoryTile;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -16,6 +17,7 @@ import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.content.blocktype.Machine;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tier.FactoryTier;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -119,6 +121,43 @@ public final class ModBlockTypes {
             .withEnergyConfig(SourceEnchantingRoomTile::getBaseEnergyUsage, SourceEnchantingRoomTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             .build();
+
+    /** 已接入的附魔工厂档位：目前只有基础档（3 单元），其余三档接入时把档位加进这个列表即可。 */
+    public static final List<FactoryTier> SOURCE_ENCHANTING_FACTORY_TIERS = List.of(FactoryTier.BASIC);
+
+    /**
+     * 魔源附魔工厂方块类型：{@code mekars:<tier>_source_enchanting_factory}。
+     *
+     * <p>不是 Mek 的 {@code TileEntityFactory}：附魔室的每个单元要独立匹配配方、独立进度、独立锁定，
+     * 所以工厂直接继承 {@link SourceEnchantingRoomTile}，单元数由档位决定。因此这里也不需要
+     * {@code AttributeFactoryType} / {@code AttributeTier}，只需与单机同样的能量与侧配置声明。</p>
+     *
+     * <p>耗电沿用单机的「每单元 {@code Config.enchantEnergyPerTick}」——单元各自扣电，
+     * 所以整机额定值不变；容量按单元数放大。</p>
+     */
+    private static final Map<FactoryTier, Machine<SourceEnchantingFactoryTile>> SOURCE_ENCHANTING_FACTORY_TYPES =
+            createSourceEnchantingFactoryTypes();
+
+    private static Map<FactoryTier, Machine<SourceEnchantingFactoryTile>> createSourceEnchantingFactoryTypes() {
+        Map<FactoryTier, Machine<SourceEnchantingFactoryTile>> types = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : SOURCE_ENCHANTING_FACTORY_TIERS) {
+            types.put(tier, Machine.MachineBuilder
+                    .<SourceEnchantingFactoryTile>createMachine(() -> ModBlockEntities.getSourceEnchantingFactory(tier),
+                            MekarsLang.DESCRIPTION_SOURCE_ENCHANTING_FACTORY)
+                    .withGui(() -> ModMenus.getSourceEnchantingFactory(tier))
+                    .withEnergyConfig(SourceEnchantingFactoryTile::getBaseEnergyUsage,
+                            () -> SourceEnchantingFactoryTile.getBaseEnergyCapacity(tier))
+                    .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
+                    .build());
+        }
+        return types;
+    }
+
+    /** 某一档的附魔工厂方块类型；未接入的档位返回 {@code null}。 */
+    @Nullable
+    public static Machine<SourceEnchantingFactoryTile> getSourceEnchantingFactoryType(FactoryTier tier) {
+        return SOURCE_ENCHANTING_FACTORY_TYPES.get(tier);
+    }
 
     /**
      * 四档魔源灌注工厂方块类型：{@code mekars:<tier>_imbuement_factory}。

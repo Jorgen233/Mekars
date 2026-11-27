@@ -14,7 +14,9 @@ import mekanism.common.registration.impl.BlockDeferredRegister;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.tier.FactoryTier;
 import net.minecraft.world.level.material.MapColor;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -62,6 +64,37 @@ public final class ModBlocks {
     public static final BlockRegistryObject<?, ?> SOURCE_ENCHANTING_ROOM = MACHINES.registerDetails(
             "source_enchanting_room",
             () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_ENCHANTING_ROOM_TYPE, props -> props.mapColor(MapColor.METAL)));
+
+    /**
+     * 魔源附魔工厂方块：{@code mekars:<tier>_source_enchanting_factory}。
+     *
+     * <p>只注册 {@link ModBlockTypes#SOURCE_ENCHANTING_FACTORY_TIERS} 里列出的档位；其余档位接入时
+     * 把档位加进那个列表即可，注册、方块实体、容器与资源按同一条线扩。</p>
+     */
+    private static final Map<FactoryTier, BlockRegistryObject<?, ?>> SOURCE_ENCHANTING_FACTORIES =
+            registerSourceEnchantingFactories();
+
+    private static Map<FactoryTier, BlockRegistryObject<?, ?>> registerSourceEnchantingFactories() {
+        Map<FactoryTier, BlockRegistryObject<?, ?>> factories = new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS) {
+            factories.put(tier, MACHINES.registerDetails(
+                    tier.getBaseTier().getLowerName() + "_source_enchanting_factory",
+                    () -> new MekarsMachineBlock<>(ModBlockTypes.getSourceEnchantingFactoryType(tier),
+                            props -> props.mapColor(MapColor.METAL))));
+        }
+        return factories;
+    }
+
+    /** 某一档的附魔工厂方块；未接入的档位返回 {@code null}。 */
+    @Nullable
+    public static BlockRegistryObject<?, ?> getSourceEnchantingFactory(FactoryTier tier) {
+        return SOURCE_ENCHANTING_FACTORIES.get(tier);
+    }
+
+    /** 已接入的全部附魔工厂方块（创造物品栏与能力注册按它遍历）。 */
+    public static Collection<BlockRegistryObject<?, ?>> getSourceEnchantingFactories() {
+        return SOURCE_ENCHANTING_FACTORIES.values();
+    }
 
     /**
      * 四档魔源灌注工厂方块：{@code mekars:<tier>_imbuement_factory}。

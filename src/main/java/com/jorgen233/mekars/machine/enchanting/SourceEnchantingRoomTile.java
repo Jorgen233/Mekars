@@ -264,10 +264,30 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         unitOutputSlots = List.copyOf(outputs);
         unitProgress = progress;
         jarSlot = builder.addSlot(EnchantSlots.jar(listenerForJar(listener),
-                SLOT_JAR_X, SLOT_JAR_Y, this::onJarRemoved));
+                jarSlotX(), jarSlotY(), this::onJarRemoved));
         energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener,
-                SLOT_ENERGY_X, SLOT_ENERGY_Y));
+                energySlotX(), energySlotY()));
         return builder.build();
+    }
+
+    /** 罐槽的 x（工厂把它挪到左下角，覆写本方法）。 */
+    protected int jarSlotX() {
+        return SLOT_JAR_X;
+    }
+
+    /** 罐槽的 y。 */
+    protected int jarSlotY() {
+        return SLOT_JAR_Y;
+    }
+
+    /** 能量槽的 x（工厂把它挪到左上角）。 */
+    protected int energySlotX() {
+        return SLOT_ENERGY_X;
+    }
+
+    /** 能量槽的 y。 */
+    protected int energySlotY() {
+        return SLOT_ENERGY_Y;
     }
 
     // ------------------------------------------------------------------

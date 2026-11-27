@@ -179,7 +179,8 @@ public class SourceEnchantingRoomScreen
             return;
         }
         graphics.renderItem(ghost, x, y);
-        graphics.fill(x, y, x + 16, y + 16, GHOST_VEIL_Z, GHOST_VEIL);
+        // 蒙层对齐槽底（槽底画在物品坐标左上各 1px 处），否则会整体偏 (1,1)
+        graphics.fill(x - 1, y - 1, x + 17, y + 17, GHOST_VEIL_Z, GHOST_VEIL);
     }
 
     private ItemStack jarGhost() {

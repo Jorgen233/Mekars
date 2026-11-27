@@ -39,10 +39,20 @@ public final class GuiEnchantLockFrame {
      * @param h 框高（≥ 8）
      */
     public static void render(GuiGraphics guiGraphics, Font font, int x, int y, int w, int h) {
+        render(guiGraphics, font, x, y, w, h, y + h + 2);
+    }
+
+    /**
+     * 画框与标注，并把标注放到指定的 y。
+     *
+     * <p>工厂的每列框下方紧接着底部横向魔源条，用默认的「框底 +2」会让红字压到条纹上，
+     * 所以那一侧由调用方给出更靠上的标注位置。</p>
+     */
+    public static void render(GuiGraphics guiGraphics, Font font, int x, int y, int w, int h, int labelY) {
         drawNineSlice(guiGraphics, x, y, w, h);
         Component label = Component.translatable("mekars.enchant.locked");
         int labelWidth = font.width(label);
-        guiGraphics.drawString(font, label, x + (w - labelWidth) / 2, y + h + 2, TEXT_COLOR, false);
+        guiGraphics.drawString(font, label, x + (w - labelWidth) / 2, labelY, TEXT_COLOR, false);
     }
 
     /** 把 9×9 单元画到目标矩形：四角用贴图切片，四条边用 1px 直线填色。

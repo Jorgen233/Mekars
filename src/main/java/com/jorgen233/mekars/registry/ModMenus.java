@@ -5,6 +5,7 @@ import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingFactoryTile;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -15,12 +16,15 @@ import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.menu.ImbuementMachineContainer;
 import com.jorgen233.mekars.menu.SourceConverterContainer;
 import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
+import com.jorgen233.mekars.menu.SourceEnchantingFactoryContainer;
 import com.jorgen233.mekars.menu.SourceEnchantingRoomContainer;
 import com.jorgen233.mekars.menu.SourceGeneratorContainer;
 import mekanism.common.registration.impl.ContainerTypeDeferredRegister;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import mekanism.common.tier.FactoryTier;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -57,6 +61,39 @@ public final class ModMenus {
     public static final ContainerTypeRegistryObject<SourceEnchantingRoomContainer> SOURCE_ENCHANTING_ROOM =
             CONTAINERS.register("source_enchanting_room", SourceEnchantingRoomTile.class,
                     SourceEnchantingRoomContainer::new);
+
+    /**
+     * 魔源附魔工厂的容器类型：{@code mekars:<tier>_source_enchanting_factory}。
+     *
+     * <p>按 {@link ModBlockTypes#SOURCE_ENCHANTING_FACTORY_TIERS} 注册，容器本身四档共用。</p>
+     */
+    private static final Map<FactoryTier, ContainerTypeRegistryObject<SourceEnchantingFactoryContainer>>
+            SOURCE_ENCHANTING_FACTORIES = registerSourceEnchantingFactories();
+
+    private static Map<FactoryTier, ContainerTypeRegistryObject<SourceEnchantingFactoryContainer>>
+    registerSourceEnchantingFactories() {
+        Map<FactoryTier, ContainerTypeRegistryObject<SourceEnchantingFactoryContainer>> factories =
+                new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS) {
+            factories.put(tier, CONTAINERS.register(
+                    tier.getBaseTier().getLowerName() + "_source_enchanting_factory",
+                    SourceEnchantingFactoryTile.class, SourceEnchantingFactoryContainer::new));
+        }
+        return factories;
+    }
+
+    /** 某一档的附魔工厂容器类型；未接入的档位返回 {@code null}。 */
+    @Nullable
+    public static ContainerTypeRegistryObject<SourceEnchantingFactoryContainer> getSourceEnchantingFactory(
+            FactoryTier tier) {
+        return SOURCE_ENCHANTING_FACTORIES.get(tier);
+    }
+
+    /** 已接入的全部附魔工厂容器类型（客户端注册屏幕按它遍历）。 */
+    public static Collection<ContainerTypeRegistryObject<SourceEnchantingFactoryContainer>>
+    getSourceEnchantingFactories() {
+        return SOURCE_ENCHANTING_FACTORIES.values();
+    }
 
     /**
      * 四档魔源灌注工厂的容器类型：{@code mekars:<tier>_imbuement_factory}。

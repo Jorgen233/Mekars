@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingFactoryTile;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -24,7 +25,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -85,6 +88,40 @@ public final class ModBlockEntities {
             .serverTicker(TileEntityMekanism::tickServer)
             .withSimple(Capabilities.CONFIG_CARD)
             .build();
+
+    /**
+     * 魔源附魔工厂的方块实体类型：{@code mekars:<tier>_source_enchanting_factory}。
+     *
+     * <p>各档共用同一个 {@link SourceEnchantingFactoryTile}，等级由所在方块反查，所以这里只是把方块传进去。</p>
+     */
+    private static final Map<FactoryTier, TileEntityTypeRegistryObject<SourceEnchantingFactoryTile>>
+            SOURCE_ENCHANTING_FACTORIES = registerSourceEnchantingFactories();
+
+    private static Map<FactoryTier, TileEntityTypeRegistryObject<SourceEnchantingFactoryTile>>
+    registerSourceEnchantingFactories() {
+        Map<FactoryTier, TileEntityTypeRegistryObject<SourceEnchantingFactoryTile>> factories =
+                new EnumMap<>(FactoryTier.class);
+        for (FactoryTier tier : ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS) {
+            BlockRegistryObject<?, ?> block = ModBlocks.getSourceEnchantingFactory(tier);
+            factories.put(tier, TYPES.mekBuilder(block, (pos, state) -> new SourceEnchantingFactoryTile(block, pos, state))
+                    .clientTicker(TileEntityMekanism::tickClient)
+                    .serverTicker(TileEntityMekanism::tickServer)
+                    .withSimple(Capabilities.CONFIG_CARD)
+                    .build());
+        }
+        return factories;
+    }
+
+    /** 某一档的附魔工厂方块实体类型；未接入的档位返回 {@code null}。 */
+    @Nullable
+    public static TileEntityTypeRegistryObject<SourceEnchantingFactoryTile> getSourceEnchantingFactory(FactoryTier tier) {
+        return SOURCE_ENCHANTING_FACTORIES.get(tier);
+    }
+
+    /** 已接入的全部附魔工厂方块实体类型。 */
+    public static Collection<TileEntityTypeRegistryObject<SourceEnchantingFactoryTile>> getSourceEnchantingFactories() {
+        return SOURCE_ENCHANTING_FACTORIES.values();
+    }
 
     /**
      * 四档魔源灌注工厂的方块实体类型：{@code mekars:<tier>_imbuement_factory}。
