@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingFactoryTile;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -80,6 +81,13 @@ public final class ModCapabilities {
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.SOURCE_ENCHANTING_ROOM.get(),
                 SourceEnchantingRoomTile::getSourceCapForSide);
+        // 四档附魔工厂同样吃魔源：六面判定与单机一致（漏注册会让外部源输入直接失效）
+        for (TileEntityTypeRegistryObject<SourceEnchantingFactoryTile> factory : ModBlockEntities.getSourceEnchantingFactories()) {
+            event.registerBlockEntity(
+                    CapabilityRegistry.SOURCE_CAPABILITY,
+                    factory.get(),
+                    SourceEnchantingFactoryTile::getSourceCapForSide);
+        }
         // 四档魔源罐：与 Ars 源罐一致，任意面都返回自身的 SourceStorage（中继器 / ArsEng 可直接收发）
         for (SourceJarTier tier : SourceJarTier.values()) {
             event.registerBlockEntity(
