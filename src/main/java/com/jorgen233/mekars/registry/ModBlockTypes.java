@@ -7,6 +7,7 @@ import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
+import mekanism.api.Upgrade;
 import mekanism.common.block.attribute.AttributeFactoryType;
 import mekanism.common.block.attribute.AttributeTier;
 import mekanism.common.block.attribute.AttributeUpgradeable;
@@ -40,13 +41,15 @@ public final class ModBlockTypes {
      *   <li>{@code withEnergyConfig(usage, storage)}：参数顺序是「先耗电、后容量」，
      *       发电机不耗电（usage = 0），容量取 {@code Config.energyCapacity}；</li>
      *   <li>不声明侧配置：发电机和热力发电机一样只有正面一个出电面，界面里也没有侧配置 / 物流页签；</li>
-     *   <li>升级卡走 {@code Machine} 自带的默认升级支持，不额外调 {@code withSupportedUpgrades}。</li>
+     *   <li>升级卡：与 Mek 所有发电机一致，**只支持降噪（MUFFLING）**；速度与能量卡在此方块上不受支持；</li>
      * </ul>
      */
     public static final Machine<SourceGeneratorTile> SOURCE_GENERATOR_TYPE = Machine.MachineBuilder
             .createMachine(() -> ModBlockEntities.SOURCE_GENERATOR, MekarsLang.DESCRIPTION_SOURCE_GENERATOR)
             .withGui(() -> ModMenus.SOURCE_GENERATOR)
             .withEnergyConfig(SourceGeneratorTile::getBaseEnergyUsage, SourceGeneratorTile::getBaseEnergyCapacity)
+            // 与 Mek 所有发电机一致：只吃降噪升级，不吃速度 / 能量（发电机没有加工周期，也没有可放大的容量语义）
+            .withSupportedUpgrades(Upgrade.MUFFLING)
             .build();
 
     /**
