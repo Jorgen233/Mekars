@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aba",
+    "ece",
+    "ada"
+  ],
+  "key": {
+    "a": {
+      "item": "ars_nouveau:arcane_pedestal"
+    },
+    "b": {
+      "item": "ars_nouveau:enchanting_apparatus"
+    },
+    "c": {
+      "item": "ars_nouveau:arcane_core"
+    },
+    "d": {
+      "tag": "mekars:enchanting_room_jars"
+    },
+    "e": {
+      "item": "ars_nouveau:manipulation_essence"
+    }
+  },
+  "result": {
+    "id": "mekars:source_enchanting_room",
+    "count": 1
+  }
+}

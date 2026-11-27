@@ -137,5 +137,9 @@
   "mekars.drygmy.tab.loot_nbt.on": "On",
   "mekars.drygmy.tab.loot_nbt.off": "Off",
   "mekars.drygmy.tab.loot_nbt.on_hint": "Produces NBT loot",
-  "mekars.drygmy.tab.loot_nbt.off_hint": "Does not produce NBT loot"
+  "mekars.drygmy.tab.loot_nbt.off_hint": "Does not produce NBT loot",
+  "block.mekars.source_enchanting_room": "Source Enchanting Room",
+  "container.mekars.source_enchanting_room": "Source Enchanting Room",
+  "mekars.description.source_enchanting_room": "Fill the 8 red slots with pedestal items and the yellow slot with the apparatus reagent to craft Enchanting Apparatus recipes.",
+  "description.mekars.source_enchanting_room": "Fill the 8 red slots with pedestal items and the yellow slot with the apparatus reagent to craft Enchanting Apparatus recipes."
 }

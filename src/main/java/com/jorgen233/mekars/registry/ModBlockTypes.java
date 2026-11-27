@@ -4,6 +4,7 @@ import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
@@ -101,6 +102,21 @@ public final class ModBlockTypes {
             .withEnergyConfig(DrygmySimulatorTile::getBaseEnergyUsage, DrygmySimulatorTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             .with(new AttributeUpgradeable(() -> ModBlocks.getDrygmyFactory(FactoryTier.BASIC)))
+            .build();
+
+    /**
+     * 魔源附魔室的方块类型：{@code mekars:source_enchanting_room}。
+     *
+     * <p>能量参数按「先耗电、后容量」传入，取 {@code Config.enchant*}（默认 200 FE/t、40,000 FE）。
+     * 侧配置声明物品与能量两类，顺序即界面页签顺序：物品 → 电力；魔源那一页随后接入。</p>
+     *
+     * <p>安装器升级链：附魔室 → 基础附魔工厂，随工厂一同接入。</p>
+     */
+    public static final Machine<SourceEnchantingRoomTile> SOURCE_ENCHANTING_ROOM_TYPE = Machine.MachineBuilder
+            .createMachine(() -> ModBlockEntities.SOURCE_ENCHANTING_ROOM, MekarsLang.DESCRIPTION_SOURCE_ENCHANTING_ROOM)
+            .withGui(() -> ModMenus.SOURCE_ENCHANTING_ROOM)
+            .withEnergyConfig(SourceEnchantingRoomTile::getBaseEnergyUsage, SourceEnchantingRoomTile::getBaseEnergyCapacity)
+            .withSideConfig(TransmissionType.ITEM, TransmissionType.ENERGY)
             .build();
 
     /**

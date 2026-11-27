@@ -5,6 +5,7 @@ import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
@@ -14,6 +15,7 @@ import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.menu.ImbuementMachineContainer;
 import com.jorgen233.mekars.menu.SourceConverterContainer;
 import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
+import com.jorgen233.mekars.menu.SourceEnchantingRoomContainer;
 import com.jorgen233.mekars.menu.SourceGeneratorContainer;
 import mekanism.common.registration.impl.ContainerTypeDeferredRegister;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
@@ -50,6 +52,11 @@ public final class ModMenus {
     /** 德格米模拟仓的容器类型：{@code mekars:drygmy_simulator}。 */
     public static final ContainerTypeRegistryObject<DrygmySimulatorContainer> DRYGMY_SIMULATOR =
             CONTAINERS.register("drygmy_simulator", DrygmySimulatorTile.class, DrygmySimulatorContainer::new);
+
+    /** 魔源附魔室的容器类型：{@code mekars:source_enchanting_room}。 */
+    public static final ContainerTypeRegistryObject<SourceEnchantingRoomContainer> SOURCE_ENCHANTING_ROOM =
+            CONTAINERS.register("source_enchanting_room", SourceEnchantingRoomTile.class,
+                    SourceEnchantingRoomContainer::new);
 
     /**
      * 四档魔源灌注工厂的容器类型：{@code mekars:<tier>_imbuement_factory}。

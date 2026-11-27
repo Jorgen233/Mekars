@@ -44,6 +44,7 @@ public final class ClientSetup {
         event.register(ModMenus.SOURCE_CONVERTER.get(), SourceConverterScreen::new);
         event.register(ModMenus.IMBUEMENT_MACHINE.get(), ImbuementScreen::new);
         event.register(ModMenus.DRYGMY_SIMULATOR.get(), DrygmySimulatorScreen::new);
+        event.register(ModMenus.SOURCE_ENCHANTING_ROOM.get(), SourceEnchantingRoomScreen::new);
         // 德格米模拟工厂：已实装档位共用一个屏幕类
         for (ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer> factory : ModMenus.getDrygmyFactories()) {
             event.register(factory.get(), DrygmySimulatorFactoryScreen::new);

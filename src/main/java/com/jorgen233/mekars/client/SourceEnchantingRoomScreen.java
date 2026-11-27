@@ -1,0 +1,144 @@
+package com.jorgen233.mekars.client;
+
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
+import com.jorgen233.mekars.menu.SourceEnchantingRoomContainer;
+import mekanism.client.gui.GuiMekanismTile;
+import mekanism.client.gui.element.GuiDumpButton;
+import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
+import mekanism.client.gui.element.progress.GuiProgress;
+import mekanism.client.gui.element.progress.ProgressType;
+import mekanism.client.gui.element.slot.GuiSlot;
+import mekanism.client.gui.element.slot.SlotType;
+import mekanism.client.gui.element.tab.GuiEnergyTab;
+import mekanism.client.gui.element.tab.window.GuiSideConfigurationTab;
+import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
+import mekanism.common.inventory.container.slot.SlotOverlay;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 魔源附魔室的屏幕。
+ *
+ * <p>版面取自定稿设计图（{@code art/source-enchanting-room/}，坐标表见同目录 {@code 界面坐标.md}）：
+ * 左栏一条竖向魔源条、紫框魔源罐槽与 DUMP；中部 2 行 × 4 列红格 → 黄框 reagent → 右向进度箭头 →
+ * 蓝框输出；右栏绿框能量槽与右边缘能量条；底部玩家背包。</p>
+ *
+ * <p>槽底全部手工摆放（{@code dynamicSlots} 保持关闭）：Mek 自动摆放只认 {@code SlotType} 里的几种配色，
+ * 画不出紫框罐槽，所以统一走 {@link GuiTextureSlot} / {@link GuiSlot}。</p>
+ */
+public class SourceEnchantingRoomScreen
+        extends GuiMekanismTile<SourceEnchantingRoomTile, SourceEnchantingRoomContainer> {
+
+    // ------------------------------------------------------------------
+    // 布局常量：与 SourceEnchantingRoomTile 的槽位坐标、容器的背包偏移成对维护
+    // ------------------------------------------------------------------
+
+    /** 面板尺寸。 */
+    private static final int PANEL_WIDTH = 176;
+    private static final int PANEL_HEIGHT = 197;
+
+    /** 玩家背包：标签位置与容器里的偏移保持一致（首行 y=114，快捷栏 y=172）。 */
+    private static final int INVENTORY_LABEL_X = 7;
+    private static final int INVENTORY_LABEL_Y = 99;
+    private static final int INVENTORY_X = 8;
+    private static final int INVENTORY_Y = 114;
+
+    /** 竖向魔源条。 */
+    private static final int SOURCE_BAR_X = 7;
+    private static final int SOURCE_BAR_Y = 20;
+    private static final int SOURCE_BAR_WIDTH = 4;
+    private static final int SOURCE_BAR_HEIGHT = 52;
+
+    /** DUMP 按钮（清空魔源缓存）。 */
+    private static final int DUMP_X = 15;
+    private static final int DUMP_Y = 63;
+
+    /** 右向进度箭头。 */
+    private static final int PROGRESS_X = 72;
+    private static final int PROGRESS_Y = 74;
+
+    /** 右边缘竖直能量条。 */
+    private static final int POWER_BAR_X = 164;
+    private static final int POWER_BAR_Y = 20;
+
+    /** 左侧栏侧配置页签：必须存字段，关窗时 Mek 通过它复活页签。 */
+    @Nullable
+    private GuiSideConfigurationTab<SourceEnchantingRoomTile> sideConfigTab;
+    /** 左侧栏物流配置页签：同样必须存字段。 */
+    @Nullable
+    private GuiTransporterConfigTab<SourceEnchantingRoomTile> transporterTab;
+
+    public SourceEnchantingRoomScreen(SourceEnchantingRoomContainer container, Inventory inventory, Component title) {
+        super(container, inventory, title);
+        this.imageWidth = PANEL_WIDTH;
+        this.imageHeight = PANEL_HEIGHT;
+        this.inventoryLabelX = INVENTORY_LABEL_X;
+        this.inventoryLabelY = INVENTORY_LABEL_Y;
+        this.titleLabelY = 5;
+    }
+
+    @Override
+    protected void addGuiElements() {
+        // 升级 / 安全 / 红石页签由基类添加
+        super.addGuiElements();
+        addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), POWER_BAR_X, POWER_BAR_Y));
+        addRenderableWidget(new GuiSourceBar(this, SOURCE_BAR_X, SOURCE_BAR_Y, SOURCE_BAR_WIDTH, SOURCE_BAR_HEIGHT,
+                tile::getSource, tile::getSourceCapacity));
+        addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
+        addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
+        addRenderableWidget(new GuiProgress(tile::getScaledProgress, ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
+        addMachineSlots();
+        addPlayerInventorySlots();
+        this.sideConfigTab = addRenderableWidget(new GuiSideConfigurationTab<>(this, tile, () -> this.sideConfigTab));
+        this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
+    }
+
+    /** 8 个红格 + 黄格 + 产物 + 紫框罐槽 + 能量槽，坐标全部取 BE 里的常量。 */
+    private void addMachineSlots() {
+        for (int y : SourceEnchantingRoomTile.RED_SLOT_YS) {
+            for (int x : SourceEnchantingRoomTile.RED_SLOT_XS) {
+                addSlotWidget(SlotType.INPUT, null, x, y);
+            }
+        }
+        addSlotWidget(SlotType.EXTRA, null,
+                SourceEnchantingRoomTile.SLOT_REAGENT_X, SourceEnchantingRoomTile.SLOT_REAGENT_Y);
+        addSlotWidget(SlotType.OUTPUT, null,
+                SourceEnchantingRoomTile.SLOT_OUTPUT_X, SourceEnchantingRoomTile.SLOT_OUTPUT_Y);
+        addSlotWidget(SlotType.NORMAL, null,
+                SourceEnchantingRoomTile.SLOT_JAR_X, SourceEnchantingRoomTile.SLOT_JAR_Y);
+        addSlotWidget(SlotType.POWER, SlotOverlay.POWER,
+                SourceEnchantingRoomTile.SLOT_ENERGY_X, SourceEnchantingRoomTile.SLOT_ENERGY_Y);
+    }
+
+    /** 建一个槽底（槽底比物品坐标左上各多 1px）。 */
+    private GuiSlot addSlotWidget(SlotType type, @Nullable SlotOverlay overlay, int slotX, int slotY) {
+        GuiSlot widget = new GuiSlot(type, this, slotX - 1, slotY - 1);
+        if (overlay != null) {
+            widget.with(overlay);
+        }
+        addRenderableWidget(widget);
+        return widget;
+    }
+
+    /** 画玩家背包 3 行 + 快捷栏的槽底；坐标必须与容器的背包偏移一致。 */
+    private void addPlayerInventorySlots() {
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlotWidget(SlotType.NORMAL, null, INVENTORY_X + col * 18, INVENTORY_Y + row * 18);
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            addSlotWidget(SlotType.NORMAL, null, INVENTORY_X + col * 18, INVENTORY_Y + 58);
+        }
+    }
+
+    @Override
+    protected void drawForegroundText(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
+        renderTitleText(graphics);
+        renderInventoryText(graphics);
+        super.drawForegroundText(graphics, mouseX, mouseY);
+    }
+}

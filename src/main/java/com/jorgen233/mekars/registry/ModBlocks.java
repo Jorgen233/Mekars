@@ -58,6 +58,11 @@ public final class ModBlocks {
             "drygmy_simulator",
             () -> new MekarsMachineBlock<>(ModBlockTypes.DRYGMY_SIMULATOR_TYPE, props -> props.mapColor(MapColor.METAL)));
 
+    /** 魔源附魔室方块：{@code mekars:source_enchanting_room}。 */
+    public static final BlockRegistryObject<?, ?> SOURCE_ENCHANTING_ROOM = MACHINES.registerDetails(
+            "source_enchanting_room",
+            () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_ENCHANTING_ROOM_TYPE, props -> props.mapColor(MapColor.METAL)));
+
     /**
      * 四档魔源灌注工厂方块：{@code mekars:<tier>_imbuement_factory}。
      *

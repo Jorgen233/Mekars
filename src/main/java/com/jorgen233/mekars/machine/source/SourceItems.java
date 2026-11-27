@@ -41,6 +41,16 @@ public final class SourceItems {
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_jars"));
 
     /**
+     * 魔源附魔室专用的罐子标签：{@code mekars:enchanting_room_jars}。
+     *
+     * <p>比 {@link #JARS} 多一个创造源罐，用途只有两处：附魔室紫框罐槽收哪些罐、以及附魔室合成表的
+     * D 位材料。单独开标签是为了不动其它机器的抽罐判定（创造罐一旦进 {@code mekars:source_jars}，
+     * 转化机与灌注机也会开始接受它）。</p>
+     */
+    public static final TagKey<Item> ENCHANTING_ROOM_JARS = TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "enchanting_room_jars"));
+
+    /**
      * 配方查看器用的代表栈（每个物品一个）。
      *
      * <p>标签为空时退回内置的两种宝石，保证界面不会空掉。</p>

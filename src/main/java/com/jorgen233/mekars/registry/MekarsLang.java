@@ -27,6 +27,8 @@ public enum MekarsLang implements ILangEntry {
     /** 德格米模拟仓的方块描述（物品 tooltip）。 */
     DESCRIPTION_DRYGMY_SIMULATOR("description.drygmy_simulator"),
     DESCRIPTION_DRYGMY_FACTORY("description.drygmy_factory"),
+    /** 魔源附魔室的方块描述（物品 tooltip）。 */
+    DESCRIPTION_SOURCE_ENCHANTING_ROOM("description.source_enchanting_room"),
     /** 魔源发电机界面的容器标题。 */
     CONTAINER_SOURCE_GENERATOR("container.source_generator"),
     /** 魔源灌注机界面的容器标题。 */
@@ -34,7 +36,9 @@ public enum MekarsLang implements ILangEntry {
     /** 魔源转化机界面的容器标题。 */
     CONTAINER_SOURCE_CONVERTER("container.source_converter"),
     /** 德格米模拟仓界面的容器标题。 */
-    CONTAINER_DRYGMY_SIMULATOR("container.drygmy_simulator");
+    CONTAINER_DRYGMY_SIMULATOR("container.drygmy_simulator"),
+    /** 魔源附魔室界面的容器标题。 */
+    CONTAINER_SOURCE_ENCHANTING_ROOM("container.source_enchanting_room");
 
     private final String translationKey;
 

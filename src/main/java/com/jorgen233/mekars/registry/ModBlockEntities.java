@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
@@ -72,6 +73,14 @@ public final class ModBlockEntities {
     /** 德格米模拟仓的方块实体类型：{@code mekars:drygmy_simulator}。 */
     public static final TileEntityTypeRegistryObject<DrygmySimulatorTile> DRYGMY_SIMULATOR = TYPES
             .mekBuilder(ModBlocks.DRYGMY_SIMULATOR, DrygmySimulatorTile::new)
+            .clientTicker(TileEntityMekanism::tickClient)
+            .serverTicker(TileEntityMekanism::tickServer)
+            .withSimple(Capabilities.CONFIG_CARD)
+            .build();
+
+    /** 魔源附魔室的方块实体类型：{@code mekars:source_enchanting_room}。 */
+    public static final TileEntityTypeRegistryObject<SourceEnchantingRoomTile> SOURCE_ENCHANTING_ROOM = TYPES
+            .mekBuilder(ModBlocks.SOURCE_ENCHANTING_ROOM, SourceEnchantingRoomTile::new)
             .clientTicker(TileEntityMekanism::tickClient)
             .serverTicker(TileEntityMekanism::tickServer)
             .withSimple(Capabilities.CONFIG_CARD)

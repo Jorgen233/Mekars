@@ -134,6 +134,30 @@ public class Config {
             .comment("德格米机器的性能打点开关（开发 / 排查用），默认关闭")
             .define("drygmyProfileLog", false);
 
+    // ------------------------------------------------------------------
+    // 魔源附魔室与附魔工厂（前缀 enchant*）
+    // ------------------------------------------------------------------
+
+    private static final ModConfigSpec.IntValue ENCHANT_PROCESS_TICKS = BUILDER
+            .comment("魔源附魔室单个单元一次的加工耗时（tick）；默认 60 = 3 秒")
+            .defineInRange("enchantProcessTicks", 60, 1, 72_000);
+
+    private static final ModConfigSpec.IntValue ENCHANT_ENERGY_PER_TICK = BUILDER
+            .comment("魔源附魔室每个运行单元每 tick 耗电（FE/t）")
+            .defineInRange("enchantEnergyPerTick", 200, 1, 100_000);
+
+    private static final ModConfigSpec.IntValue ENCHANT_ENERGY_CAPACITY = BUILDER
+            .comment("单方块魔源附魔室的能量缓存（FE）；工厂按 Mek 工厂公式 max(本值 / 2, 单单元耗电) × 单元数放大")
+            .defineInRange("enchantEnergyCapacity", 40_000, 1_000, 100_000_000);
+
+    private static final ModConfigSpec.IntValue ENCHANT_SOURCE_PER_UNIT = BUILDER
+            .comment("每个单元贡献的魔源缓存额度；整机上限 = 本值 × 单元数 + 魔源罐槽提供的容量")
+            .defineInRange("enchantSourcePerUnit", 20_000, 100, 10_000_000);
+
+    private static final ModConfigSpec.IntValue ENCHANT_SOURCE_MAX_RECEIVE = BUILDER
+            .comment("魔源附魔室单次接收的魔源上限（ISourceCap#getMaxReceive）")
+            .defineInRange("enchantSourceMaxReceive", 1_000, 1, 1_000_000);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** 发电速率（FE/t）。 */
@@ -198,6 +222,19 @@ public class Config {
     /** 性能打点开关。 */
     public static boolean drygmyProfileLog = false;
 
+    // ---- 魔源附魔室（静态默认值与 defineInRange 默认值保持一致）----
+
+    /** 单个单元一次的加工耗时（tick）。 */
+    public static int enchantProcessTicks = 60;
+    /** 每个运行单元每 tick 耗电（FE/t）。 */
+    public static int enchantEnergyPerTick = 200;
+    /** 单方块附魔室的能量缓存（FE）。 */
+    public static int enchantEnergyCapacity = 40_000;
+    /** 每个单元贡献的魔源缓存额度。 */
+    public static int enchantSourcePerUnit = 20_000;
+    /** 单次接收魔源上限。 */
+    public static int enchantSourceMaxReceive = 1_000;
+
     private Config() {
     }
 
@@ -232,6 +269,12 @@ public class Config {
         drygmyLootNbtDefault = DRYGMY_LOOT_NBT_DEFAULT.get();
         drygmyExpRatio = DRYGMY_EXP_RATIO.get();
         drygmyProfileLog = DRYGMY_PROFILE_LOG.get();
+
+        enchantProcessTicks = ENCHANT_PROCESS_TICKS.get();
+        enchantEnergyPerTick = ENCHANT_ENERGY_PER_TICK.get();
+        enchantEnergyCapacity = ENCHANT_ENERGY_CAPACITY.get();
+        enchantSourcePerUnit = ENCHANT_SOURCE_PER_UNIT.get();
+        enchantSourceMaxReceive = ENCHANT_SOURCE_MAX_RECEIVE.get();
 
         // 防御：消耗量不能超过缓存上限，否则机器永远无法启动
         if (sourcePerTick > sourceCapacity) {
@@ -296,6 +339,23 @@ public class Config {
         }
         if (drygmyLootPerCycle < 1) {
             drygmyLootPerCycle = 1;
+        }
+
+        // 防御：附魔室各键只夹紧自己
+        if (enchantProcessTicks < 1) {
+            enchantProcessTicks = 1;
+        }
+        if (enchantEnergyPerTick < 1) {
+            enchantEnergyPerTick = 1;
+        }
+        if (enchantEnergyCapacity < 1) {
+            enchantEnergyCapacity = 1;
+        }
+        if (enchantSourcePerUnit < 1) {
+            enchantSourcePerUnit = 1;
+        }
+        if (enchantSourceMaxReceive < 1) {
+            enchantSourceMaxReceive = 1;
         }
     }
 }
