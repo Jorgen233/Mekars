@@ -130,10 +130,6 @@ public class Config {
             .comment("经验宝石折算比例；与德格米一致，默认 0.25")
             .defineInRange("drygmyExpRatio", 0.25D, 0.0D, 1.0D);
 
-    private static final ModConfigSpec.IntValue DRYGMY_MAX_OPS_PER_TICK = BUILDER
-            .comment("德格米机器每 tick 的结算次数上限（全部槽合计，安全阀）；超出的次数顺延到下一 tick")
-            .defineInRange("drygmyMaxOpsPerTick", 32, 1, 1_024);
-
     private static final ModConfigSpec.BooleanValue DRYGMY_PROFILE_LOG = BUILDER
             .comment("德格米机器的性能打点开关（开发 / 排查用），默认关闭")
             .define("drygmyProfileLog", false);
@@ -199,8 +195,6 @@ public class Config {
     public static boolean drygmyLootNbtDefault = false;
     /** 经验折算比例。 */
     public static double drygmyExpRatio = 0.25D;
-    /** 每台每刻的结算次数上限（安全阀）。 */
-    public static int drygmyMaxOpsPerTick = 32;
     /** 性能打点开关。 */
     public static boolean drygmyProfileLog = false;
 
@@ -237,7 +231,6 @@ public class Config {
         drygmyLootPerCycle = DRYGMY_LOOT_PER_CYCLE.get();
         drygmyLootNbtDefault = DRYGMY_LOOT_NBT_DEFAULT.get();
         drygmyExpRatio = DRYGMY_EXP_RATIO.get();
-        drygmyMaxOpsPerTick = DRYGMY_MAX_OPS_PER_TICK.get();
         drygmyProfileLog = DRYGMY_PROFILE_LOG.get();
 
         // 防御：消耗量不能超过缓存上限，否则机器永远无法启动
@@ -303,9 +296,6 @@ public class Config {
         }
         if (drygmyLootPerCycle < 1) {
             drygmyLootPerCycle = 1;
-        }
-        if (drygmyMaxOpsPerTick < 1) {
-            drygmyMaxOpsPerTick = 1;
         }
     }
 }

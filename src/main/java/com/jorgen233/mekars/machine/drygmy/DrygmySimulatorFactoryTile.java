@@ -6,8 +6,8 @@ import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
-import com.jorgen233.mekars.machine.tick.OpsBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
+import com.jorgen233.mekars.machine.tick.SlotOps;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -83,8 +83,6 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     public static final String NBT_PROGRESS = "Progress";
     /** NBT 键：产出带 NBT 战利品开关。 */
     public static final String NBT_LOOT_NBT = "LootNbt";
-    /** NBT 键：亚刻顺延额度。 */
-    public static final String NBT_PENDING_OPS = "PendingOps";
 
     // ------------------------------------------------------------------
     // 版面几何（与工厂界面坐标表成对维护）
@@ -166,11 +164,6 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     private final ProcessTicks processTicks = new ProcessTicks(Config.drygmyProcessTicks);
     /** 每槽一次结算的物资预算。 */
     private int itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
-    /** 单槽每 tick 最多发多少额度，避免一台机器全被某一个槽吃掉。 */
-    private static final int MAX_OPS_PER_SLOT = 16;
-
-    /** 亚刻额度：不足 1 tick 的耗时折算成「每 tick 做几次」，没用完的顺延到下一 tick。 */
-    private final OpsBudget opsBudget = new OpsBudget(Config.drygmyMaxOpsPerTick);
     /** 本 tick 从哪一槽开始发额度（每 tick 轮转一格，保证各槽均沾）。 */
     private int rotation;
     /** 各槽的生物罐档案。 */
@@ -383,8 +376,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         }
 
         if (!anyRunnable || !canFunction) {
-            // 没槽可跑或红石条件不满足：清空顺延额度，不攒工作量
-            opsBudget.reset();
+            // 没槽可跑或红石条件不满足：什么都不做，进度原样保留
         } else {
             // 1) 上一 tick 停在「进度已满、只差魔源」的槽先补这次结算：结算不再吃额度、不吃电
             for (int i = 0; i < progress.length; i++) {
@@ -412,31 +404,27 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
                     break;
                 }
             }
-            int work = anyAdvanceable ? opsBudget.take(this, Config.drygmyProcessTicks) : 0;
-            if (!anyAdvanceable) {
-                opsBudget.reset();
-            }
-            int perSlotCap = Math.min(MAX_OPS_PER_SLOT, Math.max(1, work));
+            // 亚刻额度只按本 tick 现算（每槽一份），不跨 tick 攒：攒下来的额度一恢复就放成一截进度
+            int perSlotOps = anyAdvanceable ? SlotOps.perSlot(this, Config.drygmyProcessTicks) : 0;
             boolean outOfEnergy = false;
-            // 3) 从轮转起点开始发额度，避免低编号槽一直抢先、后面几槽饿死
-            for (int n = 0; n < progress.length && work > 0 && !outOfEnergy; n++) {
+            // 从轮转起点发额度：只影响同一 tick 内谁先扣电，各槽额度相同
+            for (int n = 0; n < progress.length && !outOfEnergy; n++) {
                 int i = Math.floorMod(rotation + n, progress.length);
                 DrygmyLootEngine.Profile profile = currentProfile(serverLevel, i);
                 if (!profile.isRunnable()) {
                     continue;
                 }
-                int slotBudget = Math.min(work, perSlotCap);
+                int slotBudget = perSlotOps;
                 boolean spent = false;
                 while (slotBudget > 0 && progress[i] < getProcessTicks()) {
-                    if (energyContainer.getEnergy() < perTick) {
+                    long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+                    if (drained < perTick) {
+                        energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
                         outOfEnergy = true;
                         break;
                     }
-                    // 推进一格扣一格的电：没推进的电一格都不扣，不会出现「光耗电不产出」
-                    energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
                     progress[i]++;
                     slotBudget--;
-                    work--;
                     spent = true;
                     if (progress[i] >= getProcessTicks()) {
                         if (source >= sourcePerCycle) {
@@ -456,7 +444,6 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
             if (outOfEnergy) {
                 newFlags |= FLAG_NO_ENERGY;
             }
-            opsBudget.carry(work);
             rotation = (rotation + 1) % progress.length;
         }
 
@@ -557,7 +544,6 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     /** 按已装速度卡重算单槽所需 tick，并顺带刷新产量常数。 */
     private void refreshProcessTicks() {
         itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
-        opsBudget.setCap(Config.drygmyMaxOpsPerTick);
         processTicks.refresh(this, () -> Config.drygmyProcessTicks, (oldTicks, newTicks) -> {
             // 各槽按比例换算，装卡不会把已经跑的时间抹掉
             for (int i = 0; i < progress.length; i++) {
@@ -720,7 +706,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     @Override
     public IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
         return new DrygmyUpgradeData(provider, redstone, getControlType(), energyContainer, progress.clone(),
-                energySlot, List.copyOf(jarSlots), List.copyOf(outputSlots), getComponents(), source, lootNbt, opsBudget.pending());
+                energySlot, List.copyOf(jarSlots), List.copyOf(outputSlots), getComponents(), source, lootNbt);
     }
 
     @Override
@@ -734,7 +720,6 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         if (upgradeData instanceof DrygmyUpgradeData drygmy) {
             setSource(drygmy.source);
             lootNbt = drygmy.lootNbt;
-            opsBudget.setPending(drygmy.pendingOps);
         }
         for (ITileComponent component : getComponents()) {
             component.read(data.components, provider);
@@ -765,7 +750,6 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         tag.putInt(NBT_SOURCE, source);
         tag.putIntArray(NBT_PROGRESS, progress);
         tag.putBoolean(NBT_LOOT_NBT, lootNbt);
-        tag.putInt(NBT_PENDING_OPS, opsBudget.pending());
     }
 
     @Override
@@ -778,7 +762,6 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         if (tag.contains(NBT_LOOT_NBT)) {
             lootNbt = tag.getBoolean(NBT_LOOT_NBT);
         }
-        opsBudget.setPending(tag.getInt(NBT_PENDING_OPS));
         // 运行期缓存全部失效，交给下一次 tick 重新解析
         profiles = null;
         processTicks.invalidate();
