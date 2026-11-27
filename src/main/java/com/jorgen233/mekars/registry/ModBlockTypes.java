@@ -122,8 +122,8 @@ public final class ModBlockTypes {
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             .build();
 
-    /** 已接入的附魔工厂档位：目前只有基础档（3 单元），其余三档接入时把档位加进这个列表即可。 */
-    public static final List<FactoryTier> SOURCE_ENCHANTING_FACTORY_TIERS = List.of(FactoryTier.BASIC);
+    /** 已接入的附魔工厂档位：四档全开（3 / 5 / 7 / 9 单元）。 */
+    public static final List<FactoryTier> SOURCE_ENCHANTING_FACTORY_TIERS = List.of(FactoryTier.values());
 
     /**
      * 魔源附魔工厂方块类型：{@code mekars:<tier>_source_enchanting_factory}。
