@@ -13,13 +13,13 @@ are **not** covered by this project's MIT license.
 | Field | Details |
 |:---|:---|
 | Asset author | Bailey Hollingsworth ([GitHub `baileyholl`](https://github.com/baileyholl)) and Ars Nouveau contributors |
-| Original project | [Ars Nouveau](https://github.com/baileyholl/Ars-Nouveau) — code LGPL v3, [textures and models All Rights Reserved](https://github.com/baileyholl/Ars-Nouveau/blob/main/license.txt) |
+| Original project | [Ars Nouveau](https://github.com/baileyholl/Ars-Nouveau) — all assets, including textures and models, are [All Rights Reserved](https://github.com/baileyholl/Ars-Nouveau/blob/main/license.txt); redistribution or modification requires the author's explicit permission |
 | Date granted | 2026-11-28 |
 | Reply | "yep not a problem" |
 | Location | Ars Nouveau Discord — `addonchats` / `General & Development Help` ([message](https://discord.com/channels/743298050222587978/1019655534900678737/1576061424093102081)) |
 | Scope | The 24 recolored textures listed in section 2, used only in this mod (`mekars`) |
 
-The scope above is the scope of the request quoted in the appendix. The reply accepted that
+The scope above is the scope of the request summarized in the appendix. The reply accepted that
 request as written.
 
 ## 2. Assets covered
@@ -45,6 +45,10 @@ in four tiers, 24 files in total.
 No other Ars Nouveau texture, model, sound or data file is included. This project does not
 reimplement, repackage or redistribute the Ars Nouveau mod.
 
+Its code is not copied or bundled either: this project compiles against the Ars Nouveau API and
+loads the original mod at runtime, and it references Ars Nouveau models through `parent` instead
+of shipping copies.
+
 ## 4. Runtime model references
 
 Some block models reference Ars Nouveau models at runtime, for example
@@ -68,19 +72,12 @@ Ars Nouveau jar; this project neither copies nor redistributes them.
 - **Revocation.** If the original author withdraws this permission, the assets listed in
   section 2 will be removed in the next release.
 
-## Appendix: original request
+## Appendix
 
-> Hi! I'm making an Ars × Mekanism addon — Mekanism-style electric versions of Ars machines.
-> It includes source jars, relays, collectors, deposits, splitters and warps in Mekanism tiers.
->
-> To match the Ars style I recolored 24 of your block textures, and a few of my block models
-> reference yours as parents. Nothing's published yet, just my dev setup.
->
-> Would you be OK with me shipping those recolored textures with credit to Ars? If not, no
-> worries — they're a side feature and I'll just drop them.
->
-> Screenshots below.
+The permission was requested on the Ars Nouveau Discord (linked in section 1). The request was:
+this addon recolors 24 Ars Nouveau block textures and uses a few Ars Nouveau models as `parent`
+for its own models — would it be OK to ship those recolored textures with credit to Ars Nouveau?
 
-## Appendix: original reply
+**Reply:**
 
 > yep not a problem

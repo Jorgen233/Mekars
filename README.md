@@ -8,7 +8,7 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 
 ### Machines
 
-- The three machines marked *factory* also come in **basic / advanced / elite / ultimate** factory versions.
+- The four machines marked *factory* also come in **basic / advanced / elite / ultimate** factory versions.
 
 | Machine | What it does |
 | :--- | :--- |
@@ -34,6 +34,7 @@ Machines use Mekanism's side configuration, redstone control, upgrade path and f
 | Minecraft | 1.21.1 |
 | NeoForge | 21.1.x |
 | Ars Nouveau | 5.13.0 or newer |
+| GeckoLib | 4.9 or newer |
 | Mekanism | 10.7.19 or newer |
 
 ## Building
