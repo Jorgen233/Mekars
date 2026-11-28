@@ -56,9 +56,13 @@ public final class MekarsDocumentation {
     private static final int SORT_NUM_ENCHANTING_ROOM = 7500;
     private static final int SORT_NUM_ENCHANTING_FACTORIES = 7530;
 
-    /** 灌注机与灌注工厂：分类内的第一个机器族（其后是转化 7460、附魔 7500、德格米 7560）。 */
+    /** 灌注机与灌注工厂：分类内的第一个机器族（其后是提炼 7460、附魔 7500、德格米 7560）。 */
     private static final int SORT_NUM_IMBUEMENT_MACHINE = 7400;
     private static final int SORT_NUM_IMBUEMENT_FACTORIES = 7410;
+
+    /** 提炼机与提炼工厂。 */
+    private static final int SORT_NUM_REFINER_MACHINE = 7460;
+    private static final int SORT_NUM_REFINER_FACTORIES = 7470;
 
     private MekarsDocumentation() {
     }
@@ -71,6 +75,8 @@ public final class MekarsDocumentation {
         }
         DocEntry imbuement = addImbuementEntry();
         addImbuementFactoriesEntry(imbuement);
+        DocEntry refiner = addRefinerEntry();
+        addRefinerFactoriesEntry(refiner);
         DocEntry room = addEnchantingRoomEntry();
         addEnchantingFactoriesEntry(room);
     }
@@ -188,6 +194,50 @@ public final class MekarsDocumentation {
     }
 
     // ------------------------------------------------------------------
+    // 提炼机与提炼工厂（「合成与自动化」分类）
+    // ------------------------------------------------------------------
+
+    /** 魔源提炼机：介绍 + 魔源的去向 + 合成配方。 */
+    private static DocEntry addRefinerEntry() {
+        Item item = ModBlocks.SOURCE_CONVERTER.asItem();
+        DocEntry entry = Documentation.addPage(
+                new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING, item)
+                        .withSortNum(SORT_NUM_REFINER_MACHINE)
+                        .withIntroPageNoIncrement(
+                                Component.translatable("mekars.doc.refiner.intro"),
+                                Component.translatable(item.getDescriptionId()),
+                                new ItemStack(item))
+                        .withTextPage(Component.translatable("mekars.doc.refiner.output"))
+                        .withCraftingPages(item));
+        relatedToArs(entry, "source_jar");
+        relate(entry, rl("source_jars"));
+        return entry;
+    }
+
+    /** 四档提炼工厂：总览 + 四档一览 + 四张升级配方。 */
+    private static void addRefinerFactoriesEntry(DocEntry machine) {
+        Item basic = ModBlocks.getSourceConverterFactory(FactoryTier.BASIC).asItem();
+        DocEntryBuilder builder = new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING,
+                "source_converter_factories")
+                .withIcon(basic)
+                .withSortNum(SORT_NUM_REFINER_FACTORIES)
+                .withIntroPageNoIncrement(
+                        Component.translatable("mekars.doc.refiner.factory"),
+                        Component.translatable("mekars.page.source_converter_factories"),
+                        new ItemStack(basic))
+                .withTextPage(factoryTierLines("mekars.doc.refiner.factory.line",
+                        tier -> ModBlocks.getSourceConverterFactory(tier).asItem()));
+        for (FactoryTier tier : FactoryTier.values()) {
+            builder.withCraftingPages(ModBlocks.getSourceConverterFactory(tier).asItem());
+        }
+        DocEntry entry = Documentation.addPage(builder);
+        if (machine != null) {
+            entry.withRelation(machine.id());
+            machine.withRelation(entry.id());
+        }
+    }
+
+    // ------------------------------------------------------------------
     // 附魔室与附魔工厂（「合成与自动化」分类）
     // ------------------------------------------------------------------
 
@@ -274,6 +324,13 @@ public final class MekarsDocumentation {
     private static void relatedToArs(DocEntry entry, String arsPath) {
         ResourceLocation id = arsEntry(arsPath);
         if (id != null) {
+            entry.withRelation(id);
+        }
+    }
+
+    /** 挂一条本模组自己的相关页；目标条目不存在就跳过（关系页里的空 id 会在渲染时 NPE）。 */
+    private static void relate(DocEntry entry, ResourceLocation id) {
+        if (DocumentationRegistry.getEntry(id) != null) {
             entry.withRelation(id);
         }
     }
