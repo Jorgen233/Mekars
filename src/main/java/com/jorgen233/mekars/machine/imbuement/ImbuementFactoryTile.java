@@ -469,7 +469,8 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             if (stack.isEmpty()) {
                 continue;
             }
-            if (selectedRecipe != null && selectedRecipe.input().test(stack)) {
+            // 无配方时输入不设限，清空选择不该把原料弹回玩家
+            if (selectedRecipe == null || selectedRecipe.input().test(stack)) {
                 continue;
             }
             ItemStack refund = stack.copy();

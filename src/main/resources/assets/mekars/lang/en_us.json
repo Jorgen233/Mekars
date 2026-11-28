@@ -81,6 +81,7 @@
   "mekars.gui.source": "Source",
   "mekars.gui.producing": "Producing: %s/t",
   "mekars.gui.select_recipe": "Select recipe",
+  "mekars.gui.clear_recipe": "Clear recipe",
   "mekars.gui.recipe_output": "Output: %s",
   "mekars.gui.recipe_input": "Input: %s",
   "mekars.gui.recipe_pedestals": "Pedestals: %s",

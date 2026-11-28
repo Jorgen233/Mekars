@@ -81,6 +81,7 @@
   "mekars.gui.source": "魔源",
   "mekars.gui.producing": "发电：%s/t",
   "mekars.gui.select_recipe": "选择配方",
+  "mekars.gui.clear_recipe": "清除配方",
   "mekars.gui.recipe_output": "产物：%s",
   "mekars.gui.recipe_input": "主输入：%s",
   "mekars.gui.recipe_pedestals": "基座：%s",

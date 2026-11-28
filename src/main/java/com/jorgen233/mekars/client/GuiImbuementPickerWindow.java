@@ -26,14 +26,17 @@ import java.util.Optional;
  * <p>窗口数据用 {@link SelectedWindowData#UNSPECIFIED}：Mek 的 {@code WindowType} 是枚举、无法扩展，
  * 而 UNSPECIFIED 不写客户端配置，所以位置记忆由本类的静态字段承担（相对面板左上角），代价是没有图钉。</p>
  *
- * <p>窗口尺寸只在打开时按当前配方数量算一次：列数 4~8、行数 1~5；配方更多时用翻页，
+ * <p>窗口尺寸只在打开时按「配方数 + 1」算一次：列数 4~8、行数 1~5；配方更多时用翻页，
  * 翻页可用格子的左右按钮，也可在窗口上滚轮。</p>
+ *
+ * <p>每页第一格固定是「清除配方」格：点它发空 id，服务端把基座退回、进度归零，
+ * 机器回到无配方状态。因此 8 列 × 5 行的网格每页最多只放 39 条配方。</p>
  */
 public class GuiImbuementPickerWindow extends GuiWindow {
 
     /** 单格边长与格距（= 18，格子紧挨）。 */
     private static final int CELL = GuiRecipeCell.SIZE;
-    /** 网格上限：8 列 × 5 行 = 每页 40 格。 */
+    /** 网格上限：8 列 × 5 行 = 每页 40 格（含第一格的「清除配方」）。 */
     private static final int MAX_COLUMNS = 8;
     private static final int MAX_ROWS = 5;
     /** 列数下限：少于 4 个配方时窗口会窄到装不下标题。 */
@@ -59,8 +62,10 @@ public class GuiImbuementPickerWindow extends GuiWindow {
     private final IImbuementRecipeHolder tile;
     private final int columns;
     private final int rows;
-    /** 每页格子数。 */
+    /** 每页格子数（含第一格的「清除配方」）。 */
     private final int capacity;
+    /** 每页能放的配方数（= capacity - 1，8×5 时 39）。 */
+    private final int recipeCapacity;
 
     private int page;
     @Nullable
@@ -73,10 +78,12 @@ public class GuiImbuementPickerWindow extends GuiWindow {
      */
     public static GuiImbuementPickerWindow open(IGuiWrapper gui, IImbuementRecipeHolder tile, SelectedWindowData windowData) {
         int count = ClientImbuementData.recipes().size();
-        int columns = Mth.clamp(count, MIN_COLUMNS, MAX_COLUMNS);
-        int rows = Mth.clamp(ceilDiv(Math.max(count, 1), columns), 1, MAX_ROWS);
+        // 第一格固定给「清除配方」，所以按「配方数 + 1」算尺寸；格子不够再翻页
+        int cells = Math.max(count + 1, MIN_COLUMNS);
+        int columns = Mth.clamp(cells, MIN_COLUMNS, MAX_COLUMNS);
+        int rows = Mth.clamp(ceilDiv(cells, columns), 1, MAX_ROWS);
         int capacity = columns * rows;
-        boolean paged = ceilDiv(count, capacity) > 1;
+        boolean paged = ceilDiv(count, capacity - 1) > 1;
         int width = PADDING * 2 + columns * CELL;
         int height = GRID_Y + rows * CELL + (paged ? PAGE_ROW_GAP + PAGE_ROW_HEIGHT : 0) + PADDING;
         int x = savedX == Integer.MIN_VALUE
@@ -97,12 +104,19 @@ public class GuiImbuementPickerWindow extends GuiWindow {
         this.columns = columns;
         this.rows = rows;
         this.capacity = columns * rows;
+        this.recipeCapacity = this.capacity - 1;
         for (int i = 0; i < this.capacity; i++) {
-            final int index = i;
             int cellX = this.relativeX + PADDING + (i % columns) * CELL;
             int cellY = this.relativeY + GRID_Y + (i / columns) * CELL;
-            addChild(new GuiRecipeCell(gui, cellX, cellY, () -> entryFor(index), () -> isSelected(index),
-                    (element, mouseX, mouseY) -> select(index)));
+            if (i == 0) {
+                // 每页首格：清除配方
+                addChild(new GuiClearRecipeCell(gui, cellX, cellY,
+                        (element, mouseX, mouseY) -> clear()));
+            } else {
+                final int slot = i - 1;
+                addChild(new GuiRecipeCell(gui, cellX, cellY, () -> entryFor(slot), () -> isSelected(slot),
+                        (element, mouseX, mouseY) -> select(slot)));
+            }
         }
         int pageRowY = this.relativeY + pageRowY();
         MekanismImageButton previous = addChild(new MekanismImageButton(gui, this.relativeX + PADDING, pageRowY,
@@ -123,24 +137,24 @@ public class GuiImbuementPickerWindow extends GuiWindow {
     // 内容
     // ------------------------------------------------------------------
 
-    /** 当前页第 {@code index} 格对应的配方；代际对不上或超出列表返回 null。 */
+    /** 当前页第 {@code slot} 个配方格（0 基，不含首格）对应的配方；代际对不上或超出列表返回 null。 */
     @Nullable
-    private SyncImbuementRecipesPayload.RecipeEntry entryFor(int index) {
-        return ClientImbuementData.entry(tile.getCatalogGeneration(), page * capacity + index);
+    private SyncImbuementRecipesPayload.RecipeEntry entryFor(int slot) {
+        return ClientImbuementData.entry(tile.getCatalogGeneration(), page * recipeCapacity + slot);
     }
 
     /** 该格是否为当前选中的配方（代际对不上时一律不高亮）。 */
-    private boolean isSelected(int index) {
+    private boolean isSelected(int slot) {
         return ClientImbuementData.generation() == tile.getCatalogGeneration()
-                && page * capacity + index == tile.getSelectedIndex();
+                && page * recipeCapacity + slot == tile.getSelectedIndex();
     }
 
     /**
      * 发选择包；窗口**不关闭**，玩家可以接着点别的配方连续切换（关窗靠 ESC 或右上角叉）。
      * 服务端会校验并把旧配方的基座物品退回玩家。
      */
-    private boolean select(int index) {
-        SyncImbuementRecipesPayload.RecipeEntry entry = entryFor(index);
+    private boolean select(int slot) {
+        SyncImbuementRecipesPayload.RecipeEntry entry = entryFor(slot);
         if (entry == null) {
             return false;
         }
@@ -148,8 +162,19 @@ public class GuiImbuementPickerWindow extends GuiWindow {
         return true;
     }
 
+    /**
+     * 清空选择：发空 id，服务端退基座、清进度，机器回到无配方状态。
+     *
+     * <p>与选配方一样**不关窗**，玩家可以立刻改选别的配方；输入槽里的原料留在原地
+     * （无配方时输入本来就不设限）。</p>
+     */
+    private boolean clear() {
+        PacketDistributor.sendToServer(new SelectImbuementRecipePayload(tile.getBlockPos(), Optional.empty()));
+        return true;
+    }
+
     private int pages() {
-        return Math.max(1, ceilDiv(ClientImbuementData.recipes().size(), capacity));
+        return Math.max(1, ceilDiv(ClientImbuementData.recipes().size(), recipeCapacity));
     }
 
     private boolean flipPage(int delta) {

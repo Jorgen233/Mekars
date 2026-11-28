@@ -368,10 +368,11 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     /** 主输入槽的物品不适用于当前选中配方时退回玩家；没有配方或仍然适用则原地保留。 */
     private void refundMismatchedInput(@Nullable net.minecraft.server.level.ServerPlayer player) {
         ItemStack stack = inputSlot.getStack();
-        if (stack.isEmpty()) {
+        // 无配方时输入不设限（isValidInput 恒为 true），清空选择不该把原料弹回玩家
+        if (stack.isEmpty() || selectedRecipe == null) {
             return;
         }
-        if (selectedRecipe != null && selectedRecipe.input().test(stack)) {
+        if (selectedRecipe.input().test(stack)) {
             return;
         }
         // 新配方确实不认这堆原料：同样先清槽再退还，顺序不能反
