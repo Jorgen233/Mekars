@@ -11,6 +11,7 @@ import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
 import mekanism.api.Upgrade;
 import mekanism.common.block.attribute.AttributeFactoryType;
+import mekanism.common.block.attribute.AttributeSound;
 import mekanism.common.block.attribute.AttributeTier;
 import mekanism.common.block.attribute.AttributeUpgradeable;
 import mekanism.common.content.blocktype.FactoryType;
@@ -53,6 +54,8 @@ public final class ModBlockTypes {
             .withEnergyConfig(SourceGeneratorTile::getBaseEnergyUsage, SourceGeneratorTile::getBaseEnergyCapacity)
             // 与 Mek 所有发电机一致：只吃降噪升级，不吃速度 / 能量（发电机没有加工周期，也没有可放大的容量语义）
             .withSupportedUpgrades(Upgrade.MUFFLING)
+            // 运转声：音频复用 Mek 富集仓，事件是我们自己的（字幕「发电机：嗡嗡」）
+            .with(new AttributeSound(ModSoundEvents.MACHINE_GENERATOR))
             .build();
 
     /**
@@ -70,6 +73,7 @@ public final class ModBlockTypes {
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             // 基础等级安装器：单方块灌注机 → 基础魔源灌注工厂
             .with(new AttributeUpgradeable(() -> ModBlocks.getImbuementFactory(FactoryTier.BASIC)))
+            .with(new AttributeSound(ModSoundEvents.MACHINE_IMBUEMENT))
             .build();
 
     /**
@@ -88,6 +92,7 @@ public final class ModBlockTypes {
             .withEnergyConfig(SourceConverterTile::getBaseEnergyUsage, SourceConverterTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             .with(new AttributeUpgradeable(() -> ModBlocks.getSourceConverterFactory(FactoryTier.BASIC)))
+            .with(new AttributeSound(ModSoundEvents.MACHINE_REFINER))
             .build();
 
     /**
@@ -104,6 +109,7 @@ public final class ModBlockTypes {
             .withEnergyConfig(DrygmySimulatorTile::getBaseEnergyUsage, DrygmySimulatorTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             .with(new AttributeUpgradeable(() -> ModBlocks.getDrygmyFactory(FactoryTier.BASIC)))
+            .with(new AttributeSound(ModSoundEvents.MACHINE_DRYGMY))
             .build();
 
     /**
@@ -121,6 +127,7 @@ public final class ModBlockTypes {
             .withEnergyConfig(SourceEnchantingRoomTile::getBaseEnergyUsage, SourceEnchantingRoomTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             .with(new AttributeUpgradeable(() -> ModBlocks.getSourceEnchantingFactory(FactoryTier.BASIC)))
+            .with(new AttributeSound(ModSoundEvents.MACHINE_ENCHANTING))
             .build();
 
     /** 已接入的附魔工厂档位：四档全开（3 / 5 / 7 / 9 单元）。 */
@@ -151,6 +158,7 @@ public final class ModBlockTypes {
                     .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
                     // 等级属性只用于物品名着色与安装器判定；本工厂不是 TileEntityFactory，不需要 AttributeFactoryType
                     .with(new AttributeTier<>(tier))
+                    .with(new AttributeSound(ModSoundEvents.MACHINE_ENCHANTING))
                     .build());
         }
         // 安装器升级链：基础 → 高级 → 精英 → 终极（最后一档没有下一个）
@@ -197,6 +205,7 @@ public final class ModBlockTypes {
                     .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
                     .with(new AttributeFactoryType(FactoryType.INFUSING))
                     .with(new AttributeTier<>(tier))
+                    .with(new AttributeSound(ModSoundEvents.MACHINE_IMBUEMENT))
                     .build());
         }
         // 升级链：除终极档外都指向下一档；终极档不挂，canBeUpgraded() 自然为 false
@@ -239,6 +248,7 @@ public final class ModBlockTypes {
                     .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
                     .with(new AttributeFactoryType(FactoryType.SMELTING))
                     .with(new AttributeTier<>(tier))
+                    .with(new AttributeSound(ModSoundEvents.MACHINE_REFINER))
                     .build());
         }
         // 升级链：除终极档外都指向下一档；终极档不挂，canBeUpgraded() 自然为 false
@@ -286,6 +296,7 @@ public final class ModBlockTypes {
                             () -> DrygmySimulatorFactoryTile.getBaseEnergyCapacity(tier))
                     .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
                     .with(new AttributeTier<>(tier))
+                    .with(new AttributeSound(ModSoundEvents.MACHINE_DRYGMY))
                     .build());
         }
         // 安装器升级链：基础 → 高级 → 精英 → 终极，终极档不挂

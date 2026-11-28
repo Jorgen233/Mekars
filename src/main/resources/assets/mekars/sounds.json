@@ -1,0 +1,32 @@
+{
+  "machine.generator": {
+    "subtitle": "subtitles.mekars.machine.generator",
+    "sounds": [
+      "mekanism:tile/enrichment_chamber"
+    ]
+  },
+  "machine.imbuement": {
+    "subtitle": "subtitles.mekars.machine.imbuement",
+    "sounds": [
+      "mekanism:tile/enrichment_chamber"
+    ]
+  },
+  "machine.refiner": {
+    "subtitle": "subtitles.mekars.machine.refiner",
+    "sounds": [
+      "mekanism:tile/enrichment_chamber"
+    ]
+  },
+  "machine.enchanting": {
+    "subtitle": "subtitles.mekars.machine.enchanting",
+    "sounds": [
+      "mekanism:tile/enrichment_chamber"
+    ]
+  },
+  "machine.drygmy": {
+    "subtitle": "subtitles.mekars.machine.drygmy",
+    "sounds": [
+      "mekanism:tile/enrichment_chamber"
+    ]
+  }
+}

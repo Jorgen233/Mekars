@@ -7,6 +7,7 @@ import com.jorgen233.mekars.registry.ModDataComponents;
 import com.jorgen233.mekars.registry.ModItems;
 import com.jorgen233.mekars.registry.ModMenus;
 import com.jorgen233.mekars.registry.ModRecipeSerializers;
+import com.jorgen233.mekars.registry.ModSoundEvents;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -56,6 +57,8 @@ public class MekArsMod {
         ModDataComponents.COMPONENTS.register(modEventBus);
         // 配方序列化器（灌注工厂的工作台升级配方）
         ModRecipeSerializers.RECIPE_SERIALIZERS.register(modEventBus);
+        // 声音事件（机器运转声复用富集仓音频，注册自己的事件只为了让字幕写出我们的机器名）
+        ModSoundEvents.SOUND_EVENTS.register(modEventBus);
         // 创造页签
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
 
