@@ -64,6 +64,10 @@ public final class MekarsDocumentation {
     private static final int SORT_NUM_REFINER_MACHINE = 7460;
     private static final int SORT_NUM_REFINER_FACTORIES = 7470;
 
+    /** 德格米模拟仓与模拟工厂：分类里最后一族。 */
+    private static final int SORT_NUM_DRYGMY_MACHINE = 7560;
+    private static final int SORT_NUM_DRYGMY_FACTORIES = 7570;
+
     private MekarsDocumentation() {
     }
 
@@ -79,6 +83,8 @@ public final class MekarsDocumentation {
         addRefinerFactoriesEntry(refiner);
         DocEntry room = addEnchantingRoomEntry();
         addEnchantingFactoriesEntry(room);
+        DocEntry drygmy = addDrygmyEntry();
+        addDrygmyFactoriesEntry(drygmy);
     }
 
     /** 四档魔源罐：一个条目内四档各「介绍 + 配方」。 */
@@ -229,6 +235,49 @@ public final class MekarsDocumentation {
                         tier -> ModBlocks.getSourceConverterFactory(tier).asItem()));
         for (FactoryTier tier : FactoryTier.values()) {
             builder.withCraftingPages(ModBlocks.getSourceConverterFactory(tier).asItem());
+        }
+        DocEntry entry = Documentation.addPage(builder);
+        if (machine != null) {
+            entry.withRelation(machine.id());
+            machine.withRelation(entry.id());
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 德格米模拟仓与模拟工厂（「合成与自动化」分类）
+    // ------------------------------------------------------------------
+
+    /** 德格米模拟仓：介绍（含空罐与黑名单、NBT 开关）+ 电与源 + 合成配方。 */
+    private static DocEntry addDrygmyEntry() {
+        Item item = ModBlocks.DRYGMY_SIMULATOR.asItem();
+        DocEntry entry = Documentation.addPage(
+                new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING, item)
+                        .withSortNum(SORT_NUM_DRYGMY_MACHINE)
+                        .withIntroPageNoIncrement(
+                                Component.translatable("mekars.doc.drygmy.intro"),
+                                Component.translatable(item.getDescriptionId()),
+                                new ItemStack(item))
+                        .withTextPage(Component.translatable("mekars.doc.drygmy.power"))
+                        .withCraftingPages(item));
+        relatedToArs(entry, "drygmy");
+        return entry;
+    }
+
+    /** 四档德格米模拟工厂：总览 + 四档一览 + 四张升级配方。 */
+    private static void addDrygmyFactoriesEntry(DocEntry machine) {
+        Item basic = ModBlocks.getDrygmyFactory(FactoryTier.BASIC).asItem();
+        DocEntryBuilder builder = new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING,
+                "drygmy_simulator_factories")
+                .withIcon(basic)
+                .withSortNum(SORT_NUM_DRYGMY_FACTORIES)
+                .withIntroPageNoIncrement(
+                        Component.translatable("mekars.doc.drygmy.factory"),
+                        Component.translatable("mekars.page.drygmy_simulator_factories"),
+                        new ItemStack(basic))
+                .withTextPage(factoryTierLines("mekars.doc.drygmy.factory.line",
+                        tier -> ModBlocks.getDrygmyFactory(tier).asItem()));
+        for (FactoryTier tier : FactoryTier.values()) {
+            builder.withCraftingPages(ModBlocks.getDrygmyFactory(tier).asItem());
         }
         DocEntry entry = Documentation.addPage(builder);
         if (machine != null) {
