@@ -2,13 +2,11 @@ package com.jorgen233.mekars.machine.enchanting;
 
 import com.hollingsworth.arsnouveau.common.crafting.recipes.ApparatusRecipeInput;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusRecipe;
-import com.hollingsworth.arsnouveau.setup.registry.RecipeRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -63,9 +61,7 @@ public final class ApparatusRecipes {
         }
         Map<Item, List<EnchantingApparatusRecipe>> byItem = new HashMap<>();
         List<EnchantingApparatusRecipe> byTag = new ArrayList<>();
-        collect(manager, RecipeRegistry.APPARATUS_TYPE.get(), byItem, byTag);
-        collect(manager, RecipeRegistry.ENCHANTMENT_TYPE.get(), byItem, byTag);
-        collect(manager, RecipeRegistry.ARMOR_UPGRADE_TYPE.get(), byItem, byTag);
+        collect(manager, byItem, byTag);
         Map<Item, List<EnchantingApparatusRecipe>> frozen = new HashMap<>(byItem.size());
         byItem.forEach((item, list) -> frozen.put(item, List.copyOf(list)));
         byReagentItem = Map.copyOf(frozen);
@@ -75,17 +71,21 @@ public final class ApparatusRecipes {
     }
 
     /**
-     * 把某个配方类型下的装置配方分桶。
+     * 扫全表，按<b>基类</b>收装置配方。
      *
-     * <p>三种类型的值都是 {@link EnchantingApparatusRecipe} 的实例，这里只做一次无实际风险的收窄转换。</p>
+     * <p>不能只按 Ars 那三个 {@code RecipeType} 取：第三方附属会用自己注册的配方类型承载同一族的配方
+     * （例如 {@code ars_elemental} 的 {@code sauce:armor_upgrade}，其类仍继承 {@link EnchantingApparatusRecipe}）。
+     * 按类型过滤会把它们整类漏掉，表现为「JEI 里看得到、机器做不了」。</p>
+     *
+     * <p>三种 Ars 类型与附属类型的值都是 {@link EnchantingApparatusRecipe} 的实例，这里直接按基类判定。</p>
      */
-    @SuppressWarnings("unchecked")
-    private static void collect(RecipeManager manager, RecipeType<?> type,
+    private static void collect(RecipeManager manager,
                                 Map<Item, List<EnchantingApparatusRecipe>> byItem,
                                 List<EnchantingApparatusRecipe> byTag) {
-        for (RecipeHolder<EnchantingApparatusRecipe> holder
-                : manager.getAllRecipesFor((RecipeType<EnchantingApparatusRecipe>) type)) {
-            EnchantingApparatusRecipe recipe = holder.value();
+        for (RecipeHolder<?> holder : manager.getRecipes()) {
+            if (!(holder.value() instanceof EnchantingApparatusRecipe recipe)) {
+                continue;
+            }
             // 附魔书（EnchantmentRecipe）与盔甲升级（ArmorUpgradeRecipe）的 reagent 就是 Ingredient.EMPTY：
             // Ars 不在配方里写黄格物品，而是由 doesReagentMatch 现场判断（书能不能附魔、这件装备能不能升）。
             // 这类配方必须进兜底组，否则永远匹配不到。
