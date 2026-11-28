@@ -98,6 +98,16 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // 「选择配方」页签压力测试用的客户端：独立游戏目录 + 干净模组列表（只带 libs/ 里的前置）
+        // 把 KubeJS（及 Rhino、Better Advanced Tooltips）丢进 run-recipe-test/mods，
+        // 用 run-recipe-test/kubejs/server_scripts 里的脚本批量注入 ars_nouveau:imbuement 配方，
+        // 检验大量配方下的分页、选中与 /reload 刷新。
+        recipeTestClient {
+            client()
+            gameDirectory = project.file('run-recipe-test')
+            programArguments.addAll '--username', 'RecipeTest'
+        }
+
         // applies to all the run configs above
         configureEach {
             // Recommended logging data for a userdev environment
