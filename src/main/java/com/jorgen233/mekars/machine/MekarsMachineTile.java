@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.machine;
 
+import com.jorgen233.mekars.client.sound.MekarsMachineSound;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
@@ -57,6 +58,27 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine im
     @Override
     protected boolean onUpdateServer() {
         return super.onUpdateServer();
+    }
+
+    /**
+     * 客户端每 tick 回调：运转声由本模组自己调度（见 {@code MekarsMachineSound}）。
+     *
+     * <p>Mek 的 {@code TileEntityMekanism#updateSound} 在本版本有缺陷：它把实例播出去之后从一张
+     * 永远为空的表里取实例，取回 {@code null} 就当没播过，于是 20 tick 后再建一个、旧的全部停不掉。
+     * 高速机器上这会叠出十几层循环音。这里关掉 Mek 那条路径，改由我们「同坐标只留一个实例」。</p>
+     */
+    @Override
+    protected void onUpdateClient() {
+        super.onUpdateClient();
+        if (level != null && level.isClientSide) {
+            MekarsMachineSound.tick(this);
+        }
+    }
+
+    /** 关掉 Mek 自己的发声路径，避免它继续创建停不掉的实例（声音改由 {@link #onUpdateClient()} 驱动）。 */
+    @Override
+    protected boolean canPlaySound() {
+        return false;
     }
 
     /**

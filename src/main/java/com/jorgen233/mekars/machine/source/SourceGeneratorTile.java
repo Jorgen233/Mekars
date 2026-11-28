@@ -2,6 +2,7 @@ package com.jorgen233.mekars.machine.source;
 
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
+import com.jorgen233.mekars.client.sound.MekarsMachineSound;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MachineItemState;
 import com.jorgen233.mekars.registry.ModBlocks;
@@ -137,6 +138,20 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
     // ------------------------------------------------------------------
     // 服务端 tick
     // ------------------------------------------------------------------
+
+    /** 运转声由本模组统一调度（见 {@code MekarsMachineSound}），关掉 Mek 那条会重复创建实例的路径。 */
+    @Override
+    protected void onUpdateClient() {
+        super.onUpdateClient();
+        if (level != null && level.isClientSide) {
+            MekarsMachineSound.tick(this);
+        }
+    }
+
+    @Override
+    protected boolean canPlaySound() {
+        return false;
+    }
 
     @Override
     protected boolean onUpdateServer() {
