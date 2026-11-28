@@ -60,8 +60,12 @@ the permission itself.
 
 ## License
 
-Except for the third-party assets described above, this project is released under the MIT license —
-see [LICENSE](LICENSE).
+This project is released under the MIT license — see [LICENSE](LICENSE).
+
+The MIT license does **not** cover the third-party assets described above: the 24 Ars
+Nouveau-derived textures remain the property of the Ars Nouveau authors. The exact scope, the
+terms of use and the permission itself are recorded in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which governs those files.
 
 This is an independent third-party addon and is not affiliated with the official Mekanism or
 Ars Nouveau projects.
