@@ -23,6 +23,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 
 /**
  * 把魔源罐与魔源中转器写进新生魔艺的「残破的宝典」。
@@ -55,6 +56,10 @@ public final class MekarsDocumentation {
     private static final int SORT_NUM_ENCHANTING_ROOM = 7500;
     private static final int SORT_NUM_ENCHANTING_FACTORIES = 7530;
 
+    /** 灌注机与灌注工厂：分类内的第一个机器族（其后是转化 7460、附魔 7500、德格米 7560）。 */
+    private static final int SORT_NUM_IMBUEMENT_MACHINE = 7400;
+    private static final int SORT_NUM_IMBUEMENT_FACTORIES = 7410;
+
     private MekarsDocumentation() {
     }
 
@@ -64,6 +69,8 @@ public final class MekarsDocumentation {
         for (RelayKind kind : RelayKind.values()) {
             addRelayEntry(kind);
         }
+        DocEntry imbuement = addImbuementEntry();
+        addImbuementFactoriesEntry(imbuement);
         DocEntry room = addEnchantingRoomEntry();
         addEnchantingFactoriesEntry(room);
     }
@@ -135,6 +142,52 @@ public final class MekarsDocumentation {
     }
 
     // ------------------------------------------------------------------
+    // 灌注机与灌注工厂（「合成与自动化」分类）
+    // ------------------------------------------------------------------
+
+    /** 魔源灌注机：介绍 + 电力与魔源 + 选择配方 + 两张合成配方。 */
+    private static DocEntry addImbuementEntry() {
+        Item item = ModBlocks.IMBUEMENT_MACHINE.asItem();
+        DocEntry entry = Documentation.addPage(
+                new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING, item)
+                        .withSortNum(SORT_NUM_IMBUEMENT_MACHINE)
+                        .withIntroPageNoIncrement(
+                                Component.translatable("mekars.doc.imbuement.intro"),
+                                Component.translatable(item.getDescriptionId()),
+                                new ItemStack(item))
+                        .withTextPage(Component.translatable("mekars.doc.imbuement.power"))
+                        .withTextPage(Component.translatable("mekars.doc.imbuement.selection"))
+                        // 工作台版：配方 id 与物品 id 相同
+                        .withCraftingPages(item)
+                        // 奥数台座版：配方 id 与物品 id 不同，显式指定
+                        .withCraftingPages(rl("imbuement_machine_from_platform"), item));
+        relatedToArs(entry, "imbuement_chamber");
+        return entry;
+    }
+
+    /** 四档灌注工厂：总览 + 四档一览 + 四张升级配方。 */
+    private static void addImbuementFactoriesEntry(DocEntry machine) {
+        Item basic = ModBlocks.getImbuementFactory(FactoryTier.BASIC).asItem();
+        DocEntryBuilder builder = new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING,
+                "imbuement_factories")
+                .withIcon(basic)
+                .withSortNum(SORT_NUM_IMBUEMENT_FACTORIES)
+                .withIntroPageNoIncrement(
+                        Component.translatable("mekars.doc.imbuement.factory"),
+                        Component.translatable("mekars.page.imbuement_factories"),
+                        new ItemStack(basic))
+                .withTextPage(factoryTierLines("mekars.doc.imbuement.factory.line"));
+        for (FactoryTier tier : FactoryTier.values()) {
+            builder.withCraftingPages(ModBlocks.getImbuementFactory(tier).asItem());
+        }
+        DocEntry entry = Documentation.addPage(builder);
+        if (machine != null) {
+            entry.withRelation(machine.id());
+            machine.withRelation(entry.id());
+        }
+    }
+
+    // ------------------------------------------------------------------
     // 附魔室与附魔工厂（「合成与自动化」分类）
     // ------------------------------------------------------------------
 
@@ -177,7 +230,8 @@ public final class MekarsDocumentation {
                         Component.translatable("mekars.doc.enchanting.factory"),
                         Component.translatable("mekars.page.source_enchanting_factories"),
                         new ItemStack(basic))
-                .withTextPage(factoryTiers());
+                .withTextPage(factoryTierLines("mekars.doc.enchanting.factory.line",
+                        tier -> ModBlocks.getSourceEnchantingFactory(tier).asItem()));
         for (FactoryTier tier : ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS) {
             // 升级配方是工作台形状配方，配方 id 与物品 id 相同
             builder.withCraftingPages(ModBlocks.getSourceEnchantingFactory(tier).asItem());
@@ -190,23 +244,27 @@ public final class MekarsDocumentation {
     }
 
     /**
-     * 四档一览：一行一档，机器名取物品名（译文里是占位符），改语言后名字自动跟着变。
+     * 某一族四档工厂的一览页：一行一档，机器名取物品名（译文里是占位符），改语言后名字自动跟着变。
      *
-     * <p>四行挤在同一页（页高只够这么几行），行与行之间用换行分隔。</p>
+     * <p>四行挤在同一页（页高只够这么几行），行与行之间用换行分隔。灌注与附魔各用自己的
+     * {@code ...factory.line} 键，只差量词（「条灌注配方」/「个附魔配方」）。</p>
      */
-    private static Component factoryTiers() {
+    private static Component factoryTierLines(String lineKey, Function<FactoryTier, Item> items) {
         MutableComponent text = Component.empty();
-        List<FactoryTier> tiers = ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS;
-        for (int i = 0; i < tiers.size(); i++) {
-            FactoryTier tier = tiers.get(i);
+        FactoryTier[] tiers = FactoryTier.values();
+        for (int i = 0; i < tiers.length; i++) {
             if (i > 0) {
                 text.append("\n");
             }
-            text.append(Component.translatable("mekars.doc.enchanting.factory.line",
-                    Component.translatable(ModBlocks.getSourceEnchantingFactory(tier).asItem().getDescriptionId()),
-                    tier.processes));
+            text.append(Component.translatable(lineKey,
+                    Component.translatable(items.apply(tiers[i]).getDescriptionId()),
+                    tiers[i].processes));
         }
         return text;
+    }
+
+    private static Component factoryTierLines(String lineKey) {
+        return factoryTierLines(lineKey, tier -> ModBlocks.getImbuementFactory(tier).asItem());
     }
 
     private static ResourceLocation rl(String path) {
