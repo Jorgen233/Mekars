@@ -189,6 +189,13 @@ sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
 
+// 许可文本与第三方素材声明随 jar 分发：MIT 要求分发副本附带许可文本，
+// Ars Nouveau 素材的授权以署名为条件
+processResources {
+    from("LICENSE")
+    from("THIRD-PARTY-NOTICES.md")
+}
+
 // Example configuration to allow publishing using the maven-publish plugin
 publishing {
     publications {
