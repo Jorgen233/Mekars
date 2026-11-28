@@ -6,10 +6,12 @@ import com.hollingsworth.arsnouveau.api.documentation.entry.DocEntry;
 import com.hollingsworth.arsnouveau.api.registry.DocumentationRegistry;
 import com.hollingsworth.arsnouveau.setup.registry.Documentation;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.registry.ModBlockTypes;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.relay.RelayKind;
 import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
+import mekanism.common.tier.FactoryTier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -19,6 +21,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -48,6 +51,10 @@ public final class MekarsDocumentation {
     /** 五类中转器依次排 7401–7405，顺序取 {@link RelayKind} 的声明顺序。 */
     private static final int SORT_NUM_RELAYS = 7401;
 
+    /** 附魔室与附魔工厂：排在「合成与自动化」分类里 Ars 自带条目之后。 */
+    private static final int SORT_NUM_ENCHANTING_ROOM = 7500;
+    private static final int SORT_NUM_ENCHANTING_FACTORIES = 7530;
+
     private MekarsDocumentation() {
     }
 
@@ -57,6 +64,8 @@ public final class MekarsDocumentation {
         for (RelayKind kind : RelayKind.values()) {
             addRelayEntry(kind);
         }
+        DocEntry room = addEnchantingRoomEntry();
+        addEnchantingFactoriesEntry(room);
     }
 
     /** 四档魔源罐：一个条目内四档各「介绍 + 配方」。 */
@@ -123,6 +132,85 @@ public final class MekarsDocumentation {
     /** Ars 侧对应中转器页面的路径（Ars 的注册名里，四类都带 {@code relay_} 前缀）。 */
     private static String arsRelayId(RelayKind kind) {
         return kind == RelayKind.RELAY ? "relay" : "relay_" + kind.id();
+    }
+
+    // ------------------------------------------------------------------
+    // 附魔室与附魔工厂（「合成与自动化」分类）
+    // ------------------------------------------------------------------
+
+    /**
+     * 魔源附魔室：介绍 + 电力与魔源 + 两张合成配方。
+     *
+     * <p>格子名单独成键、当参数传给译文，中英文都能自由排词序。**不要加颜色**：宝典的正文渲染会把样式
+     * 统一成正文黑色（实测带样式的子组件也显示为黑字），拼样式只是白费。</p>
+     */
+    private static DocEntry addEnchantingRoomEntry() {
+        Item item = ModBlocks.SOURCE_ENCHANTING_ROOM.asItem();
+        DocEntry entry = Documentation.addPage(
+                new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING, item)
+                        .withSortNum(SORT_NUM_ENCHANTING_ROOM)
+                        .withIntroPageNoIncrement(
+                                Component.translatable("mekars.doc.enchanting.intro",
+                                        Component.translatable("mekars.doc.enchanting.slot.input"),
+                                        Component.translatable("mekars.doc.enchanting.slot.extra"),
+                                        Component.translatable("mekars.doc.enchanting.slot.output")),
+                                Component.translatable(item.getDescriptionId()),
+                                new ItemStack(item))
+                        .withTextPage(Component.translatable("mekars.doc.enchanting.power"))
+                        .withTextPage(Component.translatable("mekars.doc.enchanting.automation"))
+                        // 工作台版：配方 id 与物品 id 相同
+                        .withCraftingPages(item)
+                        // 奥数台座版：配方 id 与物品 id 不同，显式指定
+                        .withCraftingPages(rl("source_enchanting_room_from_platform"), item));
+        relatedToArs(entry, "enchanting_apparatus");
+        return entry;
+    }
+
+    /** 四档附魔工厂：总览 + 四档一览 + 四张升级配方。 */
+    private static void addEnchantingFactoriesEntry(DocEntry room) {
+        Item basic = ModBlocks.getSourceEnchantingFactory(FactoryTier.BASIC).asItem();
+        DocEntryBuilder builder = new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING,
+                "source_enchanting_factories")
+                .withIcon(basic)
+                .withSortNum(SORT_NUM_ENCHANTING_FACTORIES)
+                .withIntroPageNoIncrement(
+                        Component.translatable("mekars.doc.enchanting.factory"),
+                        Component.translatable("mekars.page.source_enchanting_factories"),
+                        new ItemStack(basic))
+                .withTextPage(factoryTiers());
+        for (FactoryTier tier : ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS) {
+            // 升级配方是工作台形状配方，配方 id 与物品 id 相同
+            builder.withCraftingPages(ModBlocks.getSourceEnchantingFactory(tier).asItem());
+        }
+        DocEntry entry = Documentation.addPage(builder);
+        if (room != null) {
+            entry.withRelation(room.id());
+            room.withRelation(entry.id());
+        }
+    }
+
+    /**
+     * 四档一览：一行一档，机器名取物品名（译文里是占位符），改语言后名字自动跟着变。
+     *
+     * <p>四行挤在同一页（页高只够这么几行），行与行之间用换行分隔。</p>
+     */
+    private static Component factoryTiers() {
+        MutableComponent text = Component.empty();
+        List<FactoryTier> tiers = ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS;
+        for (int i = 0; i < tiers.size(); i++) {
+            FactoryTier tier = tiers.get(i);
+            if (i > 0) {
+                text.append("\n");
+            }
+            text.append(Component.translatable("mekars.doc.enchanting.factory.line",
+                    Component.translatable(ModBlocks.getSourceEnchantingFactory(tier).asItem().getDescriptionId()),
+                    tier.processes));
+        }
+        return text;
+    }
+
+    private static ResourceLocation rl(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, path);
     }
 
     private static void relatedToArs(DocEntry entry, String arsPath) {

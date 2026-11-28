@@ -225,7 +225,7 @@ public class Config {
     // ---- 魔源附魔室（静态默认值与 defineInRange 默认值保持一致）----
 
     /** 单个单元一次的加工耗时（tick）。 */
-    public static int enchantProcessTicks = 60;
+    public static int enchantProcessTicks = 200;
     /** 每个运行单元每 tick 耗电（FE/t）。 */
     public static int enchantEnergyPerTick = 200;
     /** 单方块附魔室的能量缓存（FE）。 */
