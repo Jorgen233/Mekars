@@ -99,12 +99,14 @@ public class DrygmySimulatorFactoryScreen
                 DrygmySimulatorFactoryTile.SOURCE_BAR_X, DrygmySimulatorFactoryTile.SOURCE_BAR_Y,
                 DrygmySimulatorFactoryTile.sourceBarWidth(tile.getTier()),
                 DrygmySimulatorFactoryTile.SOURCE_BAR_HEIGHT,
-                tile::getSource, tile::getSourceCapacity, true));
+                tile::getSource, tile::getSourceCapacity, true)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, DrygmySimulatorFactoryTile.FLAG_MISSING_SOURCE)));
         addRenderableWidget(new GuiDumpButton<>(this, tile,
                 DrygmySimulatorFactoryTile.dumpX(tile.getTier()), DrygmySimulatorFactoryTile.DUMP_Y));
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(),
                 DrygmySimulatorFactoryTile.powerBarX(tile.getTier()),
-                DrygmySimulatorFactoryTile.POWER_BAR_Y, DrygmySimulatorFactoryTile.POWER_BAR_HEIGHT));
+                DrygmySimulatorFactoryTile.POWER_BAR_Y, DrygmySimulatorFactoryTile.POWER_BAR_HEIGHT)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, DrygmySimulatorFactoryTile.FLAG_NO_ENERGY)));
 
         addPlayerInventorySlots(DrygmySimulatorFactoryTile.inventoryX(tile.getTier()),
                 DrygmySimulatorFactoryTile.INVENTORY_Y);

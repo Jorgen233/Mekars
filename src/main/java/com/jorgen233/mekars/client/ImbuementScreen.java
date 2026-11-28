@@ -80,9 +80,11 @@ public class ImbuementScreen extends AbstractImbuementScreen<ImbuementMachineTil
     @Override
     protected void addGuiElements() {
         super.addGuiElements();
-        addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), POWER_BAR_X, POWER_BAR_Y));
+        addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), POWER_BAR_X, POWER_BAR_Y)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, ImbuementMachineTile.FLAG_NO_ENERGY)));
         addRenderableWidget(new GuiSourceBar(this, SOURCE_BAR_X, SOURCE_BAR_Y, SOURCE_BAR_WIDTH, SOURCE_BAR_HEIGHT,
-                tile::getSource, tile::getSourceCapacity));
+                tile::getSource, tile::getSourceCapacity)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, ImbuementMachineTile.FLAG_MISSING_SOURCE)));
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
         // 左下角能量页签（与灌注工厂一致）：显示缓存与耗电
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));

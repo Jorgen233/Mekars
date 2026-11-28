@@ -249,9 +249,11 @@ public class SourceConverterTile extends MekarsMachineTile
         if (hasInput && spaceOk && canFunction()) {
             long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
             // 额度只按本 tick 现算、不跨 tick 攒：攒下来的额度一通电就放成一截进度
-            int budget = energyContainer.getEnergy() >= perTick
-                    ? SlotOps.perSlot(this, Config.converterProcessTicks) : 0;
-            boolean outOfEnergy = false;
+            // 缺电是「有活干却干不了」，与缺料 / 缓存满同级：缓存连一格电都付不起就直接报。
+            // 不能只靠循环里的抽电失败来报——额度为 0 时循环压根不进，永远报不出来
+            boolean outOfEnergy = progress < getProcessTicks()
+                    && energyContainer.getEnergy() < perTick;
+            int budget = outOfEnergy ? 0 : SlotOps.perSlot(this, Config.converterProcessTicks);
             while (budget > 0 && progress < getProcessTicks()) {
                 int current = SourceInputSlot.getConversionValue(inputSlot.getStack());
                 if (current <= 0 || source + current > capacity) {

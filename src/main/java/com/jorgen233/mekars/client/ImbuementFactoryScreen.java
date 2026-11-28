@@ -52,11 +52,13 @@ public class ImbuementFactoryScreen extends AbstractImbuementScreen<ImbuementFac
         int processes = tile.tier.processes;
         // 竖直能量条（右侧）
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(),
-                ImbuementFactoryTile.powerBarX(tile.tier), ImbuementFactoryTile.POWER_BAR_Y, ImbuementFactoryTile.POWER_BAR_HEIGHT));
+                ImbuementFactoryTile.powerBarX(tile.tier), ImbuementFactoryTile.POWER_BAR_Y, ImbuementFactoryTile.POWER_BAR_HEIGHT)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, ImbuementFactoryTile.FLAG_NO_ENERGY)));
         // 横向魔源条 + DUMP（底部）
         int barWidth = ImbuementFactoryTile.sourceBarWidth(tile.tier);
         addRenderableWidget(new GuiSourceBar(this, ImbuementFactoryTile.SOURCE_BAR_X, ImbuementFactoryTile.SOURCE_BAR_Y,
-                barWidth, ImbuementFactoryTile.SOURCE_BAR_HEIGHT, tile::getSource, tile::getSourceCapacity, true));
+                barWidth, ImbuementFactoryTile.SOURCE_BAR_HEIGHT, tile::getSource, tile::getSourceCapacity, true)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, ImbuementFactoryTile.FLAG_MISSING_SOURCE)));
         addRenderableWidget(new GuiDumpButton<>(this, tile, ImbuementFactoryTile.dumpX(tile.tier), ImbuementFactoryTile.DUMP_Y));
         // 每个并行槽一支下行箭头
         for (int i = 0; i < processes; i++) {

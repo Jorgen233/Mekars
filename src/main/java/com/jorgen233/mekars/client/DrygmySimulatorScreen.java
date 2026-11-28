@@ -93,12 +93,14 @@ public class DrygmySimulatorScreen extends GuiMekanismTile<DrygmySimulatorTile, 
         addRenderableWidget(new GuiSourceBar(this,
                 DrygmySimulatorTile.SOURCE_BAR_X, DrygmySimulatorTile.SOURCE_BAR_Y,
                 DrygmySimulatorTile.SOURCE_BAR_WIDTH, DrygmySimulatorTile.SOURCE_BAR_HEIGHT,
-                tile::getSource, tile::getSourceCapacity));
+                tile::getSource, tile::getSourceCapacity)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, DrygmySimulatorTile.FLAG_MISSING_SOURCE)));
         addRenderableWidget(new GuiDumpButton<>(this, tile,
                 DrygmySimulatorTile.DUMP_X, DrygmySimulatorTile.DUMP_Y));
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(),
                 DrygmySimulatorTile.POWER_BAR_X, DrygmySimulatorTile.POWER_BAR_Y,
-                DrygmySimulatorTile.POWER_BAR_HEIGHT));
+                DrygmySimulatorTile.POWER_BAR_HEIGHT)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, DrygmySimulatorTile.FLAG_NO_ENERGY)));
 
         // 玩家背包
         addPlayerInventorySlots(DrygmySimulatorTile.INVENTORY_X, DrygmySimulatorTile.INVENTORY_Y);

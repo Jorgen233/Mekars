@@ -473,10 +473,12 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
                     long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
                     // 亚刻额度：速度卡把耗时压到 1 tick 以下时，一次 tick 内连续完成多次。
                     // 额度只按本 tick 现算（每槽一份），不跨 tick 攒：攒下来的额度一通电就放成一截进度
-                    boolean outOfEnergy = false;
+                    // 缺电是「有活干却干不了」，与缺料 / 缺源同级：缓存连一格电都付不起就直接报。
+                    // 不能只靠循环里的抽电失败来报——额度为 0 时循环压根不进，永远报不出来
+                    boolean outOfEnergy = progress < getProcessTicks()
+                            && energyContainer.getEnergy() < perTick;
                     long usedThisTick = 0L;
-                    int budget = energyContainer.getEnergy() >= perTick
-                            ? SlotOps.perSlot(this, Config.imbuementProcessTicks) : 0;
+                    int budget = outOfEnergy ? 0 : SlotOps.perSlot(this, Config.imbuementProcessTicks);
                     while (budget > 0 && progress < getProcessTicks()
                             && recipe.input().test(inputSlot.getStack())
                             && source >= recipe.source() && canOutput(recipe.output())) {

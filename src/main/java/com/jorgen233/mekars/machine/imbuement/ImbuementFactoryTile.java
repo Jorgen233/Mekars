@@ -621,16 +621,21 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             // 本 tick 的亚刻额度：Mek 的 operationsPerTick 是**每槽**的量，每个槽各领一份、互不抢占。
             // 额度只按本 tick 现算、不跨 tick 攒（Mek 也是这样），否则停机/缺料攒下的额度一恢复就放成一截进度
             int perSlotOps = 0;
-            if (redstoneOk && pedestalsOk && sourceOk
-                    && energyContainer.getEnergy() >= perTick) {
+            boolean hasWork = false;
+            if (redstoneOk && pedestalsOk && sourceOk) {
                 for (int i = 0; i < progress.length; i++) {
                     if (recipe.input().test(inputs[i].getStack()) && canOutput(i, recipe.output())) {
-                        perSlotOps = SlotOps.perSlot(this, Config.imbuementProcessTicks);
+                        hasWork = true;
                         break;
                     }
                 }
+                if (hasWork && energyContainer.getEnergy() >= perTick) {
+                    perSlotOps = SlotOps.perSlot(this, Config.imbuementProcessTicks);
+                }
             }
-            boolean outOfEnergy = false;
+            // 缺电是「有活干却干不了」，与缺料 / 缺源同级：缓存连一格电都付不起就直接报。
+            // 不能只靠下面的抽电失败来报——额度为 0 时那个循环压根不进，永远报不出来
+            boolean outOfEnergy = hasWork && energyContainer.getEnergy() < perTick;
             // 从轮转起点发额度：只影响同一 tick 内谁先扣电，各槽额度相同
             for (int n = 0; n < progress.length; n++) {
                 int i = Math.floorMod(rotation + n, progress.length);

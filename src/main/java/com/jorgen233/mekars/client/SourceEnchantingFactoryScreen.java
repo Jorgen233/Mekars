@@ -78,11 +78,13 @@ public class SourceEnchantingFactoryScreen
         // 左上能量槽已在槽位区画，这里挂它的竖直条（右边缘）
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(),
                 tile.powerBarX(), SourceEnchantingFactoryTile.POWER_BAR_Y,
-                SourceEnchantingFactoryTile.POWER_BAR_HEIGHT));
+                SourceEnchantingFactoryTile.POWER_BAR_HEIGHT)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, SourceEnchantingFactoryTile.FLAG_NO_ENERGY)));
         // 底部横向魔源条 + DUMP
         addRenderableWidget(new GuiSourceBar(this, SourceEnchantingFactoryTile.SOURCE_BAR_X,
                 SourceEnchantingFactoryTile.SOURCE_BAR_Y, tile.sourceBarWidth(),
-                SourceEnchantingFactoryTile.SOURCE_BAR_HEIGHT, tile::getSource, tile::getSourceCapacity, true));
+                SourceEnchantingFactoryTile.SOURCE_BAR_HEIGHT, tile::getSource, tile::getSourceCapacity, true)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, SourceEnchantingFactoryTile.FLAG_MISSING_SOURCE)));
         addRenderableWidget(new GuiDumpButton<>(this, tile, tile.dumpX(), SourceEnchantingFactoryTile.DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
         // 每个单元一支下行箭头

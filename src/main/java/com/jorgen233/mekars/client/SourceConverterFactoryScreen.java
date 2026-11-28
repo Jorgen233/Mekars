@@ -64,7 +64,8 @@ public class SourceConverterFactoryScreen
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(),
                 SourceConverterFactoryTile.powerBarX(tile.tier),
                 SourceConverterFactoryTile.POWER_BAR_Y,
-                SourceConverterFactoryTile.POWER_BAR_HEIGHT));
+                SourceConverterFactoryTile.POWER_BAR_HEIGHT)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, SourceConverterFactoryTile.FLAG_NO_ENERGY)));
         // 每列一组：下行箭头 + 魔源表（表按「输出槽」着色，蓝框）
         for (int i = 0; i < lanes; i++) {
             final int lane = i;

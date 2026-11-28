@@ -76,10 +76,12 @@ public class SourceConverterScreen extends GuiMekanismTile<SourceConverterTile, 
     protected void addGuiElements() {
         // 升级 / 安全 / 红石页签由基类添加
         super.addGuiElements();
-        addRenderableWidget(new GuiHorizontalPowerBar(this, tile.getEnergyContainer(), POWER_BAR_X, POWER_BAR_Y));
-        // 魔源表按「输出槽」着色（蓝框），与化学氧化机的化学品输出表一致
+        addRenderableWidget(new GuiHorizontalPowerBar(this, tile.getEnergyContainer(), POWER_BAR_X, POWER_BAR_Y)
+                .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, SourceConverterTile.FLAG_NO_ENERGY)));
+        // 魔源表按「输出槽」着色（蓝框），与化学氧化机的化学品输出表一致；满仓时叠 Mek 的黄黑警示
         addRenderableWidget(new GuiSourceGauge(this, GaugeType.STANDARD.with(DataType.OUTPUT),
-                SOURCE_GAUGE_X, SOURCE_GAUGE_Y, tile::getSource, tile::getSourceCapacity));
+                SOURCE_GAUGE_X, SOURCE_GAUGE_Y, tile::getSource, tile::getSourceCapacity,
+                MachineWarnings.flag(tile::getFlags, SourceConverterTile.FLAG_SOURCE_FULL)));
         addRenderableWidget(new GuiProgress(tile::getScaledProgress, ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getActive));
