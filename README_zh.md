@@ -68,3 +68,4 @@ MIT 许可**不覆盖**上述第三方素材：24 张改自新生魔艺的贴图
 
 - **新生魔艺 Ars Nouveau** —— Bailey Hollingsworth 及贡献者 · [baileyholl/Ars-Nouveau](https://github.com/baileyholl/Ars-Nouveau)
 - **通用机械 Mekanism** —— Aidan C. Brady 及贡献者 · [mekanism/Mekanism](https://github.com/mekanism/Mekanism)
+- **开发协助** —— DeepSeek（AI），参与实现与代码审查

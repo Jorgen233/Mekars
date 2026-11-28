@@ -74,3 +74,4 @@ Ars Nouveau projects.
 
 - **Ars Nouveau** — Bailey Hollingsworth and contributors · [baileyholl/Ars-Nouveau](https://github.com/baileyholl/Ars-Nouveau)
 - **Mekanism** — Aidan C. Brady and contributors · [mekanism/Mekanism](https://github.com/mekanism/Mekanism)
+- **Development assistance** — DeepSeek (AI), used for implementation and code review
