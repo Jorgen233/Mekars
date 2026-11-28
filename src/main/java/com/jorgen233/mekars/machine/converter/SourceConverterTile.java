@@ -50,7 +50,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * 魔源转化机的方块实体：{@code mekars:source_converter}。
+ * 魔源提炼机的方块实体：{@code mekars:source_converter}。
  *
  * <p>把「能折算成魔源的物品」加工成魔源，灌进自己的缓存再按需推出。物品到魔源的折算值由
  * {@link SourceInputSlot#getConversionValue} 给出（宝石 1 倍、宝石块 4 倍、富集宝石 8 倍），
@@ -478,7 +478,7 @@ public class SourceConverterTile extends MekarsMachineTile
      * 安装器升级时把能量、进度、槽位内容、侧配置与魔源一起交出去。
      *
      * <p>基类的 {@code MachineUpgradeData} 不含魔源，所以用 {@link ConverterUpgradeData} 多带一份；
-     * 目标机器（转化工厂）也是按这个类型取回魔源。</p>
+     * 目标机器（提炼工厂）也是按这个类型取回魔源。</p>
      */
     @Nullable
     @Override

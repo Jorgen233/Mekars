@@ -23,7 +23,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 魔源转化工厂的屏幕：基础 / 高级 / 精英 / 终极四档共用本类。
+ * 魔源提炼工厂的屏幕：基础 / 高级 / 精英 / 终极四档共用本类。
  *
  * <p>版面照 Mek 工厂（并参考 mekm 的氧化工厂）：顶部一排红色输入槽、每列一支下行箭头、第三排是
  * 与输入槽同列的蓝框魔源表；左侧电力槽、左下魔源罐槽与其正上方的 DUMP、右侧竖直能量条；
@@ -92,7 +92,7 @@ public class SourceConverterFactoryScreen
      *
      * <p>Mek 的 {@code addSlots} 按侧配置里的 DataType 决定框色；本机物品页只留「输入 / 无」，
      * 罐槽不在任何 DataType 里，于是会退回到 {@code ContainerSlotType.OUTPUT} 对应的普通灰框。
-     * 这里把「输出类型但查不到 DataType」的槽补成 {@link DataType#OUTPUT}，与单方块转化机的蓝框一致。</p>
+     * 这里把「输出类型但查不到 DataType」的槽补成 {@link DataType#OUTPUT}，与单方块提炼机的蓝框一致。</p>
      */
     @Nullable
     @Override

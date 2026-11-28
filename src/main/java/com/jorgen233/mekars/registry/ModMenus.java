@@ -48,7 +48,7 @@ public final class ModMenus {
     public static final ContainerTypeRegistryObject<ImbuementMachineContainer> IMBUEMENT_MACHINE =
             CONTAINERS.register("imbuement_machine", ImbuementMachineTile.class, ImbuementMachineContainer::new);
 
-    /** 魔源转化机的容器类型：{@code mekars:source_converter}。 */
+    /** 魔源提炼机的容器类型：{@code mekars:source_converter}。 */
     public static final ContainerTypeRegistryObject<SourceConverterContainer> SOURCE_CONVERTER =
             CONTAINERS.register("source_converter", SourceConverterTile.class, SourceConverterContainer::new);
 
@@ -123,7 +123,7 @@ public final class ModMenus {
     }
 
     /**
-     * 四档魔源转化工厂的容器类型：{@code mekars:<tier>_source_converter_factory}。
+     * 四档魔源提炼工厂的容器类型：{@code mekars:<tier>_source_converter_factory}。
      *
      * <p>各档共用一个容器类，容器在构造时按方块实体的等级挑对应类型。</p>
      */
@@ -139,12 +139,12 @@ public final class ModMenus {
         return factories;
     }
 
-    /** 取某一档的魔源转化工厂容器类型（容器构造时用）。 */
+    /** 取某一档的魔源提炼工厂容器类型（容器构造时用）。 */
     public static ContainerTypeRegistryObject<SourceConverterFactoryContainer> getSourceConverterFactory(FactoryTier tier) {
         return SOURCE_CONVERTER_FACTORIES.get(tier);
     }
 
-    /** 四档魔源转化工厂容器类型（按等级顺序，注册屏幕用）。 */
+    /** 四档魔源提炼工厂容器类型（按等级顺序，注册屏幕用）。 */
     public static Iterable<ContainerTypeRegistryObject<SourceConverterFactoryContainer>> getSourceConverterFactories() {
         return SOURCE_CONVERTER_FACTORIES.values();
     }

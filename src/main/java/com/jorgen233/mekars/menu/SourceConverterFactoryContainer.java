@@ -6,7 +6,7 @@ import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 魔源转化工厂的容器。
+ * 魔源提炼工厂的容器。
  *
  * <p>不在这里新建 {@code Slot}：{@code MekanismTileContainer#addSlots()} 会自动加玩家背包、2 个升级虚拟槽，
  * 以及 BE 声明的并行输入 / 魔源罐 / 电力槽。槽位坐标属于 {@link SourceConverterFactoryTile}。</p>

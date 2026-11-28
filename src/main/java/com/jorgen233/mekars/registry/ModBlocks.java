@@ -58,7 +58,7 @@ public final class ModBlocks {
             // 顺序与 ImbuementMachineTile#getInitialInventory 一致：源槽、主输入、8 个基座、输出、能量
             slots -> slots.addBasic(1).addInput(1).addBasic(8).addOutput(1).addEnergy());
 
-    /** 魔源转化机方块：{@code mekars:source_converter}。 */
+    /** 魔源提炼机方块：{@code mekars:source_converter}。 */
     public static final BlockRegistryObject<?, ?> SOURCE_CONVERTER = withItemSlots(MACHINES.registerDetails(
             "source_converter",
             () -> new MekarsMachineBlock<>(ModBlockTypes.SOURCE_CONVERTER_TYPE, props -> props.mapColor(MapColor.METAL))),
@@ -210,7 +210,7 @@ public final class ModBlocks {
     }
 
     /**
-     * 四档魔源转化工厂方块：{@code mekars:<tier>_source_converter_factory}。
+     * 四档魔源提炼工厂方块：{@code mekars:<tier>_source_converter_factory}。
      *
      * <p>方块物品用 {@link ItemBlockMekarsFactory}，物品名按等级着色。</p>
      */
@@ -230,12 +230,12 @@ public final class ModBlocks {
         return factories;
     }
 
-    /** 取某一档的魔源转化工厂方块。 */
+    /** 取某一档的魔源提炼工厂方块。 */
     public static BlockRegistryObject<?, ?> getSourceConverterFactory(FactoryTier tier) {
         return SOURCE_CONVERTER_FACTORIES.get(tier);
     }
 
-    /** 四档魔源转化工厂方块（按等级顺序）。 */
+    /** 四档魔源提炼工厂方块（按等级顺序）。 */
     public static Iterable<BlockRegistryObject<?, ?>> getSourceConverterFactories() {
         return SOURCE_CONVERTER_FACTORIES.values();
     }

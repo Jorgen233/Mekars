@@ -73,14 +73,14 @@ public final class ModBlockTypes {
             .build();
 
     /**
-     * 魔源转化机方块类型：{@code mekars:source_converter}。
+     * 魔源提炼机方块类型：{@code mekars:source_converter}。
      *
      * <p>能量参数按「先耗电、后容量」传入：耗电取 {@code Config.converterEnergyPerTick}（默认 200），
      * 容量取 {@code Config.converterEnergyCapacity}（默认 20,000）。侧配置声明物品、魔源与能量三类，
      * 顺序即界面页签顺序：物品 → 魔源 → 电力。魔源这一页是「输出 / 无」六面开关，
      * 由 {@code SourceFaces#setupOutput} 承载，自动弹出可用。</p>
      *
-     * <p>安装器升级链：本机 → 基础魔源转化工厂。</p>
+     * <p>安装器升级链：本机 → 基础魔源提炼工厂。</p>
      */
     public static final Machine<SourceConverterTile> SOURCE_CONVERTER_TYPE = Machine.MachineBuilder
             .createMachine(() -> ModBlockEntities.SOURCE_CONVERTER, MekarsLang.DESCRIPTION_SOURCE_CONVERTER)
@@ -216,13 +216,13 @@ public final class ModBlockTypes {
     }
 
     /**
-     * 四档魔源转化工厂方块类型：{@code mekars:<tier>_source_converter_factory}。
+     * 四档魔源提炼工厂方块类型：{@code mekars:<tier>_source_converter_factory}。
      *
      * <p>工厂沿用普通机器的一切（朝向、激活状态、安全、红石、比较器、默认升级支持），
      * 额外挂三样 Mek 工厂需要的东西：{@code AttributeFactoryType}（构造 {@code TileEntityFactory} 时必需）、
      * {@code AttributeTier<FactoryTier>}（并行槽数）与 {@code AttributeEnergy}（耗电按单列值、容量随并行数放大）。</p>
      *
-     * <p>安装器升级链：单方块转化机 → 基础 → 高级 → 精英 → 终极，终极档不挂 {@code AttributeUpgradeable}。</p>
+     * <p>安装器升级链：单方块提炼机 → 基础 → 高级 → 精英 → 终极，终极档不挂 {@code AttributeUpgradeable}。</p>
      */
     private static final Map<FactoryTier, Machine<SourceConverterFactoryTile>> SOURCE_CONVERTER_FACTORY_TYPES =
             createSourceConverterFactoryTypes();
@@ -252,7 +252,7 @@ public final class ModBlockTypes {
         return types;
     }
 
-    /** 取某一档的魔源转化工厂方块类型。 */
+    /** 取某一档的魔源提炼工厂方块类型。 */
     public static Machine<SourceConverterFactoryTile> getSourceConverterFactoryType(FactoryTier tier) {
         return SOURCE_CONVERTER_FACTORY_TYPES.get(tier);
     }

@@ -64,12 +64,12 @@ public final class ModCapabilities {
                     factory.get(),
                     DrygmySimulatorFactoryTile::getSourceCapForSide);
         }
-        // 魔源转化机是产出方：六面按「输出 / 无」返回能力，不带方向的查询一律放行（中继器照旧能抽）
+        // 魔源提炼机是产出方：六面按「输出 / 无」返回能力，不带方向的查询一律放行（中继器照旧能抽）
         event.registerBlockEntity(
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.SOURCE_CONVERTER.get(),
                 SourceConverterTile::getSourceCapForSide);
-        // 魔源转化工厂同样是产出方，各档注册方式一致
+        // 魔源提炼工厂同样是产出方，各档注册方式一致
         for (TileEntityTypeRegistryObject<SourceConverterFactoryTile> factory : ModBlockEntities.getSourceConverterFactories()) {
             event.registerBlockEntity(
                     CapabilityRegistry.SOURCE_CAPABILITY,

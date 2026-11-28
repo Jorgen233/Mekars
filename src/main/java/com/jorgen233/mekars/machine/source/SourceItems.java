@@ -34,7 +34,7 @@ public final class SourceItems {
     /**
      * 魔源罐标签：{@code mekars:source_jars}。
      *
-     * <p>用途有两处：转化机的罐子输出槽只收这些物品；转化机的合成配方用标签当材料，
+     * <p>用途有两处：提炼机的罐子输出槽只收这些物品；提炼机的合成配方用标签当材料，
      * 这样「空罐 / 装了 10% 的罐 / 装满的罐」按同一份材料匹配——标签按物品判定，不看数据组件。</p>
      */
     public static final TagKey<Item> JARS = TagKey.create(Registries.ITEM,
@@ -45,7 +45,7 @@ public final class SourceItems {
      *
      * <p>比 {@link #JARS} 多一个创造源罐，用途只有两处：附魔室紫框罐槽收哪些罐、以及附魔室合成表的
      * D 位材料。单独开标签是为了不动其它机器的抽罐判定（创造罐一旦进 {@code mekars:source_jars}，
-     * 转化机与灌注机也会开始接受它）。</p>
+     * 提炼机与灌注机也会开始接受它）。</p>
      */
     public static final TagKey<Item> ENCHANTING_ROOM_JARS = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "enchanting_room_jars"));

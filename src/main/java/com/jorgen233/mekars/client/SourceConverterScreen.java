@@ -20,7 +20,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 魔源转化机的屏幕。
+ * 魔源提炼机的屏幕。
  *
  * <p>版面照 Mek 的化学氧化机（176×166，背包 8 / 84）：左侧红色输入槽、中间进度箭头、右侧竖向魔源表、
  * 底部横向能量条、右上电力槽。魔源缓存另有 DUMP 按钮，放在氧化机原本的化学品输出槽位置。</p>

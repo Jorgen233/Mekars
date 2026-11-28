@@ -57,7 +57,7 @@ public final class ClientSetup {
         for (ContainerTypeRegistryObject<ImbuementFactoryContainer> factory : ModMenus.getImbuementFactories()) {
             event.register(factory.get(), ImbuementFactoryScreen::new);
         }
-        // 魔源转化工厂各档同样共用一个屏幕类
+        // 魔源提炼工厂各档同样共用一个屏幕类
         for (ContainerTypeRegistryObject<SourceConverterFactoryContainer> factory : ModMenus.getSourceConverterFactories()) {
             event.register(factory.get(), SourceConverterFactoryScreen::new);
         }

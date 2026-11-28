@@ -29,7 +29,7 @@ import java.util.List;
  * 配方序列化器注册表。
  *
  * <p>两个「工作台升级」配方：{@code mekars:imbuement_upgrade}（灌注工厂）与
- * {@code mekars:converter_upgrade}（魔源转化工厂）。JSON 结构与普通 shaped 一致
+ * {@code mekars:converter_upgrade}（魔源提炼工厂）。JSON 结构与普通 shaped 一致
  * （沿用 {@link RecipeSerializer#SHAPED_RECIPE} 的编解码器），只是合成时额外搬运机器状态，
  * 见 {@link ImbuementUpgradeRecipe} / {@link ConverterUpgradeRecipe} 与它们共同的基类
  * {@code AbstractMachineUpgradeRecipe}。</p>
@@ -64,7 +64,7 @@ public final class ModRecipeSerializers {
                 }
             });
 
-    /** 魔源转化工厂升级配方：{@code mekars:converter_upgrade}。 */
+    /** 魔源提炼工厂升级配方：{@code mekars:converter_upgrade}。 */
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ConverterUpgradeRecipe>> CONVERTER_UPGRADE =
             RECIPE_SERIALIZERS.register("converter_upgrade", () -> new RecipeSerializer<>() {
                 private final MapCodec<ConverterUpgradeRecipe> codec = RecipeSerializer.SHAPED_RECIPE.codec()

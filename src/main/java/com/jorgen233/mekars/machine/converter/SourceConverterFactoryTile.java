@@ -63,7 +63,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 魔源转化工厂的方块实体：基础 / 高级 / 精英 / 终极共用本类。
+ * 魔源提炼工厂的方块实体：基础 / 高级 / 精英 / 终极共用本类。
  *
  * <p>等级由方块属性决定（{@code AttributeTier<FactoryTier>}），并行列数即
  * {@link FactoryTier#processes}（3 / 5 / 7 / 9）。每列一条独立的魔源缓存与独立进度：
@@ -834,7 +834,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
      * 拆下时收集随身状态。
      *
      * <p>工厂不能继承本模组的机器基类（{@link TileEntityFactory} 在上游），所以这两个钩子在这里单独接一次，
-     * 逻辑与单方块魔源转化机相同；各列魔源同时写进方块存档与物品组件（{@code mekars:machine_state}）。</p>
+     * 逻辑与单方块魔源提炼机相同；各列魔源同时写进方块存档与物品组件（{@code mekars:machine_state}）。</p>
      */
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {

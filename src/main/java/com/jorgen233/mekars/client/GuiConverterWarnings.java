@@ -12,7 +12,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
 /**
- * 魔源转化类机器的警告内容：把机器同步过来的状态位、以及红石控制条件翻译成问题列表。
+ * 魔源提炼类机器的警告内容：把机器同步过来的状态位、以及红石控制条件翻译成问题列表。
  *
  * <p>Mek 的 {@code WarningType} 是固定枚举、无法扩展，所以自己实现 {@link IWarningTracker}，
  * 再交给 Mek 的 {@code GuiWarningTab} 显示——页签显隐、「问题」标题与 tooltip 排版仍由 Mek 负责。</p>

@@ -11,10 +11,10 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import java.util.List;
 
 /**
- * 魔源转化工厂的「工作台升级」配方：转化机 → 基础 → 高级 → 精英 → 终极。
+ * 魔源提炼工厂的「工作台升级」配方：提炼机 → 基础 → 高级 → 精英 → 终极。
  *
  * <p>状态搬迁的三层见 {@link AbstractMachineUpgradeRecipe}；本类只负责槽内物品的角色映射，
- * 见 {@link ConverterItemSlots}（单方块转化机 3 格、工厂 {@code processes + 2} 格，顺序不同）。</p>
+ * 见 {@link ConverterItemSlots}（单方块提炼机 3 格、工厂 {@code processes + 2} 格，顺序不同）。</p>
  */
 public class ConverterUpgradeRecipe extends AbstractMachineUpgradeRecipe {
 

@@ -24,7 +24,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * JEI 的「魔源转化」配方页。
+ * JEI 的「魔源提炼」配方页。
  *
  * <p>排版照 Mek 化学氧化机的配方页（{@code ItemStackToChemicalRecipeCategory}）：左侧红框输入槽、
  * 中间白色长箭头、右侧蓝框竖向魔源表，坐标与机器界面的同一页完全一致。类别框 176×86，

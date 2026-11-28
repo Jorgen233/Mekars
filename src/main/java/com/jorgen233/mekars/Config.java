@@ -64,28 +64,28 @@ public class Config {
             .defineInRange("imbuementSourceMaxReceive", 1_000, 1, 1_000_000);
 
     // ------------------------------------------------------------------
-    // 魔源转化机与四档魔源转化工厂（前缀 converter*）
+    // 魔源提炼机与四档魔源提炼工厂（前缀 converter*）
     // ------------------------------------------------------------------
 
     private static final ModConfigSpec.IntValue CONVERTER_PROCESS_TICKS = BUILDER
-            .comment("魔源转化机单件物品的转化耗时（tick）；默认 100 = 5 秒，与 Mek 化学氧化机一致")
+            .comment("魔源提炼机单件物品的转化耗时（tick）；默认 100 = 5 秒，与 Mek 化学氧化机一致")
             .defineInRange("converterProcessTicks", 100, 1, 72_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_ENERGY_PER_TICK = BUILDER
-            .comment("魔源转化机每 tick 耗电（FE/t）；100 × 200 = 20,000 FE/件")
+            .comment("魔源提炼机每 tick 耗电（FE/t）；100 × 200 = 20,000 FE/件")
             .defineInRange("converterEnergyPerTick", 200, 1, 100_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_ENERGY_CAPACITY = BUILDER
-            .comment("魔源转化机内部能量缓存；数值单位与 Mek 的 machine-storage.toml 一致（界面按 FE 显示时再换算），"
+            .comment("魔源提炼机内部能量缓存；数值单位与 Mek 的 machine-storage.toml 一致（界面按 FE 显示时再换算），"
                     + "80000 与化学氧化机相同，界面显示 32 kFE")
             .defineInRange("converterEnergyCapacity", 80_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_SOURCE_CAPACITY = BUILDER
-            .comment("魔源转化机魔源缓存上限（Source）；工厂按并行槽数放大，单机 20000 可存 5 枚富集魔源宝石")
+            .comment("魔源提炼机魔源缓存上限（Source）；工厂按并行槽数放大，单机 20000 可存 5 枚富集魔源宝石")
             .defineInRange("converterSourceCapacity", 20_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_SOURCE_MAX_EMIT = BUILDER
-            .comment("魔源转化机每个输出面每 tick 最多推出的魔源量（自动弹出用）")
+            .comment("魔源提炼机每个输出面每 tick 最多推出的魔源量（自动弹出用）")
             .defineInRange("converterSourceMaxEmit", 1_000, 1, 1_000_000);
 
     // ------------------------------------------------------------------
@@ -186,17 +186,17 @@ public class Config {
     /** 灌注机单次接收魔源上限（Source）。 */
     public static int imbuementSourceMaxReceive = 1_000;
 
-    // ---- 魔源转化机（静态默认值与 defineInRange 默认值保持一致）----
+    // ---- 魔源提炼机（静态默认值与 defineInRange 默认值保持一致）----
 
-    /** 转化机单件物品的转化耗时（tick）。 */
+    /** 提炼机单件物品的转化耗时（tick）。 */
     public static int converterProcessTicks = 100;
-    /** 转化机每 tick 耗电（FE/t）。 */
+    /** 提炼机每 tick 耗电（FE/t）。 */
     public static int converterEnergyPerTick = 200;
-    /** 转化机内部能量缓存（与 Mek 的 machine-storage.toml 同口径，80000 = 界面 32 kFE）。 */
+    /** 提炼机内部能量缓存（与 Mek 的 machine-storage.toml 同口径，80000 = 界面 32 kFE）。 */
     public static int converterEnergyCapacity = 80_000;
-    /** 转化机魔源缓存上限（Source）。 */
+    /** 提炼机魔源缓存上限（Source）。 */
     public static int converterSourceCapacity = 20_000;
-    /** 转化机每个输出面每 tick 可推出的魔源上限（Source）。 */
+    /** 提炼机每个输出面每 tick 可推出的魔源上限（Source）。 */
     public static int converterSourceMaxEmit = 1_000;
 
     // ---- 德格米机器（静态默认值与 defineInRange 默认值保持一致）----
@@ -301,7 +301,7 @@ public class Config {
             imbuementSourceMaxReceive = 1;
         }
 
-        // 防御：转化机各键同样只夹紧自己
+        // 防御：提炼机各键同样只夹紧自己
         if (converterProcessTicks < 1) {
             converterProcessTicks = 1;
         }

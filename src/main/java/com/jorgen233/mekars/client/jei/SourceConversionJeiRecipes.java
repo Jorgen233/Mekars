@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 「魔源转化」页的数据源：硬编码三类可折算的物品（魔源宝石 / 魔源宝石块 / 富集魔源宝石）。
+ * 「魔源提炼」页的数据源：硬编码三类可折算的物品（魔源宝石 / 魔源宝石块 / 富集魔源宝石）。
  *
  * <p>折算值直接问 {@link SourceInputSlot#getConversionValue}，所以跟着 {@code Config.sourcePerGem} 走，
  * 与机器里的实际产出永远一致（宝石 1 倍、宝石块 4 倍、富集宝石 8 倍）。</p>

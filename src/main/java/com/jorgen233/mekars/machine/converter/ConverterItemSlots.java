@@ -19,14 +19,14 @@ import java.util.List;
  * 必须按「主输入 / 魔源罐 / 电力槽」的角色映射：</p>
  *
  * <ul>
- *   <li>单方块转化机（{@code SourceConverterTile#getInitialInventory}）：主输入 → 电力 → 魔源罐，共 3 格；</li>
- *   <li>转化工厂（{@code TileEntityFactory#getInitialInventory} + {@code SourceConverterFactoryTile#addSlots}）：
+ *   <li>单方块提炼机（{@code SourceConverterTile#getInitialInventory}）：主输入 → 电力 → 魔源罐，共 3 格；</li>
+ *   <li>提炼工厂（{@code TileEntityFactory#getInitialInventory} + {@code SourceConverterFactoryTile#addSlots}）：
  *       并行主输入 × N → 魔源罐 → 电力槽，共 {@code processes + 2} 格（电力槽由基类最后加）。</li>
  * </ul>
  */
 public final class ConverterItemSlots {
 
-    /** 单方块转化机的槽位数：主输入 + 电力 + 魔源罐 = 3。 */
+    /** 单方块提炼机的槽位数：主输入 + 电力 + 魔源罐 = 3。 */
     private static final int MACHINE_TOTAL = 3;
 
     private final List<Integer> inputs;
@@ -41,7 +41,7 @@ public final class ConverterItemSlots {
         this.total = Math.max(MACHINE_TOTAL, maxIndex(inputs, jars, energy) + 1);
     }
 
-    /** 单方块转化机的布局。 */
+    /** 单方块提炼机的布局。 */
     public static ConverterItemSlots machine() {
         return new ConverterItemSlots(List.of(0), List.of(2), List.of(1));
     }
@@ -57,7 +57,7 @@ public final class ConverterItemSlots {
     }
 
     /**
-     * 按物品判断布局：方块挂 {@code AttributeTier<FactoryTier>} 就是工厂，否则按单方块转化机。
+     * 按物品判断布局：方块挂 {@code AttributeTier<FactoryTier>} 就是工厂，否则按单方块提炼机。
      *
      * @return 不是本模组的方块物品时返回 {@code null}
      */

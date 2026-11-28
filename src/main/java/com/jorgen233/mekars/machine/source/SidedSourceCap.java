@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * 两种角色共用本类：</p>
  * <ul>
  *   <li><b>输入</b>（{@code new SidedSourceCap(...)}）：只收不放，发电机、灌注机与四档灌注工厂用；</li>
- *   <li><b>输出</b>（{@link #output}）：只放不收，魔源转化机与四档魔源转化工厂用。</li>
+ *   <li><b>输出</b>（{@link #output}）：只放不收，魔源提炼机与四档魔源提炼工厂用。</li>
  * </ul>
  */
 public final class SidedSourceCap implements ISourceCap {

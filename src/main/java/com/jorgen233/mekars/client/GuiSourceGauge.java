@@ -48,8 +48,8 @@ public class GuiSourceGauge extends GuiGauge<Void> {
 
     /**
      * @param type 表框种类：发电机用 {@link GaugeType#WIDE}（66×50 横表），
-     *             魔源转化机用 {@link GaugeType#STANDARD}（竖向表，照化学氧化机的化学品表），
-     *             转化工厂用 {@link GaugeType#SMALL_MED}（每列一支，与输入槽同宽）
+     *             魔源提炼机用 {@link GaugeType#STANDARD}（竖向表，照化学氧化机的化学品表），
+     *             提炼工厂用 {@link GaugeType#SMALL_MED}（每列一支，与输入槽同宽）
      */
     public GuiSourceGauge(IGuiWrapper gui, GaugeType type, int x, int y,
                           IntSupplier sourceSupplier, IntSupplier capacitySupplier) {

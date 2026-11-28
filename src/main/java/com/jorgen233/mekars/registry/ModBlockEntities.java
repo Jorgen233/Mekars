@@ -64,7 +64,7 @@ public final class ModBlockEntities {
             .withSimple(Capabilities.CONFIG_CARD)
             .build();
 
-    /** 魔源转化机的方块实体类型：{@code mekars:source_converter}。 */
+    /** 魔源提炼机的方块实体类型：{@code mekars:source_converter}。 */
     public static final TileEntityTypeRegistryObject<SourceConverterTile> SOURCE_CONVERTER = TYPES
             .mekBuilder(ModBlocks.SOURCE_CONVERTER, SourceConverterTile::new)
             .clientTicker(TileEntityMekanism::tickClient)
@@ -185,7 +185,7 @@ public final class ModBlockEntities {
     }
 
     /**
-     * 四档魔源转化工厂的方块实体类型：{@code mekars:<tier>_source_converter_factory}。
+     * 四档魔源提炼工厂的方块实体类型：{@code mekars:<tier>_source_converter_factory}。
      *
      * <p>各档共用同一个 {@link SourceConverterFactoryTile}，等级由方块属性决定，所以这里只是把方块传进去。</p>
      */
@@ -205,12 +205,12 @@ public final class ModBlockEntities {
         return factories;
     }
 
-    /** 取某一档的魔源转化工厂方块实体类型。 */
+    /** 取某一档的魔源提炼工厂方块实体类型。 */
     public static TileEntityTypeRegistryObject<SourceConverterFactoryTile> getSourceConverterFactory(FactoryTier tier) {
         return SOURCE_CONVERTER_FACTORIES.get(tier);
     }
 
-    /** 四档魔源转化工厂方块实体类型（按等级顺序）。 */
+    /** 四档魔源提炼工厂方块实体类型（按等级顺序）。 */
     public static Iterable<TileEntityTypeRegistryObject<SourceConverterFactoryTile>> getSourceConverterFactories() {
         return SOURCE_CONVERTER_FACTORIES.values();
     }
