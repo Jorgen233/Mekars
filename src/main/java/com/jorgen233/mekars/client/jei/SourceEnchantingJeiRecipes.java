@@ -1,13 +1,16 @@
 package com.jorgen233.mekars.client.jei;
 
-import com.hollingsworth.arsnouveau.api.util.PerkUtil;
+import com.hollingsworth.arsnouveau.api.registry.PerkRegistry;
+import com.hollingsworth.arsnouveau.common.armor.AnimatedMagicArmor;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.ApparatusRecipeInput;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.ArmorUpgradeRecipe;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusRecipe;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantmentRecipe;
 import com.hollingsworth.arsnouveau.common.items.data.ArmorPerkHolder;
+import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -21,9 +24,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 把客户端的三类附魔装置配方整理成 JEI 用的快照列表。
@@ -36,11 +37,11 @@ import java.util.Map;
 final class SourceEnchantingJeiRecipes {
 
     private static final Comparator<SourceEnchantingJeiRecipe> ORDER = Comparator
-            .comparing((SourceEnchantingJeiRecipe recipe) -> itemKey(recipe.output()))
+            .comparing((SourceEnchantingJeiRecipe recipe) -> itemKey(recipe.outputs()))
             .thenComparing(recipe -> recipe.id().toString());
 
-    /** 盔甲升级的催化剂候选按「目标阶」缓存：一件一件比对登记表，全量扫描只做一次。 */
-    private static final Map<Integer, List<ItemStack>> ARMOR_CATALYSTS = new HashMap<>();
+    /** 魔法盔甲的最高阶：0 是刚做出来的一阶，2 是 Ars 与元素盔甲能达到的顶阶。 */
+    private static final int MAX_ARMOR_TIER = 2;
 
     static List<SourceEnchantingJeiRecipe> collect() {
         Minecraft minecraft = Minecraft.getInstance();
@@ -76,8 +77,7 @@ final class SourceEnchantingJeiRecipes {
             return;
         }
         if (recipe instanceof ArmorUpgradeRecipe armor) {
-            // 盔甲升级的试剂是空的、产物取决于吃进去的那件盔甲：按「一件盔甲一条」展开
-            out.addAll(armorUpgrades(level, id, pedestals, armor));
+            out.add(armorUpgrade(id, pedestals, armor));
             return;
         }
         if (recipe instanceof EnchantmentRecipe enchantment) {
@@ -85,12 +85,12 @@ final class SourceEnchantingJeiRecipes {
             return;
         }
         // 普通装置配方（含附属注册的同类配方）：中心物品与产物都来自配方本身
-        List<ItemStack> reagent = representatives(recipe.reagent());
+        List<ItemStack> reagent = reagentFor(level, recipe, pedestals);
         ItemStack output = recipe.getResultItem(level.registryAccess()).copy();
         if (reagent.isEmpty() || output.isEmpty()) {
             return;
         }
-        out.add(new SourceEnchantingJeiRecipe(id, reagent, pedestals, output, recipe.sourceCost(), null));
+        out.add(new SourceEnchantingJeiRecipe(id, reagent, pedestals, List.of(output), recipe.sourceCost(), null));
     }
 
     /**
@@ -117,62 +117,107 @@ final class SourceEnchantingJeiRecipes {
         ItemEnchantments.Mutable resultEnchantments = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
         resultEnchantments.set(holder, level0);
         EnchantmentHelper.setEnchantments(output, resultEnchantments.toImmutable());
-        String note = Enchantment.getFullname(holder, level0).getString();
-        return new SourceEnchantingJeiRecipe(id, List.of(catalyst), pedestals, output, recipe.sourceCost(), note);
+        Component note = Component.literal(Enchantment.getFullname(holder, level0).getString());
+        return new SourceEnchantingJeiRecipe(id, List.of(catalyst), pedestals, List.of(output),
+                recipe.sourceCost(), note);
     }
 
     /**
-     * 盔甲升级：催化剂是「低一阶」的 Ars 盔甲，产物取决于吃进去的那一件。
+     * 盔甲升级：一条配方一页，左右是<b>同一件盔甲的两个阶</b>。
      *
-     * <p>配方本身只有两条（一阶→二阶、二阶→三阶），试剂是空的、`getResultItem` 也是空的——按一条配方
-     * 画一页时，产物只能拿「第一件候选」凑出来，于是无论查哪件盔甲都显示同一件，玩家根本看不出
-     * 自己手里那件能升成什么。这里按**每件候选盔甲**各生成一条页面：左边是它，右边是它升阶后的样子，
-     * JEI 里对某件盔甲按「用途」就能落到它自己那一页。</p>
+     * <p>Ars 的升级不换物品：{@code ArmorUpgradeRecipe.assemble} 只是把吃进去那件的 {@code ARMOR_PERKS}
+     * 组件阶数改成配方阶数再吐回来。所以页面必须是「同序同长」的两列——左边阶数 {@code tier - 1}、
+     * 右边阶数 {@code tier}；按催化剂展开成多条只会得到一堆「它自己 + 材料 → 它自己」的页。</p>
+     *
+     * <p>候选照抄 Ars 自己 JEI 的规则：{@code getMinTier() < tier}。元素盔甲（{@code ars_elemental}）
+     * 的 {@code getMinTier()} 是 2，本身就已是顶阶，因此不会出现在升级页里——它只能靠自己的
+     * {@code sauce:armor_upgrade} 配方从三级魔法盔甲转化而来。</p>
      */
-    private static List<SourceEnchantingJeiRecipe> armorUpgrades(Level level, ResourceLocation id,
-                                                                 List<List<ItemStack>> pedestals,
-                                                                 ArmorUpgradeRecipe recipe) {
-        List<SourceEnchantingJeiRecipe> out = new ArrayList<>();
-        List<ItemStack> pedestalStacks = new ArrayList<>(pedestals.size());
-        for (List<ItemStack> candidates : pedestals) {
-            pedestalStacks.add(candidates.getFirst().copy());
-        }
-        for (ItemStack catalyst : armorCatalysts(recipe.tier())) {
-            ItemStack output = recipe.assemble(
-                    new ApparatusRecipeInput(catalyst.copy(), pedestalStacks, null), level.registryAccess());
-            if (output.isEmpty()) {
+    private static SourceEnchantingJeiRecipe armorUpgrade(ResourceLocation id, List<List<ItemStack>> pedestals,
+                                                          ArmorUpgradeRecipe recipe) {
+        int tier = recipe.tier();
+        List<ItemStack> reagent = new ArrayList<>();
+        List<ItemStack> outputs = new ArrayList<>();
+        for (Item item : PerkRegistry.getPerkProviderItems()) {
+            if (!(item instanceof AnimatedMagicArmor armor) || armor.getMinTier() >= tier) {
                 continue;
             }
-            ItemStack input = catalyst.copy();
-            out.add(new SourceEnchantingJeiRecipe(pageId(id, input), List.of(input), pedestals, output,
-                    recipe.sourceCost(), null));
+            reagent.add(tiered(new ItemStack(item), tier - 1));
+            outputs.add(tiered(new ItemStack(item), tier));
         }
-        return out;
+        Component note = Component.translatable("mekars.jei.enchanting.armor_tier", tier, tier + 1);
+        return new SourceEnchantingJeiRecipe(id, reagent, pedestals, outputs, recipe.sourceCost(), note);
     }
 
-    /** 每条展开出来的页面给一个不重复的 id：原配方 id + 催化剂路径，便于调试与稳定排序。 */
-    private static ResourceLocation pageId(ResourceLocation recipeId, ItemStack catalyst) {
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(catalyst.getItem());
-        String suffix = itemId == null ? "unknown" : itemId.getPath();
-        return ResourceLocation.fromNamespaceAndPath(recipeId.getNamespace(), recipeId.getPath() + "/" + suffix);
+    /**
+     * 给一栈物品套上指定的盔甲阶数（`ARMOR_PERKS` 组件，工具提示显示的等级是阶数 + 1）。
+     *
+     * <p>已经是目标阶数时直接返回、不写组件：干净的一阶盔甲本来就没有组件补丁，硬写一遍会让
+     * {@code getComponentsPatch()} 多出一条与默认值相同的记录，JEI 按组件比对时容易和玩家手里那件对不上。</p>
+     */
+    private static ItemStack tiered(ItemStack stack, int tier) {
+        ArmorPerkHolder current = stack.get(DataComponentRegistry.ARMOR_PERKS);
+        if (current != null && current.getTier() == tier) {
+            return stack;
+        }
+        stack.set(DataComponentRegistry.ARMOR_PERKS,
+                (current == null ? new ArmorPerkHolder() : current).setTier(tier));
+        return stack;
     }
 
-    /** 某一阶升级配方能吃的盔甲：带 {@code ArmorPerkHolder} 且阶数为 {@code tier - 1}。 */
-    private static List<ItemStack> armorCatalysts(int tier) {
-        int wanted = tier - 1;
-        return ARMOR_CATALYSTS.computeIfAbsent(wanted, key -> {
-            List<ItemStack> stacks = new ArrayList<>();
-            for (Item item : BuiltInRegistries.ITEM) {
-                if (key < 0) {
-                    continue;
-                }
-                ItemStack probe = new ItemStack(item);
-                if (PerkUtil.getPerkHolder(probe) instanceof ArmorPerkHolder armor && armor.getTier() == key) {
-                    stacks.add(probe);
-                }
+    /**
+     * 展示用的催化剂：优先取配方<b>真正认可的那一阶</b>。
+     *
+     * <p>第三方附属把条件写在 {@code matches} 里而不是 reagent 里：例如 {@code ars_elemental} 的法袍升级，
+     * reagent 只写 {@code ars_nouveau:sorcerer_boots} 这个物品，真实条件是该栈必须带 {@code ARMOR_PERKS}
+     * 且阶数等于配方阶数 - 1（法袍默认阶数 3，也就是要吃三级魔法盔甲）。裸 reagent 栈没有这个组件，
+     * 直接画会把「三级秘术师长靴」显示成刚做出来的裸靴子，玩家照着摆做不出来。</p>
+     *
+     * <p>做法是拿配方自己的 {@code matches} 当探针：裸栈不行就依次套 0/1/2 阶再试，取第一个能过的阶数。
+     * 全都不行就退回裸栈——宁可显示得笼统，也不能因为探针覆盖不到的条件把配方整条藏掉。</p>
+     */
+    private static List<ItemStack> reagentFor(Level level, EnchantingApparatusRecipe recipe,
+                                             List<List<ItemStack>> pedestals) {
+        List<ItemStack> raw = representatives(recipe.reagent());
+        if (raw.isEmpty()) {
+            return List.of();
+        }
+        List<ItemStack> pedestalStacks = firstStacks(pedestals);
+        if (matches(level, recipe, raw.getFirst(), pedestalStacks)) {
+            return raw;
+        }
+        for (int tier = 0; tier <= MAX_ARMOR_TIER; tier++) {
+            if (!matches(level, recipe, tiered(raw.getFirst().copy(), tier), pedestalStacks)) {
+                continue;
             }
-            return List.copyOf(stacks);
-        });
+            List<ItemStack> tieredReagents = new ArrayList<>(raw.size());
+            for (ItemStack stack : raw) {
+                tieredReagents.add(tiered(stack.copy(), tier));
+            }
+            return tieredReagents;
+        }
+        return raw;
+    }
+
+    /**
+     * 配方自己判定这一栈催化剂 + 这些基座能不能成。
+     *
+     * <p>走两参 {@code matches(input, level)}——与机器、与 Ars 自己的 {@code IEnchantingRecipe.getRecipe}
+     * 同一条入口：附属把额外条件（例如元素盔甲的「催化剂必须三阶」）写在两参的覆盖里，
+     * 调三参会把它们绕过去。</p>
+     */
+    private static boolean matches(Level level, EnchantingApparatusRecipe recipe, ItemStack catalyst,
+                                   List<ItemStack> pedestals) {
+        return recipe.matches(new ApparatusRecipeInput(catalyst, pedestals, null), level);
+    }
+
+    /** 每个基座位取一个代表栈，顺序与 {@code pedestalItems} 一致。 */
+    private static List<ItemStack> firstStacks(List<List<ItemStack>> pedestals) {
+        List<ItemStack> stacks = new ArrayList<>(pedestals.size());
+        for (List<ItemStack> candidates : pedestals) {
+            stacks.add(candidates.getFirst().copy());
+        }
+        return stacks;
     }
 
     private static List<List<ItemStack>> pedestals(EnchantingApparatusRecipe recipe) {
@@ -203,11 +248,11 @@ final class SourceEnchantingJeiRecipes {
         return stacks;
     }
 
-    private static String itemKey(ItemStack stack) {
-        if (stack.isEmpty()) {
+    private static String itemKey(List<ItemStack> stacks) {
+        if (stacks.isEmpty() || stacks.getFirst().isEmpty()) {
             return "";
         }
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stacks.getFirst().getItem());
         return id == null ? "" : id.toString();
     }
 

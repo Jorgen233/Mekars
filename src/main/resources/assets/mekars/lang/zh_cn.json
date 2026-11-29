@@ -93,6 +93,7 @@
   "mekars.jei.enchanting.source": "魔源消耗：%s",
   "mekars.jei.enchanting.origin": "来源：附魔装置",
   "mekars.jei.enchanting.enchantment": "附魔：%s",
+  "mekars.jei.enchanting.armor_tier": "盔甲阶数：%s → %s",
   "mekars.jei.source": "魔源 %s",
   "mekars.gui.prev_page": "上一页",
   "mekars.gui.next_page": "下一页",

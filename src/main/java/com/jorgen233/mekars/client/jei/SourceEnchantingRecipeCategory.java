@@ -5,7 +5,6 @@ import com.jorgen233.mekars.client.SourceFormat;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.GuiUtils.TilingDirection;
-import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -21,10 +20,12 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -36,7 +37,7 @@ import java.util.List;
  * 右下角写明「来源：附魔装置」。</p>
  *
  * <p>三种配方共用一个页签：普通装置配方、附魔书（左下写「附魔：锋利 III」，否则所有附魔书长得一样）、
- * 盔甲升级（产物取决于玩家放进来的盔甲，改为在产物格上方写 Ars 自己的产物说明）。</p>
+ * 盔甲升级（左右是同一件盔甲的两个阶，左上写阶数；玩家查哪件就收窄到哪件）。</p>
  */
 public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnchantingJeiRecipe> {
 
@@ -171,18 +172,51 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
                 slot.addItemStacks(pedestals.get(i));
             }
         }
-        // 黄格：普通配方是中心物品，附魔书是书，盔甲升级没有代表物品
-        if (!recipe.reagent().isEmpty()) {
+        // 黄格：普通配方是中心物品，附魔书是书，盔甲升级是「低一阶的那件盔甲」
+        List<ItemStack> reagent = recipe.reagent();
+        List<ItemStack> outputs = recipe.outputs();
+        int focused = focusedIndex(recipe, focuses);
+        if (focused >= 0) {
+            // 盔甲升级：左右两列同序配对，收窄到玩家正在查的那一件，做到「左边什么样右边就什么样」
+            reagent = List.of(recipe.reagent().get(focused));
+            outputs = List.of(recipe.outputs().get(focused));
+        }
+        if (!reagent.isEmpty()) {
             builder.addSlot(RecipeIngredientRole.CATALYST, REAGENT_X, REAGENT_Y)
                     .setBackground(extraSlot, SLOT_OFFSET, SLOT_OFFSET)
-                    .addItemStacks(recipe.reagent());
+                    .addItemStacks(reagent);
         }
-        // 产物：盔甲升级的产物取决于催化剂，不画产物格，改为在图上写说明
-        if (!recipe.output().isEmpty()) {
+        if (!outputs.isEmpty()) {
             builder.addOutputSlot(OUTPUT_X, OUTPUT_Y)
                     .setBackground(outputSlot, SLOT_OFFSET, SLOT_OFFSET)
-                    .addIngredient(VanillaTypes.ITEM_STACK, recipe.output());
+                    .addItemStacks(outputs);
         }
+    }
+
+    /**
+     * 找出玩家正在查的那件盔甲在「同序配对」里的下标。
+     *
+     * <p>只看物品本身、不看组件：玩家手里的盔甲带着自己的阶数与染色，页面上的那一栈是配方要求的那一阶，
+     * 两边组件必然不同，按组件比会永远对不上。</p>
+     *
+     * @return 配对下标；不是配对页（或焦点不在候选里）时返回 -1，表示陈列全部候选
+     */
+    private static int focusedIndex(SourceEnchantingJeiRecipe recipe, IFocusGroup focuses) {
+        if (focuses.isEmpty() || recipe.outputs().size() <= 1
+                || recipe.reagent().size() != recipe.outputs().size()) {
+            return -1;
+        }
+        List<Item> focusedItems = new ArrayList<>();
+        focuses.getItemStackFocuses().forEach(focus -> focusedItems.add(focus.getTypedValue().getIngredient().getItem()));
+        if (focusedItems.isEmpty()) {
+            return -1;
+        }
+        for (int i = 0; i < recipe.reagent().size(); i++) {
+            if (focusedItems.contains(recipe.reagent().get(i).getItem())) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     @Override
@@ -202,12 +236,12 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
         graphics.blit(SLOT_OVERLAY_POWER, POWER_SLOT_X + SLOT_OFFSET, POWER_SLOT_Y + SLOT_OFFSET, 0, 0,
                 SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE);
         drawArrow(graphics);
-        // 文本：右下「来源」、左上附魔说明
+        // 文本：右下「来源」、左上说明（附魔名 / 盔甲阶数）
         var font = Minecraft.getInstance().font;
         Component origin = Component.translatable("mekars.jei.enchanting.origin");
         graphics.drawString(font, origin, WIDTH - 6 - font.width(origin), ORIGIN_Y, TEXT_COLOR);
         if (recipe.note() != null) {
-            // 纯文本 + 固定暗红：附魔名可能被其他模组改写样式，取 getString 后统一着色
+            // 固定暗红：附魔名可能被其他模组改写样式，说明文案都按纯文本统一着色
             graphics.drawString(font, recipe.note(), 3, 3, NOTE_COLOR);
         }
     }

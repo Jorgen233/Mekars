@@ -29,8 +29,16 @@ import java.util.concurrent.atomic.AtomicInteger;
  * </ul>
  *
  * <p>只按 {@code APPARATUS_TYPE} 查会漏掉后两类（附魔书就是这么漏的），所以这里三个类型一起收。
- * 匹配一律交给配方自己的 {@code matches(input, level, player)}：子类会改写 reagent 的判定
- * （例如盔甲升级要判断这件装备能不能升），自己拼无序多重集判断会与 Ars 行为不一致。</p>
+ * 匹配一律交给配方自己的两参 {@code matches(input, level)}：子类会改写 reagent 的判定
+ * （盔甲升级要判断这件装备能不能升、附魔书要判断书带什么附魔、元素盔甲要求三阶），
+ * 自己拼无序多重集判断会与 Ars 行为不一致。</p>
+ *
+ * <p><b>两个匹配入口不能混用</b>：{@code IEnchantingRecipe} 的两参 {@code matches(input, level)}
+ * 默认转调三参（{@code player = null}），附属既可以覆盖两参（加自己的条件，例如
+ * {@code ars_elemental} 的 {@code ElementalArmorRecipe} 判盔甲阶数），也可以覆盖三参或
+ * {@code doesReagentMatch}（Ars 自己的附魔书 / 盔甲升级就是这么写的）。直接调三参会**绕掉**
+ * 只覆盖了两参的那些条件——表现是「低级装备也能做出高阶产物」。Ars 自己查配方用的
+ * {@code IEnchantingRecipe.getRecipe} 也是两参，这里保持一致。</p>
  *
  * <p>索引按 reagent 物品分桶；reagent 是标签的、以及根本没有 reagent（附魔书 / 盔甲升级）的配方
  * 统一放进兜底组，逐条问配方自己。缓存按 {@link RecipeManager} 实例失效，
@@ -122,8 +130,9 @@ public final class ApparatusRecipes {
     private static EnchantingApparatusRecipe matchIn(Level level, List<EnchantingApparatusRecipe> candidates,
                                                      ApparatusRecipeInput input) {
         for (EnchantingApparatusRecipe recipe : candidates) {
-            // 配方自己判定 reagent 与基座：无序多重集、每座 1 件，子类还会加自己的条件
-            if (recipe.matches(input, level, null)) {
+            // 走两参：三参只覆盖 reagent 判定（doesReagentMatch），附属写在两参覆盖里的额外条件会被绕过。
+            // 两参默认转调三参，因此附魔书 / 盔甲升级那两类仍然生效。
+            if (recipe.matches(input, level)) {
                 return recipe;
             }
         }
