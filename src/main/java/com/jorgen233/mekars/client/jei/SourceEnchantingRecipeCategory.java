@@ -236,13 +236,14 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
         graphics.blit(SLOT_OVERLAY_POWER, POWER_SLOT_X + SLOT_OFFSET, POWER_SLOT_Y + SLOT_OFFSET, 0, 0,
                 SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE);
         drawArrow(graphics);
-        // 文本：右下「来源」、左上说明（附魔名 / 盔甲阶数）
+        // 文本：右下「来源」、左上说明（附魔名 / 盔甲阶数）。末尾 false = 关阴影：
+        // 5 参的 drawString 默认带投影，原版像素字体压在浅色 JEI 背景上会糊成一团
         var font = Minecraft.getInstance().font;
         Component origin = Component.translatable("mekars.jei.enchanting.origin");
-        graphics.drawString(font, origin, WIDTH - 6 - font.width(origin), ORIGIN_Y, TEXT_COLOR);
+        graphics.drawString(font, origin, WIDTH - 6 - font.width(origin), ORIGIN_Y, TEXT_COLOR, false);
         if (recipe.note() != null) {
             // 固定暗红：附魔名可能被其他模组改写样式，说明文案都按纯文本统一着色
-            graphics.drawString(font, recipe.note(), 3, 3, NOTE_COLOR);
+            graphics.drawString(font, recipe.note(), 3, 3, NOTE_COLOR, false);
         }
     }
 
