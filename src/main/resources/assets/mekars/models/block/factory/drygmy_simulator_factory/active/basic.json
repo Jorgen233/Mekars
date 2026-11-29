@@ -1,0 +1,22 @@
+{
+  "loader": "neoforge:composite",
+  "parent": "block/block",
+  "textures": {
+    "particle": "mekars:block/factory/drygmy_simulator_factory_front"
+  },
+  "children": {
+    "base": {
+      "parent": "mekanism:block/factory/compressing/base",
+      "textures": {
+        "front": "mekars:block/factory/drygmy_simulator_factory_front_active",
+        "top": "mekars:block/factory/drygmy_simulator_factory_top",
+        "side": "mekars:block/factory/drygmy_simulator_factory_side",
+        "bottom": "mekars:block/factory/drygmy_simulator_factory_bottom",
+        "back": "mekanism:block/factory/compressing/compressing_factory_back"
+      }
+    },
+    "front_led": {
+      "parent": "mekanism:block/factory/front_led/active/basic"
+    }
+  }
+}

@@ -1,33 +1,33 @@
 {
   "variants": {
     "facing=north,active=false": {
-      "model": "mekanism:block/factory/compressing/elite"
+      "model": "mekars:block/factory/drygmy_simulator_factory/elite"
     },
     "facing=east,active=false": {
-      "model": "mekanism:block/factory/compressing/elite",
+      "model": "mekars:block/factory/drygmy_simulator_factory/elite",
       "y": 90
     },
     "facing=south,active=false": {
-      "model": "mekanism:block/factory/compressing/elite",
+      "model": "mekars:block/factory/drygmy_simulator_factory/elite",
       "y": 180
     },
     "facing=west,active=false": {
-      "model": "mekanism:block/factory/compressing/elite",
+      "model": "mekars:block/factory/drygmy_simulator_factory/elite",
       "y": 270
     },
     "facing=north,active=true": {
-      "model": "mekanism:block/factory/compressing/active/elite"
+      "model": "mekars:block/factory/drygmy_simulator_factory/active/elite"
     },
     "facing=east,active=true": {
-      "model": "mekanism:block/factory/compressing/active/elite",
+      "model": "mekars:block/factory/drygmy_simulator_factory/active/elite",
       "y": 90
     },
     "facing=south,active=true": {
-      "model": "mekanism:block/factory/compressing/active/elite",
+      "model": "mekars:block/factory/drygmy_simulator_factory/active/elite",
       "y": 180
     },
     "facing=west,active=true": {
-      "model": "mekanism:block/factory/compressing/active/elite",
+      "model": "mekars:block/factory/drygmy_simulator_factory/active/elite",
       "y": 270
     }
   }
