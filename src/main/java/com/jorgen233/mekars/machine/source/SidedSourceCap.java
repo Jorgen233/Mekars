@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>委托的是方块实体自身的 {@link ISourceCap}，面配置从 {@link ISideConfiguration} 读。
  * 两种角色共用本类：</p>
  * <ul>
- *   <li><b>输入</b>（{@code new SidedSourceCap(...)}）：只收不放，发电机、灌注机与四档灌注工厂用；</li>
+ *   <li><b>输入</b>（{@code new SidedSourceCap(...)}）：只收不放，发电机、灌注机、附魔室、德格米模拟仓及各自的工厂用；</li>
  *   <li><b>输出</b>（{@link #output}）：只放不收，魔源提炼机与四档魔源提炼工厂用。</li>
  * </ul>
  */

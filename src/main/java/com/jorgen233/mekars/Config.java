@@ -92,8 +92,10 @@ public class Config {
             .defineInRange("converterSourceCapacity", 20_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_SOURCE_MAX_EMIT = BUILDER
-            .comment("魔源提炼机每个输出面每 tick 最多推出的魔源量（自动弹出用）")
-            .defineInRange("converterSourceMaxEmit", 1_000, 1, 1_000_000);
+            .comment("外部抽取方单次能抽走的魔源上限（ISourceCap#getMaxExtract）；",
+                    "Ars 中转器 / ArsEng 直接把它当单次搬运量，默认 1,000,000 等同不限",
+                    "不约束自动弹出：弹出按目标剩余容量一 tick 推完，不看本键")
+            .defineInRange("converterSourceMaxEmit", 1_000_000, 1, 1_000_000);
 
     // ------------------------------------------------------------------
     // 德格米模拟仓与四档模拟工厂（前缀 drygmy*）
@@ -205,8 +207,8 @@ public class Config {
     public static int converterEnergyCapacity = 80_000;
     /** 提炼机魔源缓存上限（Source）。 */
     public static int converterSourceCapacity = 20_000;
-    /** 提炼机每个输出面每 tick 可推出的魔源上限（Source）。 */
-    public static int converterSourceMaxEmit = 1_000;
+    /** 外部抽取方单次可抽走的魔源上限（Source）；默认 1,000,000 等同不限。 */
+    public static int converterSourceMaxEmit = 1_000_000;
 
     // ---- 德格米机器（静态默认值与 defineInRange 默认值保持一致）----
 
