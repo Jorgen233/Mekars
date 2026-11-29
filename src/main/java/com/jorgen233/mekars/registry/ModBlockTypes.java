@@ -151,7 +151,7 @@ public final class ModBlockTypes {
         for (FactoryTier tier : SOURCE_ENCHANTING_FACTORY_TIERS) {
             types.put(tier, Machine.MachineBuilder
                     .<SourceEnchantingFactoryTile>createMachine(() -> ModBlockEntities.getSourceEnchantingFactory(tier),
-                            MekarsLang.DESCRIPTION_SOURCE_ENCHANTING_FACTORY)
+                            MekarsLang.DESCRIPTION_FACTORY)
                     .withGui(() -> ModMenus.getSourceEnchantingFactory(tier))
                     .withEnergyConfig(SourceEnchantingFactoryTile::getBaseEnergyUsage,
                             () -> SourceEnchantingFactoryTile.getBaseEnergyCapacity(tier))
@@ -199,7 +199,7 @@ public final class ModBlockTypes {
         Map<FactoryTier, Machine<ImbuementFactoryTile>> types = new EnumMap<>(FactoryTier.class);
         for (FactoryTier tier : FactoryTier.values()) {
             types.put(tier, Machine.MachineBuilder
-                    .<ImbuementFactoryTile>createMachine(() -> ModBlockEntities.getImbuementFactory(tier), MekarsLang.DESCRIPTION_IMBUEMENT_FACTORY)
+                    .<ImbuementFactoryTile>createMachine(() -> ModBlockEntities.getImbuementFactory(tier), MekarsLang.DESCRIPTION_FACTORY)
                     .withGui(() -> ModMenus.getImbuementFactory(tier))
                     .withEnergyConfig(ImbuementFactoryTile::getBaseEnergyUsage, () -> ImbuementFactoryTile.getBaseEnergyCapacity(tier))
                     .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
@@ -241,7 +241,7 @@ public final class ModBlockTypes {
         for (FactoryTier tier : FactoryTier.values()) {
             types.put(tier, Machine.MachineBuilder
                     .<SourceConverterFactoryTile>createMachine(() -> ModBlockEntities.getSourceConverterFactory(tier),
-                            MekarsLang.DESCRIPTION_SOURCE_CONVERTER_FACTORY)
+                            MekarsLang.DESCRIPTION_FACTORY)
                     .withGui(() -> ModMenus.getSourceConverterFactory(tier))
                     .withEnergyConfig(SourceConverterFactoryTile::getBaseEnergyUsage,
                             () -> SourceConverterFactoryTile.getBaseEnergyCapacity(tier))
@@ -290,7 +290,7 @@ public final class ModBlockTypes {
         for (FactoryTier tier : DRYGMY_FACTORY_TIERS) {
             types.put(tier, Machine.MachineBuilder
                     .<DrygmySimulatorFactoryTile>createMachine(() -> ModBlockEntities.getDrygmyFactory(tier),
-                            MekarsLang.DESCRIPTION_DRYGMY_FACTORY)
+                            MekarsLang.DESCRIPTION_FACTORY)
                     .withGui(() -> ModMenus.getDrygmyFactory(tier))
                     .withEnergyConfig(DrygmySimulatorFactoryTile::getBaseEnergyUsage,
                             () -> DrygmySimulatorFactoryTile.getBaseEnergyCapacity(tier))

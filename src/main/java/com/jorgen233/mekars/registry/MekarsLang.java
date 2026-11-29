@@ -17,20 +17,14 @@ public enum MekarsLang implements ILangEntry {
     DESCRIPTION_SOURCE_GENERATOR("description.source_generator"),
     /** 魔源灌注机的方块描述（物品 tooltip）。 */
     DESCRIPTION_IMBUEMENT_MACHINE("description.imbuement_machine"),
-    /** 魔源灌注工厂的方块描述（四档共用，物品 tooltip）。 */
-    DESCRIPTION_IMBUEMENT_FACTORY("description.imbuement_factory"),
     /** 魔源提炼机的方块描述（物品 tooltip）。 */
     DESCRIPTION_SOURCE_CONVERTER("description.source_converter"),
-    /** 魔源提炼工厂的方块描述（各档共用，物品 tooltip）。 */
-    DESCRIPTION_SOURCE_CONVERTER_FACTORY("description.source_converter_factory"),
-    /** 调试机器的方块描述（物品 tooltip）。 */
     /** 德格米模拟仓的方块描述（物品 tooltip）。 */
     DESCRIPTION_DRYGMY_SIMULATOR("description.drygmy_simulator"),
-    DESCRIPTION_DRYGMY_FACTORY("description.drygmy_factory"),
     /** 魔源附魔室的方块描述（物品 tooltip）。 */
     DESCRIPTION_SOURCE_ENCHANTING_ROOM("description.source_enchanting_room"),
-    /** 魔源附魔工厂（四档共用一条描述）。 */
-    DESCRIPTION_SOURCE_ENCHANTING_FACTORY("description.source_enchanting_factory"),
+    /** 四族工厂共用的方块描述：沿用 Mek 工厂那一句，四档同文（物品 tooltip）。 */
+    DESCRIPTION_FACTORY("description.factory"),
     /** 魔源发电机界面的容器标题。 */
     CONTAINER_SOURCE_GENERATOR("container.source_generator"),
     /** 魔源灌注机界面的容器标题。 */
