@@ -72,6 +72,10 @@ final class SourceEnchantingJeiRecipes {
 
     private static void snapshotAll(Level level, ResourceLocation id, EnchantingApparatusRecipe recipe,
                                     List<SourceEnchantingJeiRecipe> out) {
+        // 防御：本机每单元只有 8 个基座槽。基座更多的配方做不出来，截断成 8 个画出来只会误导玩家。
+        if (recipe.pedestalItems().size() > SourceEnchantingJeiRecipe.MAX_PEDESTALS) {
+            return;
+        }
         List<List<ItemStack>> pedestals = pedestals(recipe);
         if (pedestals.isEmpty()) {
             return;

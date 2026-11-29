@@ -2,6 +2,7 @@ package com.jorgen233.mekars.machine.enchanting;
 
 import com.hollingsworth.arsnouveau.common.crafting.recipes.ApparatusRecipeInput;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusRecipe;
+import com.jorgen233.mekars.MekArsMod;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -43,6 +44,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * <p>索引按 reagent 物品分桶；reagent 是标签的、以及根本没有 reagent（附魔书 / 盔甲升级）的配方
  * 统一放进兜底组，逐条问配方自己。缓存按 {@link RecipeManager} 实例失效，
  * {@code /reload} 会换掉整个 RecipeManager，因此不需要额外的重载事件。</p>
+ *
+ * <p>每单元只有 {@link EnchantItemSlots#REDS_PER_UNIT} 个基座槽。Ars 允许数据包注册基座更多的配方，
+ * 那些配方永远凑不齐材料，索引阶段直接跳过——留着只会在 JEI / 选择面板里显示成截断过的假配方。</p>
  */
 public final class ApparatusRecipes {
 
@@ -90,8 +94,16 @@ public final class ApparatusRecipes {
     private static void collect(RecipeManager manager,
                                 Map<Item, List<EnchantingApparatusRecipe>> byItem,
                                 List<EnchantingApparatusRecipe> byTag) {
+        int skipped = 0;
         for (RecipeHolder<?> holder : manager.getRecipes()) {
             if (!(holder.value() instanceof EnchantingApparatusRecipe recipe)) {
+                continue;
+            }
+            // 防御：本机每单元只有 8 个基座槽（EnchantItemSlots.REDS_PER_UNIT）。Ars 允许数据包注册
+            // 超过 8 个基座的配方，那些配方永远凑不齐材料，直接不收，免得在 JEI / 选择面板里
+            // 显示成一条截断过的假配方。
+            if (recipe.pedestalItems().size() > EnchantItemSlots.REDS_PER_UNIT) {
+                skipped++;
                 continue;
             }
             // 附魔书（EnchantmentRecipe）与盔甲升级（ArmorUpgradeRecipe）的 reagent 就是 Ingredient.EMPTY：
@@ -103,6 +115,10 @@ public final class ApparatusRecipes {
             } else {
                 byTag.add(recipe);
             }
+        }
+        if (skipped > 0) {
+            MekArsMod.LOGGER.debug("附魔装置配方索引跳过 {} 条基座多于 {} 的配方（本机槽位放不下）",
+                    skipped, EnchantItemSlots.REDS_PER_UNIT);
         }
     }
 

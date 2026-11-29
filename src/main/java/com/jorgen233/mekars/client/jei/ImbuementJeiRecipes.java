@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -41,25 +42,33 @@ final class ImbuementJeiRecipes {
                 minecraft.level.getRecipeManager().getAllRecipesFor(ImbuementRecipes.recipeType());
         List<RecipeHolder<ImbuementRecipe>> sorted = new ArrayList<>(holders.size());
         for (RecipeHolder<ImbuementRecipe> holder : holders) {
-            if (!holder.value().getOutput().isEmpty()) {
-                sorted.add(holder);
+            // 防御：基座多于机器槽位的配方做不出来，别画出截断版的假配方
+            if (holder.value().getOutput().isEmpty()
+                    || holder.value().getPedestalItems().size() > ImbuementJeiRecipe.MAX_PEDESTALS) {
+                continue;
             }
+            sorted.add(holder);
         }
         sorted.sort(ORDER);
         List<ImbuementJeiRecipe> recipes = new ArrayList<>(sorted.size());
         for (RecipeHolder<ImbuementRecipe> holder : sorted) {
-            recipes.add(toSnapshot(holder));
+            ImbuementJeiRecipe snapshot = toSnapshot(holder);
+            if (snapshot != null) {
+                recipes.add(snapshot);
+            }
         }
         return recipes;
     }
 
+    /** @return 配方快照；基座数量超过本机槽位时返回 null */
+    @Nullable
     private static ImbuementJeiRecipe toSnapshot(RecipeHolder<ImbuementRecipe> holder) {
         ImbuementRecipe recipe = holder.value();
+        if (recipe.getPedestalItems().size() > ImbuementJeiRecipe.MAX_PEDESTALS) {
+            return null;
+        }
         List<List<ItemStack>> pedestals = new ArrayList<>();
         for (Ingredient ingredient : recipe.getPedestalItems()) {
-            if (pedestals.size() >= ImbuementJeiRecipe.MAX_PEDESTALS) {
-                break;
-            }
             List<ItemStack> stacks = representatives(ingredient);
             if (!stacks.isEmpty()) {
                 pedestals.add(stacks);

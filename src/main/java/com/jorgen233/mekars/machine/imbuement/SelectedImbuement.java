@@ -62,17 +62,26 @@ public record SelectedImbuement(
         return firstStack(input);
     }
 
-    /** 从配方 holder 生成快照；holder 为 null 或不是灌注配方时返回 null。 */
+    /**
+     * 从配方 holder 生成快照。
+     *
+     * @return holder 为 null、不是灌注配方，或需要的基座超过 {@link IImbuementPedestals#PEDESTAL_MAX}
+     *         （本机槽位放不下、永远做不出来）时返回 null
+     */
     @Nullable
     public static SelectedImbuement of(@Nullable RecipeHolder<?> holder) {
         if (holder == null || !(holder.value() instanceof ImbuementRecipe recipe)) {
+            return null;
+        }
+        List<Ingredient> pedestals = recipe.getPedestalItems();
+        if (pedestals.size() > IImbuementPedestals.PEDESTAL_MAX) {
             return null;
         }
         return new SelectedImbuement(
                 holder.id(),
                 recipe.getOutput().copy(),
                 recipe.getInput(),
-                recipe.getPedestalItems(),
+                pedestals,
                 recipe.getSource());
     }
 

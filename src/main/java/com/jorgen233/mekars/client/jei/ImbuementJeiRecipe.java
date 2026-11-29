@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.client.jei;
 
+import com.jorgen233.mekars.machine.imbuement.IImbuementPedestals;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
@@ -22,7 +23,8 @@ import java.util.List;
 public record ImbuementJeiRecipe(ResourceLocation id, List<ItemStack> inputs,
                                  List<List<ItemStack>> pedestals, int source, ItemStack output) {
 
-    public static final int MAX_PEDESTALS = 8;
+    /** 一个单元最多 8 个基座（与机器基座槽数同一来源）。 */
+    public static final int MAX_PEDESTALS = IImbuementPedestals.PEDESTAL_MAX;
 
     public ImbuementJeiRecipe {
         inputs = inputs == null ? List.of() : List.copyOf(inputs);

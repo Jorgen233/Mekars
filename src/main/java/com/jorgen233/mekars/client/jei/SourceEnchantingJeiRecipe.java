@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.client.jei;
 
+import com.jorgen233.mekars.machine.enchanting.EnchantItemSlots;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -33,8 +34,8 @@ public record SourceEnchantingJeiRecipe(ResourceLocation id, List<ItemStack> rea
                                         List<List<ItemStack>> pedestals, List<ItemStack> outputs, int sourceCost,
                                         @Nullable Component note) {
 
-    /** 一个单元最多 8 个基座。 */
-    public static final int MAX_PEDESTALS = 8;
+    /** 一个单元最多 8 个基座（与机器红格数同一来源）。 */
+    public static final int MAX_PEDESTALS = EnchantItemSlots.REDS_PER_UNIT;
 
     public SourceEnchantingJeiRecipe {
         reagent = reagent == null ? List.of() : List.copyOf(reagent);

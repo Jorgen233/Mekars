@@ -2,6 +2,8 @@ package com.jorgen233.mekars.recipe;
 
 import com.hollingsworth.arsnouveau.common.crafting.recipes.ImbuementRecipe;
 import com.hollingsworth.arsnouveau.setup.registry.RecipeRegistry;
+import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.imbuement.IImbuementPedestals;
 import com.jorgen233.mekars.machine.imbuement.SelectedImbuement;
 import com.jorgen233.mekars.network.SyncImbuementRecipesPayload;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -67,7 +69,9 @@ public final class ImbuementRecipes {
     /**
      * 全部灌注配方的展示索引（服务端排序）。
      *
-     * <p>排序键：产物注册 id → 配方 id。过滤掉产物为空的配方。</p>
+     * <p>排序键：产物注册 id → 配方 id。过滤掉产物为空的配方，以及基座数量超过机器槽位
+     * （{@link IImbuementPedestals#PEDESTAL_MAX}）的配方——Ars 允许数据包注册这种配方，
+     * 但本机永远凑不齐材料，列出来只会让玩家反复试。</p>
      */
     public static List<SyncImbuementRecipesPayload.RecipeEntry> sortedIndex(@Nullable MinecraftServer server) {
         if (server == null) {
@@ -76,10 +80,20 @@ public final class ImbuementRecipes {
         List<RecipeHolder<ImbuementRecipe>> holders =
                 server.getRecipeManager().getAllRecipesFor(recipeType());
         List<RecipeHolder<ImbuementRecipe>> sorted = new ArrayList<>(holders.size());
+        int skipped = 0;
         for (RecipeHolder<ImbuementRecipe> holder : holders) {
-            if (!holder.value().getOutput().isEmpty()) {
-                sorted.add(holder);
+            if (holder.value().getOutput().isEmpty()) {
+                continue;
             }
+            if (holder.value().getPedestalItems().size() > IImbuementPedestals.PEDESTAL_MAX) {
+                skipped++;
+                continue;
+            }
+            sorted.add(holder);
+        }
+        if (skipped > 0) {
+            MekArsMod.LOGGER.debug("灌注配方索引跳过 {} 条基座多于 {} 的配方（本机槽位放不下）",
+                    skipped, IImbuementPedestals.PEDESTAL_MAX);
         }
         sorted.sort(Comparator
                 .comparing((RecipeHolder<ImbuementRecipe> holder) -> itemKey(holder.value().getOutput()))
