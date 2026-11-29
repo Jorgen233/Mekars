@@ -100,12 +100,12 @@ public class Config {
     // ------------------------------------------------------------------
 
     private static final ModConfigSpec.IntValue DRYGMY_PROCESS_TICKS = BUILDER
-            .comment("德格米模拟仓单槽单次结算耗时（tick）；默认 600 = 30 秒")
-            .defineInRange("drygmyProcessTicks", 600, 1, 72_000);
+            .comment("德格米模拟仓单槽单次结算耗时（tick）；默认 1200 = 60 秒")
+            .defineInRange("drygmyProcessTicks", 1_200, 1, 72_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_ENERGY_PER_TICK = BUILDER
             .comment("德格米机器每个运行槽每 tick 耗电（内部焦耳，1 FE = 2.5 J）：640 J = 256 FE/t，",
-                    "600 tick 一轮 ≈ 153,600 FE / 次")
+                    "1200 tick 一轮 ≈ 307,200 FE / 次")
             .defineInRange("drygmyEnergyPerTick", 640, 1, 100_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_ENERGY_CAPACITY = BUILDER
@@ -146,12 +146,12 @@ public class Config {
     // ------------------------------------------------------------------
 
     private static final ModConfigSpec.IntValue ENCHANT_PROCESS_TICKS = BUILDER
-            .comment("魔源附魔室单个单元一次的加工耗时（tick）；默认 200 = 10 秒，与灌注机一致")
-            .defineInRange("enchantProcessTicks", 200, 1, 72_000);
+            .comment("魔源附魔室单个单元一次的加工耗时（tick）；默认 400 = 20 秒")
+            .defineInRange("enchantProcessTicks", 400, 1, 72_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_ENERGY_PER_TICK = BUILDER
             .comment("魔源附魔室每个运行单元每 tick 耗电（内部焦耳/t；界面 ÷2.5 = 80 FE/t）",
-                    "200 tick × 200 J = 40,000 J = 16,000 FE/次")
+                    "400 tick × 200 J = 80,000 J = 32,000 FE/次")
             .defineInRange("enchantEnergyPerTick", 200, 1, 100_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_ENERGY_CAPACITY = BUILDER
@@ -211,7 +211,7 @@ public class Config {
     // ---- 德格米机器（静态默认值与 defineInRange 默认值保持一致）----
 
     /** 单槽单次结算耗时（tick）。 */
-    public static int drygmyProcessTicks = 600;
+    public static int drygmyProcessTicks = 1_200;
     /** 每个运行槽每 tick 耗电（内部焦耳；640 J = 256 FE/t）。 */
     public static int drygmyEnergyPerTick = 640;
     /** 单方块模拟仓的能量缓存（内部焦耳；320,000 J = 128,000 FE）。 */
@@ -234,7 +234,7 @@ public class Config {
     // ---- 魔源附魔室（静态默认值与 defineInRange 默认值保持一致）----
 
     /** 单个单元一次的加工耗时（tick）。 */
-    public static int enchantProcessTicks = 200;
+    public static int enchantProcessTicks = 400;
     /** 每个运行单元每 tick 耗电（内部焦耳/t）。 */
     public static int enchantEnergyPerTick = 200;
     /** 单方块附魔室的能量缓存（内部焦耳；界面 ÷2.5 = 16 kFE）。 */
