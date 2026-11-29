@@ -16,19 +16,24 @@ public class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     private static final ModConfigSpec.IntValue ENERGY_PER_TICK = BUILDER
-            .comment("发电速率（FE/t），参考 Mek 热力发电机约 30 FE/t")
-            .defineInRange("energyPerTick", 30, 1, 100_000);
+            .comment("发电速率（内部焦耳/t；界面 ÷2.5 = 256 FE/t）",
+                    "设计口径：恰好带动 1 台默认速度的德格米模拟仓（640 J/t），",
+                    "或本模组其余 3 台单机（灌注 / 提炼 / 附魔各 200 J/t，合计 600 J/t）",
+                    "每 1 点魔源发多少电 = 本值 ÷ sourcePerTick ÷ 2.5")
+            .defineInRange("energyPerTick", 640, 1, 100_000);
 
     private static final ModConfigSpec.IntValue ENERGY_CAPACITY = BUILDER
-            .comment("机器内部能量缓存（FE）")
-            .defineInRange("energyCapacity", 40_000, 1_000, 100_000_000);
+            .comment("机器内部能量缓存（内部焦耳；界面 ÷2.5 = 51.2 kFE），满速 200 tick（10 秒）的电量")
+            .defineInRange("energyCapacity", 128_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue SOURCE_PER_TICK = BUILDER
-            .comment("每 tick 消耗的魔源（Source）")
-            .defineInRange("sourcePerTick", 2, 1, 10_000);
+            .comment("每 tick 消耗的魔源（Source）；4 × 160 J = 640 J，即每 1 点魔源发 64 FE，",
+                    "是灌注一颗魔源宝石成本（32 FE/源）的 2 倍",
+                    "调档取 256 的约数才能保住整数收益：8 = 保本、2 = 4 倍")
+            .defineInRange("sourcePerTick", 4, 1, 10_000);
 
     private static final ModConfigSpec.IntValue SOURCE_CAPACITY = BUILDER
-            .comment("发电机内部魔源缓存上限（Source）；默认 20000，一叠富集魔源宝石（4 倍宝石块 / 8 倍宝石）也装得下")
+            .comment("发电机内部魔源缓存上限（Source）；默认 20000，够放 5 颗富集魔源宝石（4,000 × 5）")
             .defineInRange("sourceCapacity", 20_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue SOURCE_PER_GEM = BUILDER
@@ -48,11 +53,12 @@ public class Config {
             .defineInRange("imbuementProcessTicks", 200, 1, 72_000);
 
     private static final ModConfigSpec.IntValue IMBUEMENT_ENERGY_PER_TICK = BUILDER
-            .comment("魔源灌注机加工时每 tick 耗电（FE/t）；60 × 200 = 12,000 FE/次")
+            .comment("魔源灌注机加工时每 tick 耗电（内部焦耳/t；界面 ÷2.5 = 80 FE/t）",
+                    "200 tick × 200 J = 40,000 J = 16,000 FE/次")
             .defineInRange("imbuementEnergyPerTick", 200, 1, 100_000);
 
     private static final ModConfigSpec.IntValue IMBUEMENT_ENERGY_CAPACITY = BUILDER
-            .comment("魔源灌注机内部能量缓存（FE）")
+            .comment("魔源灌注机内部能量缓存（内部焦耳；界面 ÷2.5 = 16 kFE）")
             .defineInRange("imbuementEnergyCapacity", 40_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue IMBUEMENT_SOURCE_CAPACITY = BUILDER
@@ -72,7 +78,8 @@ public class Config {
             .defineInRange("converterProcessTicks", 100, 1, 72_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_ENERGY_PER_TICK = BUILDER
-            .comment("魔源提炼机每 tick 耗电（FE/t）；100 × 200 = 20,000 FE/件")
+            .comment("魔源提炼机每 tick 耗电（内部焦耳/t；界面 ÷2.5 = 80 FE/t）",
+                    "100 tick × 200 J = 20,000 J = 8,000 FE/件")
             .defineInRange("converterEnergyPerTick", 200, 1, 100_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_ENERGY_CAPACITY = BUILDER
@@ -139,15 +146,17 @@ public class Config {
     // ------------------------------------------------------------------
 
     private static final ModConfigSpec.IntValue ENCHANT_PROCESS_TICKS = BUILDER
-            .comment("魔源附魔室单个单元一次的加工耗时（tick）；默认 60 = 3 秒")
+            .comment("魔源附魔室单个单元一次的加工耗时（tick）；默认 200 = 10 秒，与灌注机一致")
             .defineInRange("enchantProcessTicks", 200, 1, 72_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_ENERGY_PER_TICK = BUILDER
-            .comment("魔源附魔室每个运行单元每 tick 耗电（FE/t）")
+            .comment("魔源附魔室每个运行单元每 tick 耗电（内部焦耳/t；界面 ÷2.5 = 80 FE/t）",
+                    "200 tick × 200 J = 40,000 J = 16,000 FE/次")
             .defineInRange("enchantEnergyPerTick", 200, 1, 100_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_ENERGY_CAPACITY = BUILDER
-            .comment("单方块魔源附魔室的能量缓存（FE）；工厂按 Mek 工厂公式 max(本值 / 2, 单单元耗电) × 单元数放大")
+            .comment("单方块魔源附魔室的能量缓存（内部焦耳；界面 ÷2.5 = 16 kFE）；",
+                    "工厂按 Mek 工厂公式 max(本值 / 2, 单单元耗电) × 单元数放大")
             .defineInRange("enchantEnergyCapacity", 40_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_SOURCE_PER_UNIT = BUILDER
@@ -160,12 +169,12 @@ public class Config {
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
-    /** 发电速率（FE/t）。 */
-    public static int energyPerTick = 30;
-    /** 内部能量缓存（FE）。 */
-    public static int energyCapacity = 40_000;
+    /** 发电速率（内部焦耳/t；界面 ÷2.5 = 256 FE/t）。 */
+    public static int energyPerTick = 640;
+    /** 内部能量缓存（内部焦耳；界面 ÷2.5 = 51.2 kFE）。 */
+    public static int energyCapacity = 128_000;
     /** 每 tick 消耗的魔源。 */
-    public static int sourcePerTick = 2;
+    public static int sourcePerTick = 4;
     /** 魔源缓存上限。 */
     public static int sourceCapacity = 20_000;
     /** 每枚魔源宝石折算的魔源量。 */
@@ -177,9 +186,9 @@ public class Config {
 
     /** 灌注机单次加工耗时（tick）。 */
     public static int imbuementProcessTicks = 200;
-    /** 灌注机加工时每 tick 耗电（FE/t）。 */
+    /** 灌注机加工时每 tick 耗电（内部焦耳/t）。 */
     public static int imbuementEnergyPerTick = 200;
-    /** 灌注机内部能量缓存（FE）。 */
+    /** 灌注机内部能量缓存（内部焦耳；界面 ÷2.5 = 16 kFE）。 */
     public static int imbuementEnergyCapacity = 40_000;
     /** 灌注机魔源缓存上限（Source）。 */
     public static int imbuementSourceCapacity = 20_000;
@@ -190,7 +199,7 @@ public class Config {
 
     /** 提炼机单件物品的转化耗时（tick）。 */
     public static int converterProcessTicks = 100;
-    /** 提炼机每 tick 耗电（FE/t）。 */
+    /** 提炼机每 tick 耗电（内部焦耳/t）。 */
     public static int converterEnergyPerTick = 200;
     /** 提炼机内部能量缓存（与 Mek 的 machine-storage.toml 同口径，80000 = 界面 32 kFE）。 */
     public static int converterEnergyCapacity = 80_000;
@@ -226,9 +235,9 @@ public class Config {
 
     /** 单个单元一次的加工耗时（tick）。 */
     public static int enchantProcessTicks = 200;
-    /** 每个运行单元每 tick 耗电（FE/t）。 */
+    /** 每个运行单元每 tick 耗电（内部焦耳/t）。 */
     public static int enchantEnergyPerTick = 200;
-    /** 单方块附魔室的能量缓存（FE）。 */
+    /** 单方块附魔室的能量缓存（内部焦耳；界面 ÷2.5 = 16 kFE）。 */
     public static int enchantEnergyCapacity = 40_000;
     /** 每个单元贡献的魔源缓存额度。 */
     public static int enchantSourcePerUnit = 20_000;

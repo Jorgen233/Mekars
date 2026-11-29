@@ -49,9 +49,13 @@ import java.util.List;
  *       {@link RelativeSide#FRONT} 上，每 tick 由 {@link CableUtils#emit} 主动推给正面的邻居；</li>
  *   <li>没有侧配置组件与弹出组件，界面也不再有侧配置 / 物流页签；</li>
  *   <li>物品槽两格：魔源输入槽 {@code (17,35)} 与充电槽 {@code (143,35)}；</li>
- *   <li>魔源来自输入槽（宝石 500、宝石块 2000、源罐逐 tick 抽干）与 Ars 中继器推送
+ *   <li>魔源来自输入槽（宝石 500、宝石块 2000、富集魔源宝石 4000、源罐逐 tick 抽干）与 Ars 中继器推送
  *       （实现 {@link ISourceCap}，能力注册见 {@code ModCapabilities}）。</li>
  * </ul>
+ *
+ * <p>数值（默认配置）：发电 640 J/t（界面 256 FE/t，恰好等于 1 台德格米模拟仓的每槽耗电），
+ * 每 tick 消耗 4 点魔源，即每 1 点魔源发 160 J（界面 64 FE）——是灌注一颗魔源宝石生产成本
+ * （32 FE/源）的 2 倍；内部能量缓存 128,000 J（51.2 kFE），魔源缓存 20,000。</p>
  */
 public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCap, ISourceMachine {
 
