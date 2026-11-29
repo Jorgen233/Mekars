@@ -307,7 +307,7 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
         if (amount <= 0 || !canReceive()) {
             return 0;
         }
-        int accepted = Math.min(amount, getSourceCapacity() - source);
+        int accepted = Math.min(Math.min(amount, getMaxReceive()), getSourceCapacity() - source);
         if (accepted <= 0) {
             return 0;
         }

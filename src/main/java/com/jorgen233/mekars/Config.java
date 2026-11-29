@@ -41,8 +41,9 @@ public class Config {
             .defineInRange("sourcePerGem", 500, 0, 100_000);
 
     private static final ModConfigSpec.IntValue SOURCE_MAX_RECEIVE = BUILDER
-            .comment("中继器等外部来源单次可推入的魔源上限（ISourceCap#getMaxReceive）")
-            .defineInRange("sourceMaxReceive", 1_000, 1, 1_000_000);
+            .comment("中继器等外部来源单次可推入的魔源上限（ISourceCap#getMaxReceive）；",
+                    "默认 1,000,000 等同不限，实际仍受缓存剩余空间限制")
+            .defineInRange("sourceMaxReceive", 1_000_000, 1, 1_000_000);
 
     // ------------------------------------------------------------------
     // 魔源灌注机（前缀 imbuement*，与发电机的键互不 clamp）
@@ -66,8 +67,9 @@ public class Config {
             .defineInRange("imbuementSourceCapacity", 20_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue IMBUEMENT_SOURCE_MAX_RECEIVE = BUILDER
-            .comment("魔源灌注机单次接收的魔源上限（ISourceCap#getMaxReceive）")
-            .defineInRange("imbuementSourceMaxReceive", 1_000, 1, 1_000_000);
+            .comment("魔源灌注机单次接收的魔源上限（ISourceCap#getMaxReceive）；",
+                    "默认 1,000,000 等同不限，实际仍受缓存剩余空间限制")
+            .defineInRange("imbuementSourceMaxReceive", 1_000_000, 1, 1_000_000);
 
     // ------------------------------------------------------------------
     // 魔源提炼机与四档魔源提炼工厂（前缀 converter*）
@@ -124,8 +126,9 @@ public class Config {
             .defineInRange("drygmySourceCapacity", 20_000, 100, 10_000_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_SOURCE_MAX_RECEIVE = BUILDER
-            .comment("德格米机器单次接收的魔源上限（ISourceCap#getMaxReceive）")
-            .defineInRange("drygmySourceMaxReceive", 1_000, 1, 1_000_000);
+            .comment("德格米机器单次接收的魔源上限（ISourceCap#getMaxReceive）；",
+                    "默认 1,000,000 等同不限，实际仍受缓存剩余空间限制")
+            .defineInRange("drygmySourceMaxReceive", 1_000_000, 1, 1_000_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_LOOT_PER_CYCLE = BUILDER
             .comment("德格米机器每个槽每次结算的战利品件数（按物品个数计的物资预算）")
@@ -166,8 +169,9 @@ public class Config {
             .defineInRange("enchantSourcePerUnit", 20_000, 100, 10_000_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_SOURCE_MAX_RECEIVE = BUILDER
-            .comment("魔源附魔室单次接收的魔源上限（ISourceCap#getMaxReceive）")
-            .defineInRange("enchantSourceMaxReceive", 1_000, 1, 1_000_000);
+            .comment("魔源附魔室单次接收的魔源上限（ISourceCap#getMaxReceive）；",
+                    "默认 1,000,000 等同不限，实际仍受缓存剩余空间限制")
+            .defineInRange("enchantSourceMaxReceive", 1_000_000, 1, 1_000_000);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
@@ -181,8 +185,8 @@ public class Config {
     public static int sourceCapacity = 20_000;
     /** 每枚魔源宝石折算的魔源量。 */
     public static int sourcePerGem = 500;
-    /** 外部单次推入的魔源上限。 */
-    public static int sourceMaxReceive = 1_000;
+    /** 外部单次推入的魔源上限；默认 1,000,000 等同不限。 */
+    public static int sourceMaxReceive = 1_000_000;
 
     // ---- 魔源灌注机（静态默认值与 defineInRange 默认值保持一致）----
 
@@ -194,8 +198,8 @@ public class Config {
     public static int imbuementEnergyCapacity = 40_000;
     /** 灌注机魔源缓存上限（Source）。 */
     public static int imbuementSourceCapacity = 20_000;
-    /** 灌注机单次接收魔源上限（Source）。 */
-    public static int imbuementSourceMaxReceive = 1_000;
+    /** 灌注机单次接收魔源上限（Source）；默认 1,000,000 等同不限。 */
+    public static int imbuementSourceMaxReceive = 1_000_000;
 
     // ---- 魔源提炼机（静态默认值与 defineInRange 默认值保持一致）----
 
@@ -222,8 +226,8 @@ public class Config {
     public static int drygmySourcePerCycle = 1_000;
     /** 每槽对应的魔源缓存额度。 */
     public static int drygmySourceCapacity = 20_000;
-    /** 单次接收魔源上限。 */
-    public static int drygmySourceMaxReceive = 1_000;
+    /** 单次接收魔源上限；默认 1,000,000 等同不限。 */
+    public static int drygmySourceMaxReceive = 1_000_000;
     /** 每槽每次结算的战利品件数。 */
     public static int drygmyLootPerCycle = 4;
     /** 新机器的「产出带 NBT 战利品」默认值。 */
@@ -243,8 +247,8 @@ public class Config {
     public static int enchantEnergyCapacity = 40_000;
     /** 每个单元贡献的魔源缓存额度。 */
     public static int enchantSourcePerUnit = 20_000;
-    /** 单次接收魔源上限。 */
-    public static int enchantSourceMaxReceive = 1_000;
+    /** 单次接收魔源上限；默认 1,000,000 等同不限。 */
+    public static int enchantSourceMaxReceive = 1_000_000;
 
     private Config() {
     }

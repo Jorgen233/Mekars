@@ -857,7 +857,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         if (amount <= 0) {
             return 0;
         }
-        int accepted = Math.min(amount, getSourceCapacity() - source);
+        int accepted = Math.min(Math.min(amount, getMaxReceive()), getSourceCapacity() - source);
         if (accepted <= 0) {
             return 0;
         }

@@ -670,7 +670,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         if (amount <= 0) {
             return 0;
         }
-        int accepted = Math.min(amount, getSourceCapacity() - source);
+        int accepted = Math.min(Math.min(amount, getMaxReceive()), getSourceCapacity() - source);
         if (!simulate && accepted > 0) {
             setSource(source + accepted);
         }
