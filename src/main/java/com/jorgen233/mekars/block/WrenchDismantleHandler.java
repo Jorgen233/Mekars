@@ -1,9 +1,7 @@
 package com.jorgen233.mekars.block;
 
 import com.jorgen233.mekars.MekArsMod;
-import mekanism.common.util.WorldUtils;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -18,6 +16,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * 因此能覆盖任意来源的扳手；识别规则见 {@link IWrenchDismantlable#isWrench}。</p>
  *
  * <p>覆盖的方块：魔源罐与五类魔源中转器。两者都实现 {@link IWrenchDismantlable}。</p>
+ *
+ * <p>另有一条与 Create 扳手协议互操作的路径：装了 ars_technica 时它给 Ars 的 {@code Relay}
+ * 混入 Create 的 {@code IWrenchable}，Create 的 {@code WrenchEventHandler}（HIGH 优先级）会抢在
+ * 本处理器之前取消 {@code c:tools/wrench} 物品的右键，因而中转器在自己的
+ * {@code onSneakWrenched} 里也接了同一套拆卸逻辑（见 {@code MekarsRelayBlock}）。</p>
  */
 @EventBusSubscriber(modid = MekArsMod.MODID)
 public final class WrenchDismantleHandler {
@@ -31,13 +34,8 @@ public final class WrenchDismantleHandler {
         if (!(level.getBlockState(event.getPos()).getBlock() instanceof IWrenchDismantlable)) {
             return;
         }
-        Player player = event.getEntity();
-        if (!player.isShiftKeyDown() || !IWrenchDismantlable.isWrench(event.getItemStack())) {
+        if (!IWrenchDismantlable.tryDismantle(level, event.getPos(), event.getEntity(), event.getItemStack())) {
             return;
-        }
-        if (!level.isClientSide) {
-            WorldUtils.dismantleBlock(level.getBlockState(event.getPos()), level, event.getPos(),
-                    level.getBlockEntity(event.getPos()), player, event.getItemStack());
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));

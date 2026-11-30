@@ -3,6 +3,10 @@ package com.jorgen233.mekars.relay;
 import com.hollingsworth.arsnouveau.common.block.Relay;
 import com.jorgen233.mekars.block.IWrenchDismantlable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -49,5 +53,26 @@ public class MekarsRelayBlock extends Relay implements IWrenchDismantlable {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return kind.createTile(tier, pos, state);
+    }
+
+    /**
+     * Create 扳手协议的潜行拆卸入口。
+     *
+     * <p>签名来自 Create 的 {@code IWrenchable#onSneakWrenched}，编译期不依赖 Create：装了
+     * <b>ars_technica</b> 时，它用 {@code @Mixin(Relay.class)} 给 Ars 的中转器补上 {@code IWrenchable}
+     * （本类因此也变成 IWrenchable），Create 的 {@code WrenchEventHandler} 随后会在 HIGH 优先级
+     * 把任何 {@code c:tools/wrench} 物品（含通用机械的配置工具）对这类方块的右键整块取消，
+     * 再回调这里。ars_technica 自带的实现只在「方块类恰好是 Relay」时生效，对本类返回 PASS，
+     * 结果就是事件被取消、却没有任何拆卸动作；这里覆盖它，把拆卸接回 Mek 的逻辑。</p>
+     *
+     * <p>没装 Create / ars_technica 时，本方法只是没有人调用的普通方法。</p>
+     */
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        Level level = context.getLevel();
+        Player player = context.getPlayer();
+        if (player == null || !IWrenchDismantlable.tryDismantle(level, context.getClickedPos(), player, context.getItemInHand())) {
+            return InteractionResult.PASS;
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

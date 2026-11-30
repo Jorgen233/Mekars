@@ -1,7 +1,6 @@
 package com.jorgen233.mekars.sourcejar;
 
 import com.jorgen233.mekars.block.IWrenchDismantlable;
-import mekanism.common.util.WorldUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -154,17 +153,14 @@ public class MekarsSourceJarBlock extends Block implements EntityBlock, SimpleWa
      *
      * <p>识别与事件入口见 {@link IWrenchDismantlable} / {@code WrenchDismantleHandler}：
      * 原版潜行持物会跳过方块交互，所以真正兜住所有模组扳手的是那个事件；
-     * 这里的 {@code useItemOn} 只作为不跳过交互的扳手的第二条路径。
-     * {@link WorldUtils#dismantleBlock} 会把掉落物直接塞进玩家背包、背包满时才丢到脚下，
+     * 这里的 {@code useItemOn} 只作为不跳过交互的扳手（例如 Mek 配置工具的扳手模式）的第二条路径。
+     * {@code WorldUtils#dismantleBlock} 会把掉落物直接塞进玩家背包、背包满时才丢到脚下，
      * 并且走战利品表，罐内魔源与自定义名称都保留。</p>
      */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (player.isShiftKeyDown() && IWrenchDismantlable.isWrench(stack)) {
-            if (!level.isClientSide) {
-                WorldUtils.dismantleBlock(state, level, pos, level.getBlockEntity(pos), player, stack);
-            }
+        if (IWrenchDismantlable.tryDismantle(level, pos, player, stack)) {
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);

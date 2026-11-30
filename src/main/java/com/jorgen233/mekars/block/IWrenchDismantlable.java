@@ -2,9 +2,13 @@ package com.jorgen233.mekars.block;
 
 import mekanism.api.MekanismItemAbilities;
 import mekanism.common.tags.MekanismTags;
+import mekanism.common.util.WorldUtils;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /**
  * 标记接口：本模组里「按 Mek 机器规整」的方块，支持任意扳手潜行右键快速拆卸。
@@ -34,5 +38,23 @@ public interface IWrenchDismantlable {
         }
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id.getPath().contains("wrench");
+    }
+
+    /**
+     * 潜行持扳手右键时的统一拆卸动作。
+     *
+     * <p>所有入口（{@code RightClickBlock} 事件、方块的 {@code useItemOn}、Create 扳手协议的
+     * {@code onSneakWrenched}）都走这里，保证掉落物一律按 Mek 的方式塞进玩家背包、背包满时才丢在脚下。</p>
+     *
+     * @return true 表示已接管这次交互，调用方应把结果标成成功并阻止后续逻辑
+     */
+    static boolean tryDismantle(Level level, BlockPos pos, Player player, ItemStack stack) {
+        if (!player.isShiftKeyDown() || !isWrench(stack)) {
+            return false;
+        }
+        if (!level.isClientSide) {
+            WorldUtils.dismantleBlock(level.getBlockState(pos), level, pos, level.getBlockEntity(pos), player, stack);
+        }
+        return true;
     }
 }
