@@ -23,8 +23,8 @@ public class Config {
             .defineInRange("energyPerTick", 640, 1, 100_000);
 
     private static final ModConfigSpec.IntValue ENERGY_CAPACITY = BUILDER
-            .comment("机器内部能量缓存（内部焦耳；界面 ÷2.5 = 51.2 kFE），满速 200 tick（10 秒）的电量")
-            .defineInRange("energyCapacity", 128_000, 1_000, 100_000_000);
+            .comment("机器内部能量缓存（内部焦耳；界面 ÷2.5 = 64 kFE），满速 250 tick（12.5 秒）的电量")
+            .defineInRange("energyCapacity", 160_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue SOURCE_PER_TICK = BUILDER
             .comment("每 tick 消耗的魔源（Source）；4 × 160 J = 640 J，即每 1 点魔源发 64 FE，",
