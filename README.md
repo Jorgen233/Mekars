@@ -4,6 +4,18 @@
 
 An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouveau.
 
+## Documentation
+
+- [Higher-tier Source Jars](docs/zh/更高级的魔源罐.md)
+- [Higher-tier Source Relays](docs/zh/更高级的中转器.md)
+- [Source Generator](docs/zh/魔源发电机.md)
+- [Source Imbuement Machine](docs/zh/魔源灌注机.md)
+- [Source Refiner](docs/zh/魔源提炼机.md)
+- [Source Enchanting Room](docs/zh/魔源附魔室.md)
+- [Drygmy Simulator](docs/zh/德格米模拟仓.md)
+
+The documentation is currently available in Chinese only.
+
 ## Contents
 
 ### Machines
@@ -75,3 +87,5 @@ Ars Nouveau projects.
 - **Ars Nouveau** — Bailey Hollingsworth and contributors · [baileyholl/Ars-Nouveau](https://github.com/baileyholl/Ars-Nouveau)
 - **Mekanism** — Aidan C. Brady and contributors · [mekanism/Mekanism](https://github.com/mekanism/Mekanism)
 - **Development assistance** — DeepSeek (AI), used for implementation and code review
+
+> Most of this mod was implemented by AI, so it **will not** be published on CurseForge or Modrinth.

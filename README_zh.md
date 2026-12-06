@@ -4,6 +4,16 @@
 
 新生魔艺和通用机械的附属模组，为新生魔艺添加了通用机械风格的机器。
 
+## 文档
+
+- [更高级的魔源罐](docs/zh/更高级的魔源罐.md)
+- [更高级的中转器](docs/zh/更高级的中转器.md)
+- [魔源发电机](docs/zh/魔源发电机.md)
+- [魔源灌注机](docs/zh/魔源灌注机.md)
+- [魔源提炼机](docs/zh/魔源提炼机.md)
+- [魔源附魔室](docs/zh/魔源附魔室.md)
+- [德格米模拟仓](docs/zh/德格米模拟仓.md)
+
 ## 内容
 
 ### 机器
@@ -69,3 +79,5 @@ MIT 许可**不覆盖**上述第三方素材：24 张改自新生魔艺的贴图
 - **新生魔艺 Ars Nouveau** —— Bailey Hollingsworth 及贡献者 · [baileyholl/Ars-Nouveau](https://github.com/baileyholl/Ars-Nouveau)
 - **通用机械 Mekanism** —— Aidan C. Brady 及贡献者 · [mekanism/Mekanism](https://github.com/mekanism/Mekanism)
 - **开发协助** —— DeepSeek（AI），参与实现与代码审查
+
+> 模组大部分内容由AI实现，因此 **不会** 发布于 CurseForge 或 Modrinth 平台。
