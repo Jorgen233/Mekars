@@ -1,33 +1,33 @@
 {
   "variants": {
     "facing=north,active=false": {
-      "model": "mekanism:block/factory/smelting/advanced"
+      "model": "mekars:block/factory/source_converter_factory/advanced"
     },
     "facing=east,active=false": {
-      "model": "mekanism:block/factory/smelting/advanced",
+      "model": "mekars:block/factory/source_converter_factory/advanced",
       "y": 90
     },
     "facing=south,active=false": {
-      "model": "mekanism:block/factory/smelting/advanced",
+      "model": "mekars:block/factory/source_converter_factory/advanced",
       "y": 180
     },
     "facing=west,active=false": {
-      "model": "mekanism:block/factory/smelting/advanced",
+      "model": "mekars:block/factory/source_converter_factory/advanced",
       "y": 270
     },
     "facing=north,active=true": {
-      "model": "mekanism:block/factory/smelting/active/advanced"
+      "model": "mekars:block/factory/source_converter_factory/active/advanced"
     },
     "facing=east,active=true": {
-      "model": "mekanism:block/factory/smelting/active/advanced",
+      "model": "mekars:block/factory/source_converter_factory/active/advanced",
       "y": 90
     },
     "facing=south,active=true": {
-      "model": "mekanism:block/factory/smelting/active/advanced",
+      "model": "mekars:block/factory/source_converter_factory/active/advanced",
       "y": 180
     },
     "facing=west,active=true": {
-      "model": "mekanism:block/factory/smelting/active/advanced",
+      "model": "mekars:block/factory/source_converter_factory/active/advanced",
       "y": 270
     }
   }

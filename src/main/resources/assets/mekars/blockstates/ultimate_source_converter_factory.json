@@ -1,33 +1,33 @@
 {
   "variants": {
     "facing=north,active=false": {
-      "model": "mekanism:block/factory/smelting/ultimate"
+      "model": "mekars:block/factory/source_converter_factory/ultimate"
     },
     "facing=east,active=false": {
-      "model": "mekanism:block/factory/smelting/ultimate",
+      "model": "mekars:block/factory/source_converter_factory/ultimate",
       "y": 90
     },
     "facing=south,active=false": {
-      "model": "mekanism:block/factory/smelting/ultimate",
+      "model": "mekars:block/factory/source_converter_factory/ultimate",
       "y": 180
     },
     "facing=west,active=false": {
-      "model": "mekanism:block/factory/smelting/ultimate",
+      "model": "mekars:block/factory/source_converter_factory/ultimate",
       "y": 270
     },
     "facing=north,active=true": {
-      "model": "mekanism:block/factory/smelting/active/ultimate"
+      "model": "mekars:block/factory/source_converter_factory/active/ultimate"
     },
     "facing=east,active=true": {
-      "model": "mekanism:block/factory/smelting/active/ultimate",
+      "model": "mekars:block/factory/source_converter_factory/active/ultimate",
       "y": 90
     },
     "facing=south,active=true": {
-      "model": "mekanism:block/factory/smelting/active/ultimate",
+      "model": "mekars:block/factory/source_converter_factory/active/ultimate",
       "y": 180
     },
     "facing=west,active=true": {
-      "model": "mekanism:block/factory/smelting/active/ultimate",
+      "model": "mekars:block/factory/source_converter_factory/active/ultimate",
       "y": 270
     }
   }
