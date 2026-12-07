@@ -89,7 +89,7 @@
   "mekars.jei.source_conversion": "Source Refining",
   "mekars.jei.enchanting_room": "Source Enchanting Room",
   "mekars.jei.enchanting.source": "Source cost: %s",
-  "mekars.jei.enchanting.origin": "From: Enchanting Apparatus",
+  "mekars.jei.enchanting.origin": "From: %s",
   "mekars.jei.enchanting.enchantment": "Enchantment: %s",
   "mekars.jei.enchanting.armor_tier": "Armor tier: %s → %s",
   "mekars.jei.source": "Source %s",

@@ -88,13 +88,34 @@ final class SourceEnchantingJeiRecipes {
             out.add(enchantment(level, id, pedestals, enchantment));
             return;
         }
-        // 普通装置配方（含附属注册的同类配方）：中心物品与产物都来自配方本身
+        // 普通装置配方（含附属注册的同类配方）：中心物品与产物都来自配方本身。
+        // 附属会用自有配方类型承载盔甲升级（ars_elemental 内嵌 sauce 的 ElementalArmorRecipe，
+        // 类型 sauce:armor_upgrade），类上只看得到 EnchantingApparatusRecipe，所以再按类型 id 认一次。
+        SourceEnchantingOrigin origin = isArmorUpgradeType(recipe)
+                ? SourceEnchantingOrigin.ARMOR_UPGRADE
+                : SourceEnchantingOrigin.APPARATUS;
         List<ItemStack> reagent = reagentFor(level, recipe, pedestals);
         ItemStack output = recipe.getResultItem(level.registryAccess()).copy();
         if (reagent.isEmpty() || output.isEmpty()) {
             return;
         }
-        out.add(new SourceEnchantingJeiRecipe(id, reagent, pedestals, List.of(output), recipe.sourceCost(), null));
+        out.add(new SourceEnchantingJeiRecipe(id, reagent, pedestals, List.of(output), recipe.sourceCost(), null,
+                origin));
+    }
+
+    /**
+     * 判断一条落在「普通装置」分支的配方其实是第三方模组的魔法盔甲升级。
+     *
+     * <p>第三方会用自己的配方类型承载同一族配方，配方类只继承 {@link EnchantingApparatusRecipe}
+     * （实例：{@code sauce:armor_upgrade} 的 {@code ElementalArmorRecipe}，其 JEI 类别标题同样用
+     * {@code ars_nouveau.armor_upgrade}）。这类配方在类上没有任何标记，只能看注册的配方类型 id：
+     * 路径里带 {@code armor_upgrade} 就认作盔甲升级。</p>
+     *
+     * <p>不能改看 {@code ITextOutput}：Ars 的 {@code SpellWriteRecipe} 也实现它，会被误判成盔甲升级。</p>
+     */
+    private static boolean isArmorUpgradeType(EnchantingApparatusRecipe recipe) {
+        ResourceLocation typeId = BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType());
+        return typeId != null && typeId.getPath().contains("armor_upgrade");
     }
 
     /**
@@ -123,7 +144,7 @@ final class SourceEnchantingJeiRecipes {
         EnchantmentHelper.setEnchantments(output, resultEnchantments.toImmutable());
         Component note = Component.literal(Enchantment.getFullname(holder, level0).getString());
         return new SourceEnchantingJeiRecipe(id, List.of(catalyst), pedestals, List.of(output),
-                recipe.sourceCost(), note);
+                recipe.sourceCost(), note, SourceEnchantingOrigin.ENCHANTMENT);
     }
 
     /**
@@ -150,7 +171,8 @@ final class SourceEnchantingJeiRecipes {
             outputs.add(tiered(new ItemStack(item), tier));
         }
         Component note = Component.translatable("mekars.jei.enchanting.armor_tier", tier, tier + 1);
-        return new SourceEnchantingJeiRecipe(id, reagent, pedestals, outputs, recipe.sourceCost(), note);
+        return new SourceEnchantingJeiRecipe(id, reagent, pedestals, outputs, recipe.sourceCost(), note,
+                SourceEnchantingOrigin.ARMOR_UPGRADE);
     }
 
     /**

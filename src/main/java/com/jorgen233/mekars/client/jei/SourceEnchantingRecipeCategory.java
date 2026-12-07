@@ -34,7 +34,7 @@ import java.util.List;
  * <p>版面（见 {@code art/source-enchanting-jei/}）：中心沿用机器界面的 4 列 × 2 行基座 →
  * 黄格（中心物品 / 催化剂）→ 右向箭头 → 蓝格（产物）；左侧竖向魔源条（**只有配方需要魔源时才画**，
  * 数量靠悬停显示）、右侧贴着能量条正中的不可交互电力槽、右边缘竖向能量条；
- * 右下角写明「来源：附魔装置」。</p>
+ * 右下角写明这条配方的来源类别（附魔装置 / 附魔 / 魔法盔甲升级）。</p>
  *
  * <p>三种配方共用一个页签：普通装置配方、附魔书（左下写「附魔：锋利 III」，否则所有附魔书长得一样）、
  * 盔甲升级（左右是同一件盔甲的两个阶，左上写阶数；玩家查哪件就收窄到哪件）。</p>
@@ -236,10 +236,10 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
         graphics.blit(SLOT_OVERLAY_POWER, POWER_SLOT_X + SLOT_OFFSET, POWER_SLOT_Y + SLOT_OFFSET, 0, 0,
                 SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE);
         drawArrow(graphics);
-        // 文本：右下「来源」、左上说明（附魔名 / 盔甲阶数）。末尾 false = 关阴影：
+        // 文本：右下「来源」（按配方所属类别）、左上说明（附魔名 / 盔甲阶数）。末尾 false = 关阴影：
         // 5 参的 drawString 默认带投影，原版像素字体压在浅色 JEI 背景上会糊成一团
         var font = Minecraft.getInstance().font;
-        Component origin = Component.translatable("mekars.jei.enchanting.origin");
+        Component origin = Component.translatable("mekars.jei.enchanting.origin", recipe.origin().title());
         graphics.drawString(font, origin, WIDTH - 6 - font.width(origin), ORIGIN_Y, TEXT_COLOR, false);
         if (recipe.note() != null) {
             // 固定暗红：附魔名可能被其他模组改写样式，说明文案都按纯文本统一着色

@@ -29,10 +29,11 @@ import java.util.List;
  * @param outputs    产物候选；有多条时与 {@link #reagent()} 同序配对
  * @param sourceCost 单次消耗的魔源量
  * @param note       左上角说明（附魔书的「附魔：亡灵杀手 IV」、盔甲升级的阶数）；绘制时固定暗红色
+ * @param origin     右下角「来源」：这条配方原本所属的新生魔艺 JEI 类别
  */
 public record SourceEnchantingJeiRecipe(ResourceLocation id, List<ItemStack> reagent,
                                         List<List<ItemStack>> pedestals, List<ItemStack> outputs, int sourceCost,
-                                        @Nullable Component note) {
+                                        @Nullable Component note, SourceEnchantingOrigin origin) {
 
     /** 一个单元最多 8 个基座（与机器红格数同一来源）。 */
     public static final int MAX_PEDESTALS = EnchantItemSlots.REDS_PER_UNIT;
