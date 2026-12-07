@@ -12,7 +12,7 @@
         "top": "mekars:block/factory/source_converter_factory_top",
         "side": "mekars:block/factory/source_converter_factory_side",
         "bottom": "mekars:block/factory/source_converter_factory_bottom",
-        "back": "mekanism:block/factory/smelting/smelting_factory_back"
+        "back_panel": "mekars:block/factory/source_converter_factory_front_back"
       }
     },
     "front_led": {

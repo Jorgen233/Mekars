@@ -12,7 +12,8 @@
         "top": "mekars:block/factory/imbuement_factory_top",
         "side": "mekars:block/factory/imbuement_factory_side",
         "bottom": "mekars:block/factory/imbuement_factory_bottom",
-        "back": "mekars:block/factory/imbuement_factory_back"
+        "back": "mekars:block/factory/imbuement_factory_back",
+        "back_panel": "mekars:block/factory/imbuement_factory_front_back"
       }
     },
     "front_led": {
