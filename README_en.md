@@ -9,7 +9,7 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 - [Higher-tier Source Jars](docs/zh/更高级的魔源罐.md)
 - [Higher-tier Source Relays](docs/zh/更高级的中转器.md)
 - [Source Generator](docs/zh/魔源发电机.md)
-- [Source Imbuement Machine](docs/zh/魔源灌注机.md)
+- [Source Imbuement Machine](docs/zh/魔源灌注机&魔源灌注工厂.md)
 - [Source Refiner](docs/zh/魔源提炼机.md)
 - [Source Enchanting Room](docs/zh/魔源附魔室&魔源附魔工厂.md)
 - [Drygmy Simulator](docs/zh/德格米模拟仓&德格米模拟工厂.md)

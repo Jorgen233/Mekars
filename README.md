@@ -10,10 +10,10 @@
 - [更高级的中转器](docs/zh/更高级的中转器.md)
 - [添加的物品](docs/zh/添加的物品.md)
 - [魔源发电机](docs/zh/魔源发电机.md)
-- [魔源灌注机](docs/zh/魔源灌注机.md)
+- [魔源灌注机 & 魔源灌注工厂](docs/zh/魔源灌注机&魔源灌注工厂.md)
 - [魔源提炼机](docs/zh/魔源提炼机.md)
-- [魔源附魔室&魔源附魔工厂](docs/zh/魔源附魔室&魔源附魔工厂.md)
-- [德格米模拟仓&德格米模拟工厂](docs/zh/德格米模拟仓&德格米模拟工厂.md)
+- [魔源附魔室 & 魔源附魔工厂](docs/zh/魔源附魔室&魔源附魔工厂.md)
+- [德格米模拟仓 & 德格米模拟工厂](docs/zh/德格米模拟仓&德格米模拟工厂.md)
 - [自动化](docs/zh/自动化.md)
 
 ## 内容
@@ -80,6 +80,7 @@ MIT 许可**不覆盖**上述第三方素材：24 张改自新生魔艺的贴图
 
 - **新生魔艺 Ars Nouveau** —— Bailey Hollingsworth 及贡献者 · [baileyholl/Ars-Nouveau](https://github.com/baileyholl/Ars-Nouveau)
 - **通用机械 Mekanism** —— Aidan C. Brady 及贡献者 · [mekanism/Mekanism](https://github.com/mekanism/Mekanism)
+- **通用机械贴图改绘** —— Leung/良 [GCores/Leung良](https://www.gcores.com/users/710628/talks)
 - **开发协助** —— DeepSeek（AI），参与实现与代码审查
 
 > 模组大部分内容由AI实现，因此 **不会** 发布于 CurseForge 或 Modrinth 平台。
