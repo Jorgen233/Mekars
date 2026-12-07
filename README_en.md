@@ -6,35 +6,35 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 
 ## Documentation
 
-- [Higher-tier Source Jars](docs/zh/更高级的魔源罐.md)
-- [Higher-tier Source Relays](docs/zh/更高级的中转器.md)
-- [Source Generator](docs/zh/魔源发电机.md)
-- [Source Imbuement Machine](docs/zh/魔源灌注机&魔源灌注工厂.md)
-- [Source Refiner](docs/zh/魔源提炼机&魔源提炼工厂.md)
-- [Source Enchanting Room](docs/zh/魔源附魔室&魔源附魔工厂.md)
-- [Drygmy Simulator](docs/zh/德格米模拟仓&德格米模拟工厂.md)
-
-The documentation is currently available in Chinese only.
+- [Higher-tier Source Jars](docs/en/higher-tier-source-jars.md)
+- [Higher-tier Source Relays](docs/en/higher-tier-source-relays.md)
+- [Items Added](docs/en/items-added.md)
+- [Source Generator](docs/en/source-generator.md)
+- [Source Imbuement Machine & Source Imbuement Factory](docs/en/source-imbuement-machine-and-factory.md)
+- [Source Refiner & Source Refiner Factory](docs/en/source-refiner-and-factory.md)
+- [Source Enchanting Room & Source Enchanting Factory](docs/en/source-enchanting-room-and-factory.md)
+- [Drygmy Simulator & Drygmy Simulation Factory](docs/en/drygmy-simulator-and-factory.md)
+- [Automation](docs/en/automation.md)
 
 ## Contents
 
 ### Machines
 
-- The four machines marked *factory* also come in **basic / advanced / elite / ultimate** factory versions.
+- The four machines marked *factory* also come in **Basic / Advanced / Elite / Ultimate** factory versions.
 
 | Machine | What it does |
 | :--- | :--- |
-| Source Imbuement Machine | Runs Ars Nouveau imbuement recipes using power and Source. *Factory* |
-| Source Refiner | Refines Source Gems, Source Gem Blocks and Enriched Source Gems into Source. *Factory* |
-| Source Enchanting Room | A machine that runs Ars Nouveau Enchanting Apparatus recipes using power and Source. *Factory* |
-| Drygmy Simulator | Insert a mob jar to produce loot under Drygmy rules, consuming Source and power. *Factory* |
-| Source Generator | Generates power from Source, converting it into FE |
+| Source Imbuement Machine | Runs Ars Nouveau imbuement recipes using power and source. *Factory* |
+| Source Refiner | Refines Source Gems, Source Gem Blocks and Enriched Source Gems into source. *Factory* |
+| Source Enchanting Room | A machine that runs Ars Nouveau Enchanting Apparatus recipes using power and source. *Factory* |
+| Drygmy Simulator | Insert a Containment Jar to produce loot under drygmy rules, consuming source and power. *Factory* |
+| Source Generator | Generates power from source, converting it into FE |
 
-### Storage and transport
+### Storage and Transport
 
 | Block | Notes |
 | :--- | :--- |
-| Source Jar (4 tiers) | 40,000 / 160,000 / 640,000 / 2,560,000 Source; behaves exactly like Ars Nouveau's Source Jar |
+| Source Jar (4 tiers) | 40,000 / 160,000 / 640,000 / 2,560,000 source; behaves exactly like Ars Nouveau's Source Jar |
 | Source Relay (4 tiers × 5 kinds) | Relay, Splitter, Depositor, Collector and Warper; transfer rate scales with tier |
 
 Machines use Mekanism's side configuration, redstone control, upgrade path and factory layout.
@@ -58,7 +58,7 @@ Machines use Mekanism's side configuration, redstone control, upgrade path and f
 The jar lands in `build/libs/`. The Ars Nouveau and Mekanism jars go into `libs/` and are compiled
 against with `compileOnly`; they are never bundled into this mod's jar.
 
-## Third-party assets
+## Third-party Assets
 
 The block textures under `src/main/resources/assets/mekars/textures/block/source_*` are recolored
 from Ars Nouveau textures and are used **with the author's permission**. Copyright in them remains
@@ -86,6 +86,7 @@ Ars Nouveau projects.
 
 - **Ars Nouveau** — Bailey Hollingsworth and contributors · [baileyholl/Ars-Nouveau](https://github.com/baileyholl/Ars-Nouveau)
 - **Mekanism** — Aidan C. Brady and contributors · [mekanism/Mekanism](https://github.com/mekanism/Mekanism)
-- **Development assistance** — DeepSeek (AI), used for implementation and code review
+- **Mekanism texture redraw** — Leung/良 [GCores/Leung良](https://www.gcores.com/users/710628/talks)
+- **Development assistance** — DeepSeek (AI), took part in implementation and code review
 
 > Most of this mod was implemented by AI, so it **will not** be published on CurseForge or Modrinth.
