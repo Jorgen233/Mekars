@@ -11,8 +11,8 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 - [Source Generator](docs/zh/魔源发电机.md)
 - [Source Imbuement Machine](docs/zh/魔源灌注机.md)
 - [Source Refiner](docs/zh/魔源提炼机.md)
-- [Source Enchanting Room](docs/zh/魔源附魔室.md)
-- [Drygmy Simulator](docs/zh/德格米模拟仓.md)
+- [Source Enchanting Room](docs/zh/魔源附魔室&魔源附魔工厂.md)
+- [Drygmy Simulator](docs/zh/德格米模拟仓&德格米模拟工厂.md)
 
 The documentation is currently available in Chinese only.
 
