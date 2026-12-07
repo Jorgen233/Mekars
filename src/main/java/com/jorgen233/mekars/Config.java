@@ -64,7 +64,7 @@ public class Config {
 
     private static final ModConfigSpec.IntValue IMBUEMENT_SOURCE_CAPACITY = BUILDER
             .comment("魔源灌注机魔源缓存上限（Source）；必须 >= 目标配方的 source，否则该配方无法启动")
-            .defineInRange("imbuementSourceCapacity", 20_000, 100, 1_000_000);
+            .defineInRange("imbuementSourceCapacity", 10_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue IMBUEMENT_SOURCE_MAX_RECEIVE = BUILDER
             .comment("魔源灌注机单次接收的魔源上限（ISourceCap#getMaxReceive）；",
@@ -90,8 +90,8 @@ public class Config {
             .defineInRange("converterEnergyCapacity", 80_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_SOURCE_CAPACITY = BUILDER
-            .comment("魔源提炼机魔源缓存上限（Source）；工厂按并行槽数放大，单机 20000 可存 5 枚富集魔源宝石")
-            .defineInRange("converterSourceCapacity", 20_000, 100, 1_000_000);
+            .comment("魔源提炼机魔源缓存上限（Source）；工厂按并行槽数放大，单机 10000 可存 2 枚富集魔源宝石")
+            .defineInRange("converterSourceCapacity", 10_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_SOURCE_MAX_EMIT = BUILDER
             .comment("外部抽取方单次能抽走的魔源上限（ISourceCap#getMaxExtract）；",
@@ -123,7 +123,7 @@ public class Config {
 
     private static final ModConfigSpec.IntValue DRYGMY_SOURCE_CAPACITY = BUILDER
             .comment("德格米机器**每个槽**对应的魔源缓存额度；整机容量 = 本值 × 槽数")
-            .defineInRange("drygmySourceCapacity", 20_000, 100, 10_000_000);
+            .defineInRange("drygmySourceCapacity", 10_000, 100, 10_000_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_SOURCE_MAX_RECEIVE = BUILDER
             .comment("德格米机器单次接收的魔源上限（ISourceCap#getMaxReceive）；",
@@ -166,7 +166,7 @@ public class Config {
 
     private static final ModConfigSpec.IntValue ENCHANT_SOURCE_PER_UNIT = BUILDER
             .comment("每个单元贡献的魔源缓存额度；整机上限 = 本值 × 单元数 + 魔源罐槽提供的容量")
-            .defineInRange("enchantSourcePerUnit", 20_000, 100, 10_000_000);
+            .defineInRange("enchantSourcePerUnit", 10_000, 100, 10_000_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_SOURCE_MAX_RECEIVE = BUILDER
             .comment("魔源附魔室单次接收的魔源上限（ISourceCap#getMaxReceive）；",
@@ -197,7 +197,7 @@ public class Config {
     /** 灌注机内部能量缓存（内部焦耳；界面 ÷2.5 = 16 kFE）。 */
     public static int imbuementEnergyCapacity = 40_000;
     /** 灌注机魔源缓存上限（Source）。 */
-    public static int imbuementSourceCapacity = 20_000;
+    public static int imbuementSourceCapacity = 10_000;
     /** 灌注机单次接收魔源上限（Source）；默认 1,000,000 等同不限。 */
     public static int imbuementSourceMaxReceive = 1_000_000;
 
@@ -210,7 +210,7 @@ public class Config {
     /** 提炼机内部能量缓存（与 Mek 的 machine-storage.toml 同口径，80000 = 界面 32 kFE）。 */
     public static int converterEnergyCapacity = 80_000;
     /** 提炼机魔源缓存上限（Source）。 */
-    public static int converterSourceCapacity = 20_000;
+    public static int converterSourceCapacity = 10_000;
     /** 外部抽取方单次可抽走的魔源上限（Source）；默认 1,000,000 等同不限。 */
     public static int converterSourceMaxEmit = 1_000_000;
 
@@ -225,7 +225,7 @@ public class Config {
     /** 每槽每次结算消耗的魔源。 */
     public static int drygmySourcePerCycle = 1_000;
     /** 每槽对应的魔源缓存额度。 */
-    public static int drygmySourceCapacity = 20_000;
+    public static int drygmySourceCapacity = 10_000;
     /** 单次接收魔源上限；默认 1,000,000 等同不限。 */
     public static int drygmySourceMaxReceive = 1_000_000;
     /** 每槽每次结算的战利品件数。 */
@@ -246,7 +246,7 @@ public class Config {
     /** 单方块附魔室的能量缓存（内部焦耳；界面 ÷2.5 = 16 kFE）。 */
     public static int enchantEnergyCapacity = 40_000;
     /** 每个单元贡献的魔源缓存额度。 */
-    public static int enchantSourcePerUnit = 20_000;
+    public static int enchantSourcePerUnit = 10_000;
     /** 单次接收魔源上限；默认 1,000,000 等同不限。 */
     public static int enchantSourceMaxReceive = 1_000_000;
 

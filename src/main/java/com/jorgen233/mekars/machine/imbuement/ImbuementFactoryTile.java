@@ -883,7 +883,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     /**
      * 魔源缓存上限。
      *
-     * <p>沿用 Mek 工厂的做法：单机容量 × 并行槽数 → 基础 60,000 / 高级 100,000 / 精英 140,000 / 终极 180,000
+     * <p>沿用 Mek 工厂的做法：单机容量 × 并行槽数 → 基础 30,000 / 高级 50,000 / 精英 70,000 / 终极 90,000
      * （单方块灌注机仍是配置里的单机值）。客户端从方块属性拿得到档位，算出来与服务端一致，不需要额外同步。</p>
      */
     @Override

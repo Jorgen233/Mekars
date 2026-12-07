@@ -201,9 +201,9 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
     }
 
     /**
-     * 单列魔源缓存上限：随档位递增（单机 20,000 起，每档 +20,000）。
+     * 单列魔源缓存上限：随档位递增（单机 10,000 起，每档 +10,000）。
      *
-     * <p>基础 40,000 / 高级 60,000 / 精英 80,000 / 终极 100,000；整机缓存 = 此值 × 列数。
+     * <p>基础 20,000 / 高级 30,000 / 精英 40,000 / 终极 50,000；整机缓存 = 此值 × 列数。
      * 客户端从方块属性拿得到档位，算出来与服务端一致，不需要额外同步。</p>
      */
     public static int laneCapacity(FactoryTier tier) {
