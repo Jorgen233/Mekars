@@ -320,6 +320,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     /** 当前解析到的配方快照（可能为 null）。 */
     @Nullable
+    @Override
     public SelectedImbuement getSelectedRecipe() {
         return selectedRecipe;
     }

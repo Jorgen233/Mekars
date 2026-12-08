@@ -424,6 +424,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     // ------------------------------------------------------------------
 
     @Nullable
+    @Override
     public SelectedImbuement getSelectedRecipe() {
         return selectedRecipe;
     }
