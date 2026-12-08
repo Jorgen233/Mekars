@@ -61,10 +61,10 @@
 
 ### JEI
 
-![Source Relay upgrade](../screenshot/Jei_魔源中转器升级.png)
+![Source Relay upgrade](../screenshot/JEI_魔源中转器升级.png)
 
 > The Elite Source Relay recipe in JEI.
 
-![Depositor Source Relay upgrade](../screenshot/Jei_存放型魔源中转器.png)
+![Depositor Source Relay upgrade](../screenshot/JEI_存放型魔源中转器.png)
 
 > An Advanced Source Relay: Depositor can be upgraded from a lower-tier Depositor relay, or converted from a Source Relay of the same tier.

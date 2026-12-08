@@ -87,6 +87,6 @@ Go to [Source Imbuement Machine](#source-imbuement-machine)
 
 - The mod adds Mekanism-style JEI recipe entries for the Source Imbuement Machine.
 
-![Air Essence example in JEI](../screenshot/Jei_气之精华.png)
+![Air Essence example in JEI](../screenshot/JEI_气之精华.png)
 
 > A recipe example in JEI (Air Essence).

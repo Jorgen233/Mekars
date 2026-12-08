@@ -116,14 +116,14 @@ Go to [Source Enchanting Room](#source-enchanting-room)
 
 #### JEI
 
-![Enchanted book recipe](../screenshot/Jei_附魔室附魔书配方.png)
+![Enchanted book recipe](../screenshot/JEI_附魔室附魔书配方.png)
 
 > The recipe lookup page for the enchanted book.
 
-![Armor upgrade recipe](../screenshot/Jei_附魔室盔甲升级.png)
+![Armor upgrade recipe](../screenshot/JEI_附魔室盔甲升级.png)
 
 > The recipe lookup page for magic armor upgrades.
 
-![Addon armor upgrade recipe](../screenshot/Jei_附魔室附属模组盔甲升级.png)
+![Addon armor upgrade recipe](../screenshot/JEI_附魔室附属模组盔甲升级.png)
 
 > The recipe lookup page for *Aethermancer's Leggings* from Ars Elemental.<br>Move the mouse over the source bar to check the source cost.

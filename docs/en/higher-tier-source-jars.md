@@ -52,6 +52,6 @@
 
 ### JEI
 
-![Ultimate Source Jar upgrade](../screenshot/Jei_终极魔源罐升级.png)
+![Ultimate Source Jar upgrade](../screenshot/JEI_终极魔源罐升级.png)
 
 > The Ultimate Source Jar recipe in JEI.
