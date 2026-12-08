@@ -41,9 +41,20 @@ public class GuiSourceGauge extends GuiGauge<Void> {
     /** 满仓判定；为 {@code null} 表示本表不叠警告。 */
     @Nullable
     private final BooleanSupplier warningSupplier;
+    /** tooltip 数值是否按 k / M / G 缩写；发电机需要精确值，传 {@code false}。 */
+    private final boolean abbreviated;
 
     public GuiSourceGauge(IGuiWrapper gui, int x, int y, IntSupplier sourceSupplier, IntSupplier capacitySupplier) {
-        this(gui, GaugeType.WIDE, x, y, sourceSupplier, capacitySupplier, null);
+        this(gui, x, y, sourceSupplier, capacitySupplier, true);
+    }
+
+    /**
+     * @param abbreviated {@code true} = tooltip 数值按 k / M / G 缩写；
+     *                    {@code false} = 显示精确整数（发电机用）
+     */
+    public GuiSourceGauge(IGuiWrapper gui, int x, int y,
+                          IntSupplier sourceSupplier, IntSupplier capacitySupplier, boolean abbreviated) {
+        this(gui, GaugeType.WIDE, x, y, sourceSupplier, capacitySupplier, null, abbreviated);
     }
 
     /**
@@ -53,7 +64,7 @@ public class GuiSourceGauge extends GuiGauge<Void> {
      */
     public GuiSourceGauge(IGuiWrapper gui, GaugeType type, int x, int y,
                           IntSupplier sourceSupplier, IntSupplier capacitySupplier) {
-        this(gui, type, x, y, sourceSupplier, capacitySupplier, null);
+        this(gui, type, x, y, sourceSupplier, capacitySupplier, null, true);
     }
 
     /**
@@ -63,10 +74,17 @@ public class GuiSourceGauge extends GuiGauge<Void> {
     public GuiSourceGauge(IGuiWrapper gui, GaugeType type, int x, int y,
                           IntSupplier sourceSupplier, IntSupplier capacitySupplier,
                           @Nullable BooleanSupplier warningSupplier) {
+        this(gui, type, x, y, sourceSupplier, capacitySupplier, warningSupplier, true);
+    }
+
+    private GuiSourceGauge(IGuiWrapper gui, GaugeType type, int x, int y,
+                           IntSupplier sourceSupplier, IntSupplier capacitySupplier,
+                           @Nullable BooleanSupplier warningSupplier, boolean abbreviated) {
         super(type, gui, x, y);
         this.sourceSupplier = sourceSupplier;
         this.capacitySupplier = capacitySupplier;
         this.warningSupplier = warningSupplier;
+        this.abbreviated = abbreviated;
     }
 
     @Override
@@ -98,8 +116,11 @@ public class GuiSourceGauge extends GuiGauge<Void> {
 
     @Override
     public List<Component> getTooltipText() {
+        int source = sourceSupplier.getAsInt();
+        int capacity = capacitySupplier.getAsInt();
         return List.of(Component.translatable("mekars.status.source_value",
-                SourceFormat.of(sourceSupplier.getAsInt()), SourceFormat.of(capacitySupplier.getAsInt())));
+                abbreviated ? SourceFormat.of(source) : Integer.toString(source),
+                abbreviated ? SourceFormat.of(capacity) : Integer.toString(capacity)));
     }
 
     @Nullable

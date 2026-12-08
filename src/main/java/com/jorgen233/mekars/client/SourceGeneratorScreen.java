@@ -63,7 +63,7 @@ public class SourceGeneratorScreen extends GuiMekanismTile<SourceGeneratorTile, 
                         EnergyDisplay.of(tile.getActive() ? Math.max(1, Config.energyPerTick) : 0L).getTextComponent()),
                 MekanismLang.MAX_OUTPUT.translate(EnergyDisplay.of(tile.getMaxOutput())))));
         addRenderableWidget(new GuiSourceGauge(this, SOURCE_GAUGE_X, SOURCE_GAUGE_Y,
-                tile::getSource, tile::getSourceCapacity));
+                tile::getSource, tile::getSourceCapacity, false));
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), POWER_BAR_X, POWER_BAR_Y));
     }
 
