@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.client.jade;
 
+import com.jorgen233.mekars.client.SourceFormat;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.GuiUtils.TilingDirection;
 import net.minecraft.client.Minecraft;
@@ -36,6 +37,21 @@ public class SourceJarBarElement extends Element {
     public SourceJarBarElement(Component text, float ratio) {
         this.text = text;
         this.ratio = Mth.clamp(ratio, 0.0F, 1.0F);
+    }
+
+    /**
+     * 按当前量 / 上限构造一条魔源条。
+     *
+     * <p>数值统一走 {@link SourceFormat}（k / M / G，整数不补小数位），所以创造魔源罐那种
+     * {@code Integer.MAX_VALUE} 的上限显示为 {@code 2.1G} 而不是一长串 k；余量夹在
+     * {@code [0, 上限]} 内，上限至少为 1，避免除零和条溢出。</p>
+     */
+    public static SourceJarBarElement of(int amount, int capacity) {
+        int cap = Math.max(1, capacity);
+        int value = Mth.clamp(amount, 0, cap);
+        return new SourceJarBarElement(
+                Component.literal(SourceFormat.of(value) + " / " + SourceFormat.of(cap)),
+                (float) value / cap);
     }
 
     @Override

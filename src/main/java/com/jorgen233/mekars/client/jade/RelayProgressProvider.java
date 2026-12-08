@@ -2,6 +2,7 @@ package com.jorgen233.mekars.client.jade;
 
 import com.hollingsworth.arsnouveau.api.source.AbstractSourceMachine;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.client.SourceFormat;
 import com.jorgen233.mekars.relay.IRelayTile;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -39,14 +40,10 @@ public enum RelayProgressProvider implements IBlockComponentProvider {
         }
         // 分流型 / 折跃型是 Ars 的直通结构（同 tick 抽完即推），画条只会一直显示 0，所以只留速率
         if (relay.kind().showsBufferBar()) {
-            int capacity = Math.max(1, machine.getMaxSource());
-            int amount = Math.min(Math.max(0, machine.getSource()), capacity);
-            Component text = Component.literal(
-                    JadeSourceText.format(amount) + " / " + JadeSourceText.format(capacity));
-            tooltip.add(new SourceJarBarElement(text, (float) amount / capacity));
+            tooltip.add(SourceJarBarElement.of(machine.getSource(), machine.getMaxSource()));
         }
         tooltip.add(Component.translatable("mekars.jade.relay.transfer",
-                JadeSourceText.format(relay.kind().value(relay.tier()))));
+                SourceFormat.of(relay.kind().value(relay.tier()))));
     }
 
     @Override

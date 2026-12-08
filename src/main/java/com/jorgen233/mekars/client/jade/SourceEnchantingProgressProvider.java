@@ -42,11 +42,9 @@ public enum SourceEnchantingProgressProvider implements IBlockComponentProvider 
             return;
         }
 
-        int capacity = Math.max(1, data.getInt(SourceEnchantingServerData.CAPACITY));
-        int amount = Math.min(Math.max(0, data.getInt(SourceEnchantingServerData.SOURCE)), capacity);
-        tooltip.add(new SourceJarBarElement(
-                Component.literal(JadeSourceText.format(amount) + " / " + JadeSourceText.format(capacity)),
-                (float) amount / capacity));
+        tooltip.add(SourceJarBarElement.of(
+                data.getInt(SourceEnchantingServerData.SOURCE),
+                data.getInt(SourceEnchantingServerData.CAPACITY)));
 
         if (data.getInt(SourceEnchantingServerData.UNITS) > 1) {
             tooltip.add(Component.translatable("mekars.jade.enchanting.recipes",
