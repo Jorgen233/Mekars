@@ -83,15 +83,23 @@ public class GuiSourceGauge extends GuiGauge<Void> {
         return null;
     }
 
+    /**
+     * 不在 tooltip 里另起一行标题。
+     *
+     * <p>Mek 的 {@code GuiGauge.updateTooltip()} 会把非 null 的 label 用 {@code addFirst} 塞进第一行；
+     * 而 {@link #getTooltipText()} 已经写了「魔源：当前 / 上限」，保留 label 就会变成
+     * 「魔源」+「魔源：…」两行。这里返回 null，只留下带数值的那一行。</p>
+     */
+    @Nullable
     @Override
     public Component getLabel() {
-        return Component.translatable("mekars.gui.source");
+        return null;
     }
 
     @Override
     public List<Component> getTooltipText() {
         return List.of(Component.translatable("mekars.status.source_value",
-                sourceSupplier.getAsInt(), capacitySupplier.getAsInt()));
+                SourceFormat.of(sourceSupplier.getAsInt()), SourceFormat.of(capacitySupplier.getAsInt())));
     }
 
     @Nullable
