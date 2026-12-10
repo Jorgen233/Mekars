@@ -38,6 +38,11 @@ import java.util.List;
  *
  * <p>三种配方共用一个页签：普通装置配方、附魔书（左下写「附魔：锋利 III」，否则所有附魔书长得一样）、
  * 盔甲升级（左右是同一件盔甲的两个阶，左上写阶数；玩家查哪件就收窄到哪件）。</p>
+ *
+ * <p>基座与黄格一律用 {@link RecipeIngredientRole#INPUT}：它们在附魔室里是**消耗品**，而且 AE2 的样板编码
+ * （{@code ae2jeiintegration} 的通用传输处理器）只读 {@code INPUT} / {@code OUTPUT} 两种角色，
+ * 用 {@code CATALYST} 会让点「+」时样板输入为空。灌注页的基座保持 {@code CATALYST}：那台机器的基座不消耗，
+ * 语义不同。</p>
  */
 public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnchantingJeiRecipe> {
 
@@ -162,10 +167,11 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     @Override
     public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceEnchantingJeiRecipe recipe,
                           @NotNull IFocusGroup focuses) {
-        // 基座：固定画满 8 个槽位（没配方的位置也留空槽底，和机器界面一致），物品无序
+        // 基座：固定画满 8 个槽位（没配方的位置也留空槽底，和机器界面一致），物品无序。
+        // 角色用 INPUT：基座物品会被机器消耗，也是 AE2 样板编码唯一认的输入角色
         List<List<ItemStack>> pedestals = recipe.pedestals();
         for (int i = 0; i < SourceEnchantingJeiRecipe.MAX_PEDESTALS; i++) {
-            var slot = builder.addSlot(RecipeIngredientRole.CATALYST,
+            var slot = builder.addSlot(RecipeIngredientRole.INPUT,
                             PEDESTAL_XS[i % PEDESTAL_XS.length], PEDESTAL_YS[i / PEDESTAL_XS.length])
                     .setBackground(inputSlot, SLOT_OFFSET, SLOT_OFFSET);
             if (i < pedestals.size() && !pedestals.get(i).isEmpty()) {
@@ -182,7 +188,8 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
             outputs = List.of(recipe.outputs().get(focused));
         }
         if (!reagent.isEmpty()) {
-            builder.addSlot(RecipeIngredientRole.CATALYST, REAGENT_X, REAGENT_Y)
+            // 黄格同样是消耗品：用 INPUT，AE2 样板编码才会把它一起编进样板
+            builder.addSlot(RecipeIngredientRole.INPUT, REAGENT_X, REAGENT_Y)
                     .setBackground(extraSlot, SLOT_OFFSET, SLOT_OFFSET)
                     .addItemStacks(reagent);
         }
