@@ -9,7 +9,7 @@ Go to [Source Refiner Factory](#source-refiner-factory)
 ### Introduction
 
 - The Source Refiner consumes FE to extract the source out of *Source Gems*, *Source Gem Blocks* and *Enriched Source Gems*.
-- With the default configuration the machine takes **200 game ticks (10 seconds)** to finish one refining operation. It uses 80 FE per game tick.
+- With the default configuration the machine takes **100 game ticks (5 seconds)** to finish one refining operation. It uses 80 FE per game tick.
 
 ### Screenshots
 
