@@ -46,7 +46,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -337,7 +339,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
      * 也把输入槽的物品一并退回玩家，避免它卡在一个永远放不进新配方原料的槽里。</p>
      */
     @Override
-    public void setSelectedRecipe(@Nullable ResourceLocation recipeId, @Nullable net.minecraft.server.level.ServerPlayer player) {
+    public void setSelectedRecipe(@Nullable ResourceLocation recipeId, @Nullable ServerPlayer player) {
         String newId = recipeId == null ? "" : recipeId.toString();
         if (newId.equals(selectedRecipeId)) {
             return;
@@ -816,5 +818,33 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         processTicks.invalidate();
         selectedIndex = -1;
         pedestalCount = 0;
+    }
+
+    // ------------------------------------------------------------------
+    // 配置卡
+    // ------------------------------------------------------------------
+
+    /**
+     * 取卡：在 Mek 的侧配置 / 弹出 / 红石 / 频率之外补上选中配方。
+     *
+     * <p>选中配方不在 Mek 的 {@code writeSustainedData} 里，不补这一份的话卡片只抄六面，配方会丢。</p>
+     */
+    @Override
+    public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
+        CompoundTag data = super.getConfigurationData(provider, player);
+        writeConfigCardData(data);
+        return data;
+    }
+
+    /**
+     * 用卡：先让 Mek 写回侧配置 / 弹出 / 红石 / 频率，再按卡里的 id 换配方。
+     *
+     * <p>换配方沿用 {@link #setSelectedRecipe(ResourceLocation, ServerPlayer)}：配方确实变化时把基座物品
+     * 与不再匹配的主输入退回玩家背包；配方相同则基座保持不动。</p>
+     */
+    @Override
+    public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
+        super.setConfigurationData(provider, player, data);
+        applyConfigCardData(data, player instanceof ServerPlayer serverPlayer ? serverPlayer : null);
     }
 }

@@ -1,6 +1,8 @@
 package com.jorgen233.mekars.machine.imbuement;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -44,4 +46,48 @@ public interface IImbuementRecipeHolder {
      * <p>{@code recipeId} 为 {@code null} 表示清除选择；id 不存在时保持原选择。</p>
      */
     void setSelectedRecipe(@Nullable ResourceLocation recipeId, @Nullable ServerPlayer player);
+
+    // ------------------------------------------------------------------
+    // 配置卡
+    // ------------------------------------------------------------------
+
+    /** 配置卡里的键：选中配方 id（空串 = 未选择）。 */
+    String NBT_CONFIG_RECIPE = "SelectedRecipe";
+
+    /** 选中配方 id 字符串（空串 = 未选择）。 */
+    String getSelectedRecipeId();
+
+    /**
+     * 取卡（Shift+右键）：把选中配方写进配置卡的数据。
+     *
+     * <p>选中配方存在机器自己的字段里，Mek 的 {@code writeSustainedData} 不搬它，所以这里补一份；
+     * 未选配方时写空串，应用后同样按配置覆盖目标机器。</p>
+     */
+    default void writeConfigCardData(CompoundTag data) {
+        data.putString(NBT_CONFIG_RECIPE, getSelectedRecipeId());
+    }
+
+    /**
+     * 用卡（右键）：按卡里的 id 换配方。
+     *
+     * <p>换配方走 {@link #setSelectedRecipe(ResourceLocation, ServerPlayer)}，基座物品与不再匹配的主输入
+     * 按既有规则退回玩家背包；配方与当前相同时该方法早退，基座保持不动。</p>
+     *
+     * <p>卡里没有本键（本次改动前取的旧卡）时不动配方；空串表示「未选配方」，
+     * 会清空目标机器的选择并退回基座。</p>
+     */
+    default void applyConfigCardData(CompoundTag data, @Nullable ServerPlayer player) {
+        if (!data.contains(NBT_CONFIG_RECIPE, Tag.TAG_STRING)) {
+            return;
+        }
+        String recipeId = data.getString(NBT_CONFIG_RECIPE);
+        if (recipeId.isEmpty()) {
+            setSelectedRecipe(null, player);
+            return;
+        }
+        ResourceLocation id = ResourceLocation.tryParse(recipeId);
+        if (id != null) {
+            setSelectedRecipe(id, player);
+        }
+    }
 }
