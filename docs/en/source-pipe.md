@@ -24,7 +24,7 @@
 
 - **Note**: the blocks a source pipe can connect to have a configurable blacklist, which by default includes the Ars Nouveau *Imbuement Chamber*.
 
-> The Imbuement Chamber has a *1,000,000 source* buffer by default, and source cannot be pulled out of it. If a pipe is connected to it by mistake, all of that source will be drained.
+> The Imbuement Chamber has a *10,000,000 source* buffer by default, and source cannot be pulled out of it. If a pipe is connected to it by mistake, all of that source will be drained.
 
 ## Screenshots
 
