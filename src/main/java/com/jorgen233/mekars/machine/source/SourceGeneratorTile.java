@@ -250,6 +250,17 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
         return Math.max(1, Config.sourceCapacity);
     }
 
+    /**
+     * 按面查询魔源能力。
+     *
+     * <p>发电机没有接受魔源的面：带方向查询一律返回 {@code null}，按面取能力的管道等自动化不会与它连接。
+     * 不带方向的查询仍返回自身，Ars 中继器等不看方向的外部来源可以继续灌源。</p>
+     */
+    @Nullable
+    public ISourceCap getSourceCapForSide(@Nullable Direction side) {
+        return side == null ? this : null;
+    }
+
     @Override
     public int getMaxSource() {
         // 容量由配置决定，不交给调用方改写

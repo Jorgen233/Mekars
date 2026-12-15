@@ -10,6 +10,7 @@ import com.jorgen233.mekars.machine.enchanting.SourceEnchantingFactoryTile;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
+import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
 import com.jorgen233.mekars.relay.RelayKind;
 import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
  * provider 抛异常。</p>
  *
  * <p>这里只负责 Mek 不管的第三方能力：Ars Nouveau 的魔源能力。中继器 / ArsEng 的 ME 源导出都通过
- * 这个能力令牌灌源；发电机只收不放，灌注机与发电机都注册。</p>
+ * 这个能力令牌灌源；发电机只收不放，且只对无方向查询暴露。</p>
  */
 @EventBusSubscriber(modid = MekArsMod.MODID)
 public final class ModCapabilities {
@@ -51,7 +52,7 @@ public final class ModCapabilities {
         event.registerBlockEntity(
                 CapabilityRegistry.SOURCE_CAPABILITY,
                 ModBlockEntities.SOURCE_GENERATOR.get(),
-                (blockEntity, side) -> blockEntity);
+                SourceGeneratorTile::getSourceCapForSide);
         // 德格米模拟仓同样吃魔源：六面按「接收 / 无」判定
         event.registerBlockEntity(
                 CapabilityRegistry.SOURCE_CAPABILITY,
