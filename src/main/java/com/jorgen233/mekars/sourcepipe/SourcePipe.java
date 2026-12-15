@@ -18,6 +18,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -62,6 +63,11 @@ public class SourcePipe
     @Override
     public boolean supportsTransmissionType(Transmitter<?, ?, ?> transmitter) {
         return transmitter instanceof SourcePipe;
+    }
+
+    @Override
+    protected boolean isValidAcceptor(@Nullable BlockEntity tile, Direction side) {
+        return !SourcePipeBlacklist.isBlacklisted(tile) && super.isValidAcceptor(tile, side);
     }
 
     @Override
