@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
  * 数据组件的容器（Ars 的源罐就是这一类，其他模组只要复用同一个组件、装上更大的容量也一样认得）。</p>
  *
  * <p>物品不会被自动消耗或弹出：宝石由机器按整枚折算，源罐留在槽里被逐 tick 抽干，
+ * 每 tick 最多把 {@value SourceJarTransferBudget#PER_TICK} 点魔源搬进机器缓存；
  * 空罐同样留在原位等玩家取回。因此只有玩家手动（{@link AutomationType#MANUAL}）能取走物品，
  * 漏斗/管道既插不进来也抽不出去。</p>
  *
@@ -42,8 +43,11 @@ public class SourceInputSlot extends BasicInventorySlot {
     private static final ResourceLocation CREATIVE_SOURCE_JAR =
             ResourceLocation.fromNamespaceAndPath("ars_nouveau", "creative_source_jar");
 
-    /** 没有可搬的魔源时 {@link #feed(int, int)} 的返回值。 */
+    /** 没有可搬的魔源时 {@link #feed(int, int, long)} 的返回值。 */
     public static final int NOTHING_FED = -1;
+
+    /** 魔源罐与本机器之间的每 tick 搬运额度。 */
+    private final SourceJarTransferBudget jarTransferBudget = new SourceJarTransferBudget();
 
     public static SourceInputSlot at(IContentsListener listener, int x, int y) {
         return at(listener, x, y, ContainerSlotType.NORMAL);
@@ -121,14 +125,15 @@ public class SourceInputSlot extends BasicInventorySlot {
     /**
      * 把槽里的魔源搬进机器缓存。
      *
-     * <p>容器逐 tick 抽干（有多少搬多少，受缓存上限限制）；宝石与宝石块按整件折算，
-     * 装得下才消耗，避免溢出浪费。</p>
+     * <p>容器逐 tick 抽干，每 tick 最多搬运 {@value SourceJarTransferBudget#PER_TICK} 点，
+     * 同时受缓存上限限制；宝石与宝石块按整件折算，装得下才消耗，避免溢出浪费。</p>
      *
      * @param current  当前缓存
      * @param capacity 缓存上限
+     * @param gameTime 当前游戏时间，用于重置每 tick 额度
      * @return 搬运后的缓存值；没有可搬的东西时返回 {@link #NOTHING_FED}
      */
-    public int feed(int current, int capacity) {
+    public int feed(int current, int capacity, long gameTime) {
         if (isEmpty() || current >= capacity) {
             return NOTHING_FED;
         }
@@ -140,6 +145,7 @@ public class SourceInputSlot extends BasicInventorySlot {
         int jarAmount = getJarAmount(stack);
         if (jarAmount > 0) {
             int moved = Math.min(jarAmount, capacity - current);
+            moved = jarTransferBudget.take(moved, gameTime);
             if (moved <= 0) {
                 return NOTHING_FED;
             }

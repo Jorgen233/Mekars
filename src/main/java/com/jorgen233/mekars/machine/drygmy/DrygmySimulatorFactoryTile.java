@@ -344,7 +344,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
 
         boolean changed = false;
         energySlot.fillContainer();
-        int fed = sourceSlot.feed(source, getSourceCapacity());
+        int fed = sourceSlot.feed(source, getSourceCapacity(), level.getGameTime());
         if (fed != SourceInputSlot.NOTHING_FED) {
             source = fed;
             changed = true;

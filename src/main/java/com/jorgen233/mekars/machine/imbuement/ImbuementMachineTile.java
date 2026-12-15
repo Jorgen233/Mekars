@@ -439,7 +439,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         // 电力槽：把物品里的电灌进机器缓存
         energySlot.fillContainer();
         // 魔源输入槽：源罐逐 tick 抽干、宝石 / 宝石块整件折算
-        int fed = sourceSlot.feed(source, getSourceCapacity());
+        int fed = sourceSlot.feed(source, getSourceCapacity(), level.getGameTime());
         if (fed != SourceInputSlot.NOTHING_FED) {
             source = fed;
             changed = true;

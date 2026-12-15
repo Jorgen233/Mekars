@@ -291,7 +291,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
 
         boolean changed = false;
         energySlot.fillContainer();
-        int fed = sourceSlot.feed(source, getSourceCapacity());
+        int fed = sourceSlot.feed(source, getSourceCapacity(), level.getGameTime());
         if (fed != SourceInputSlot.NOTHING_FED) {
             source = fed;
             changed = true;

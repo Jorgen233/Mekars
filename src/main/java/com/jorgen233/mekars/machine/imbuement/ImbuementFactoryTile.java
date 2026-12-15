@@ -607,7 +607,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     /** 基座共用一条魔源，魔源槽的进料放在基类的「副燃料」钩子里。 */
     @Override
     protected void handleSecondaryFuel() {
-        int fed = sourceSlot.feed(source, getSourceCapacity());
+        int fed = sourceSlot.feed(source, getSourceCapacity(), level.getGameTime());
         if (fed != SourceInputSlot.NOTHING_FED) {
             source = fed;
             setChanged();

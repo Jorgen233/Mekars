@@ -285,7 +285,7 @@ public class SourceConverterTile extends MekarsMachineTile
 
         // 罐子槽优先：槽里有源罐就先把魔源灌进罐子，剩下的再按输出面推出去
         if (source > 0) {
-            int left = jarSlot.fillFrom(source);
+            int left = jarSlot.fillFrom(source, level.getGameTime());
             if (left != source) {
                 source = left;
                 changed = true;

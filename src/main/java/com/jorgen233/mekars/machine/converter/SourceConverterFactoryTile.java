@@ -563,7 +563,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         if (total <= 0) {
             return;
         }
-        int left = jarSlot.fillFrom(total);
+        int left = jarSlot.fillFrom(total, level.getGameTime());
         if (left != total) {
             drainLanes(total - left);
             setChanged();

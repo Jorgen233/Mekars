@@ -11,6 +11,7 @@ import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
+import com.jorgen233.mekars.machine.source.SourceJarTransferBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
@@ -135,6 +136,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     private List<OutputInventorySlot> unitOutputSlots;
     /** 魔源罐槽：只允许玩家手动放取。 */
     private BasicInventorySlot jarSlot;
+    /** 魔源罐与本机器之间的每 tick 搬运额度。 */
+    private final SourceJarTransferBudget jarTransferBudget = new SourceJarTransferBudget();
     /** 绿框能量槽。 */
     private EnergyInventorySlot energySlot;
 
@@ -952,7 +955,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     }
 
     /**
-     * 每 tick 把罐子里的魔源倒进机器缓存，直到罐子空或缓存满。
+     * 每 tick 把罐子里的魔源倒进机器缓存，每 tick 最多
+     * {@value SourceJarTransferBudget#PER_TICK} 点，直到罐子空或缓存满。
      *
      * <p>创造罐直接锁满，不需要搬运。</p>
      */
@@ -977,6 +981,10 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             return;
         }
         int moved = Math.min(stored, space);
+        moved = jarTransferBudget.take(moved, level.getGameTime());
+        if (moved <= 0) {
+            return;
+        }
         if (moved >= stored) {
             jar.remove(DataComponentRegistry.BLOCK_FILL_CONTENTS);
         } else {

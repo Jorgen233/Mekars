@@ -192,15 +192,15 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
     }
 
     /**
-     * 从输入槽吸收魔源（罐逐 tick 抽干、宝石 / 宝石块整件折算，逻辑见 {@link SourceInputSlot#feed(int, int)}）。
+     * 从输入槽吸收魔源（罐逐 tick 抽干、宝石 / 宝石块整件折算，逻辑见 {@link SourceInputSlot#feed(int, int, long)}）。
      *
      * @return 是否真的发生了搬运（调用方据此标脏）
      */
     private boolean absorbSourceFromSlot() {
-        if (sourceSlot == null) {
+        if (sourceSlot == null || level == null) {
             return false;
         }
-        int fed = sourceSlot.feed(source, getSourceCapacity());
+        int fed = sourceSlot.feed(source, getSourceCapacity(), level.getGameTime());
         if (fed == SourceInputSlot.NOTHING_FED) {
             return false;
         }
