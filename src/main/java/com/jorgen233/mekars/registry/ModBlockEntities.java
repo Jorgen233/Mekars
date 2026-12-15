@@ -15,12 +15,14 @@ import com.jorgen233.mekars.relay.RelayKind;
 import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarTile;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
+import com.jorgen233.mekars.sourcepipe.SourcePipeTile;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.registration.impl.TileEntityTypeDeferredRegister;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.tile.transmitter.TileEntityTransmitter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -46,6 +48,15 @@ public final class ModBlockEntities {
 
     /** Mek 方块实体类型注册器（机器）。 */
     public static final TileEntityTypeDeferredRegister TYPES = new TileEntityTypeDeferredRegister(MekArsMod.MODID);
+
+    /** 基础魔源管道的方块实体类型：{@code mekars:basic_source_pipe}。 */
+    public static final TileEntityTypeRegistryObject<SourcePipeTile> SOURCE_PIPE = TYPES
+            .<SourcePipeTile>builder(ModBlocks.BASIC_SOURCE_PIPE,
+                    (pos, state) -> new SourcePipeTile(ModBlocks.BASIC_SOURCE_PIPE, pos, state))
+            .serverTicker(TileEntityTransmitter::tickServer)
+            .withSimple(Capabilities.ALLOY_INTERACTION)
+            .with(Capabilities.CONFIGURABLE, TileEntityTransmitter.CONFIGURABLE_PROVIDER)
+            .build();
 
     /** 魔源发电机的方块实体类型：{@code mekars:source_generator}。 */
     public static final TileEntityTypeRegistryObject<SourceGeneratorTile> SOURCE_GENERATOR = TYPES

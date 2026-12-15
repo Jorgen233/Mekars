@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
 import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.relay.MekarsRelayBlockGeoModel;
+import com.jorgen233.mekars.client.render.RenderSourcePipe;
 import com.jorgen233.mekars.menu.DrygmySimulatorFactoryContainer;
 import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
@@ -17,6 +18,7 @@ import com.jorgen233.mekars.sourcejar.MekarsSourceJarItem;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,6 +26,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
 import software.bernie.geckolib.renderer.GeoBlockRenderer;
 
 /**
@@ -76,6 +79,15 @@ public final class ClientSetup {
                 event.registerBlockEntityRenderer(ModBlockEntities.relay(kind, tier),
                         context -> new GeoBlockRenderer<RelayTile>(new MekarsRelayBlockGeoModel(kind, tier)));
             }
+        }
+        event.registerBlockEntityRenderer(ModBlockEntities.SOURCE_PIPE.get(), RenderSourcePipe::new);
+    }
+
+    /** 方块图集缝合后清掉魔源管道内容模型的缓存。 */
+    @SubscribeEvent
+    public static void onTextureAtlasStitched(TextureAtlasStitchedEvent event) {
+        if (TextureAtlas.LOCATION_BLOCKS.equals(event.getAtlas().location())) {
+            RenderSourcePipe.onStitch();
         }
     }
 

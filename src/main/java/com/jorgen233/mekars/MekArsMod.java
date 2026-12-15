@@ -45,6 +45,8 @@ public class MekArsMod {
         ModBlocks.JARS.register(modEventBus);
         // 五类魔源中转器方块（Block + GeckoLib 物品成对注册）
         ModBlocks.RELAYS.register(modEventBus);
+        // 魔源管道方块（Block + 工具提示物品成对注册）
+        ModBlocks.PIPES.register(modEventBus);
         // 方块实体类型
         ModBlockEntities.TYPES.register(modEventBus);
         // 四档魔源罐的方块实体类型（普通 NeoForge 注册器，不是 Mek 机器）

@@ -14,6 +14,7 @@ import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
 import com.jorgen233.mekars.relay.RelayKind;
 import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
+import com.jorgen233.mekars.sourcepipe.SourcePipeTile;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -105,5 +106,10 @@ public final class ModCapabilities {
                         (tile, side) -> tile.getSourceStorage());
             }
         }
+        // 基础魔源管道：按面返回绑定侧的能力；面关闭或红石激活时为 null
+        event.registerBlockEntity(
+                CapabilityRegistry.SOURCE_CAPABILITY,
+                ModBlockEntities.SOURCE_PIPE.get(),
+                SourcePipeTile::getSourceCapForSide);
     }
 }

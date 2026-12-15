@@ -10,8 +10,11 @@ import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarBlock;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarItem;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
+import com.jorgen233.mekars.sourcepipe.ItemBlockSourcePipe;
+import com.jorgen233.mekars.sourcepipe.SourcePipeTile;
 import mekanism.common.attachments.containers.ContainerType;
 import mekanism.common.attachments.containers.item.ItemSlotsBuilder;
+import mekanism.common.block.transmitter.BlockLargeTransmitter;
 import mekanism.common.registration.impl.BlockDeferredRegister;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.tier.FactoryTier;
@@ -44,6 +47,15 @@ public final class ModBlocks {
 
     /** 五类魔源中转器的方块注册器（同样不是 Mek 机器，单独注册）。 */
     public static final BlockDeferredRegister RELAYS = new BlockDeferredRegister(MekArsMod.MODID);
+
+    /** 魔源管道方块注册器（沿用 Mek 管道方块体系，单独注册）。 */
+    public static final BlockDeferredRegister PIPES = new BlockDeferredRegister(MekArsMod.MODID);
+
+    /** 基础魔源管道方块：{@code mekars:basic_source_pipe}。 */
+    public static final BlockRegistryObject<BlockLargeTransmitter<SourcePipeTile>, ItemBlockSourcePipe> BASIC_SOURCE_PIPE =
+            PIPES.register("basic_source_pipe",
+                    () -> new BlockLargeTransmitter<>(ModBlockTypes.SOURCE_PIPE_TYPE),
+                    ItemBlockSourcePipe::new);
 
     /** 魔源发电机方块：{@code mekars:source_generator}。 */
     public static final BlockRegistryObject<?, ?> SOURCE_GENERATOR = withItemSlots(MACHINES.registerDetails(

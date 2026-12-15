@@ -9,15 +9,19 @@ import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
+import com.jorgen233.mekars.sourcepipe.SourcePipeTile;
 import mekanism.api.Upgrade;
+import mekanism.common.block.attribute.Attribute;
 import mekanism.common.block.attribute.AttributeFactoryType;
 import mekanism.common.block.attribute.AttributeSound;
 import mekanism.common.block.attribute.AttributeTier;
 import mekanism.common.block.attribute.AttributeUpgradeable;
+import mekanism.common.content.blocktype.BlockTypeTile;
 import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.content.blocktype.Machine;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tier.FactoryTier;
+import mekanism.common.tier.PipeTier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
@@ -36,6 +40,17 @@ import java.util.Map;
  * 且 {@code build()} 期间不得调用 {@code getTileType()}。</p>
  */
 public final class ModBlockTypes {
+
+    /**
+     * 基础魔源管道方块类型：{@code mekars:basic_source_pipe}。
+     *
+     * <p>沿用 Mek 管道的 {@code AttributeTier<PipeTier>}（容量 / 抽速）、大号模型与碰撞箱；
+     * 不声明任何 {@code TransmissionType}，管道之间是否互通由 {@code SourcePipe} 自己判断。</p>
+     */
+    public static final BlockTypeTile<SourcePipeTile> SOURCE_PIPE_TYPE = BlockTypeTile.BlockTileBuilder
+            .createBlock(() -> ModBlockEntities.SOURCE_PIPE, MekarsLang.DESCRIPTION_SOURCE_PIPE)
+            .with(new Attribute[]{new AttributeTier<>(PipeTier.BASIC)})
+            .build();
 
     /**
      * 魔源发电机方块类型：{@code mekars:source_generator}。

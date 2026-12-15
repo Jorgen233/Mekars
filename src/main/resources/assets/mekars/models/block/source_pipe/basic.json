@@ -1,0 +1,9 @@
+{
+  "parent": "mekanism:block/transmitter/large/large",
+  "textures": {
+    "side": "mekars:block/source_pipe/basic_vertical",
+    "center_down": "mekars:block/source_pipe/basic",
+    "side_opaque": "mekars:block/source_pipe/opaque/basic_vertical",
+    "center_opaque": "mekars:block/source_pipe/opaque/basic"
+  }
+}

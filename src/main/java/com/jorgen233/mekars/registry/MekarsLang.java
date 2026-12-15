@@ -23,6 +23,14 @@ public enum MekarsLang implements ILangEntry {
     DESCRIPTION_DRYGMY_SIMULATOR("description.drygmy_simulator"),
     /** 魔源附魔室的方块描述（物品 tooltip）。 */
     DESCRIPTION_SOURCE_ENCHANTING_ROOM("description.source_enchanting_room"),
+    /** 魔源管道的方块描述（物品 tooltip）。 */
+    DESCRIPTION_SOURCE_PIPE("description.source_pipe"),
+    /** 魔源管道物品的容量提示。 */
+    TOOLTIP_SOURCE_PIPE_CAPACITY("tooltip.source_pipe.capacity"),
+    /** 魔源管道物品的抽取速率提示。 */
+    TOOLTIP_SOURCE_PIPE_PULL("tooltip.source_pipe.pull"),
+    /** 魔源管道网络的网络读取器描述。 */
+    NETWORK_SOURCE("network.source"),
     /** 四族工厂共用的方块描述：沿用 Mek 工厂那一句，四档同文（物品 tooltip）。 */
     DESCRIPTION_FACTORY("description.factory"),
     /** 魔源发电机界面的容器标题。 */
