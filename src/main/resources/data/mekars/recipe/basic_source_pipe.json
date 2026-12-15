@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#*#"
+  ],
+  "key": {
+    "#": {
+      "tag": "c:ingots/steel"
+    },
+    "*": {
+      "item": "ars_nouveau:source_gem"
+    }
+  },
+  "result": {
+    "id": "mekars:basic_source_pipe",
+    "count": 8
+  }
+}
