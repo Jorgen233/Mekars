@@ -16,6 +16,7 @@ import com.jorgen233.mekars.relay.RelayKind;
 import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarItem;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
+import com.jorgen233.mekars.sourcepipe.SourcePipeTier;
 import mekanism.common.registration.impl.ContainerTypeRegistryObject;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -80,7 +81,9 @@ public final class ClientSetup {
                         context -> new GeoBlockRenderer<RelayTile>(new MekarsRelayBlockGeoModel(kind, tier)));
             }
         }
-        event.registerBlockEntityRenderer(ModBlockEntities.SOURCE_PIPE.get(), RenderSourcePipe::new);
+        for (SourcePipeTier tier : SourcePipeTier.values()) {
+            event.registerBlockEntityRenderer(ModBlockEntities.sourcePipe(tier).get(), RenderSourcePipe::new);
+        }
     }
 
     /** 方块图集缝合后清掉魔源管道内容模型的缓存。 */

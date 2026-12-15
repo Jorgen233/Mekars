@@ -10,7 +10,6 @@ import mekanism.common.content.network.transmitter.Transmitter;
 import mekanism.common.lib.transmitter.ConnectionType;
 import mekanism.common.lib.transmitter.acceptor.AbstractAcceptorCache;
 import mekanism.common.lib.transmitter.acceptor.AcceptorCache;
-import mekanism.common.tier.PipeTier;
 import mekanism.common.tile.transmitter.TileEntityTransmitter;
 import mekanism.common.upgrade.transmitter.TransmitterUpgradeData;
 import mekanism.common.util.EnumUtils;
@@ -36,13 +35,13 @@ public class SourcePipe
         extends BufferedTransmitter<ISourceCap, SourcePipeNetwork, Integer, SourcePipe>
         implements ISourceCap, IUpgradeableTransmitter<SourcePipeUpgradeData> {
 
-    public final PipeTier tier;
+    public final SourcePipeTier tier;
     public final SourceTank buffer;
     public int saveShare;
 
     public SourcePipe(Holder<Block> blockProvider, TileEntityTransmitter tile) {
         super(tile);
-        this.tier = Attribute.getTier(blockProvider, PipeTier.class);
+        this.tier = Attribute.getTier(blockProvider, SourcePipeTier.class);
         this.buffer = new SourceTank(() -> MathUtils.clampToInt(this.getCapacity()), this::onContentsChanged);
     }
 
@@ -56,7 +55,7 @@ public class SourcePipe
         return (AcceptorCache<ISourceCap>) super.getAcceptorCache();
     }
 
-    public PipeTier getTier() {
+    public SourcePipeTier getTier() {
         return this.tier;
     }
 
@@ -100,7 +99,7 @@ public class SourcePipe
     }
 
     private int getAvailablePull() {
-        int pull = this.tier.getPipePullAmount();
+        int pull = this.tier.pull();
         return this.hasTransmitterNetwork()
                 ? Math.min(pull, this.getTransmitterNetwork().sourceTank.getNeeded())
                 : Math.min(pull, this.buffer.getNeeded());
@@ -108,7 +107,7 @@ public class SourcePipe
 
     @Override
     public long getCapacity() {
-        return this.tier.getPipeCapacity();
+        return this.tier.capacity();
     }
 
     @NotNull

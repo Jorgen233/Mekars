@@ -2,6 +2,9 @@ package com.jorgen233.mekars.sourcepipe;
 
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.hollingsworth.arsnouveau.setup.registry.CapabilityRegistry;
+import com.jorgen233.mekars.registry.ModBlocks;
+import mekanism.api.tier.BaseTier;
+import mekanism.common.block.states.BlockStateHelper;
 import mekanism.common.block.states.TransmitterType;
 import mekanism.common.lib.transmitter.ConnectionType;
 import mekanism.common.tile.transmitter.TileEntityTransmitter;
@@ -51,6 +54,16 @@ public class SourcePipeTile extends TileEntityTransmitter {
     @Override
     public TransmitterType getTransmitterType() {
         return TransmitterType.MECHANICAL_PIPE;
+    }
+
+    @NotNull
+    @Override
+    protected BlockState upgradeResult(@NotNull BlockState current, @NotNull BaseTier tier) {
+        SourcePipeTier target = SourcePipeTier.fromBaseTier(tier);
+        if (target == null) {
+            return current;
+        }
+        return BlockStateHelper.copyStateData(current, ModBlocks.getSourcePipe(target));
     }
 
     /**

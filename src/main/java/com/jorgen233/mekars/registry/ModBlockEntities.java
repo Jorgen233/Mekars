@@ -16,6 +16,7 @@ import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.MekarsSourceJarTile;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import com.jorgen233.mekars.sourcepipe.SourcePipeTile;
+import com.jorgen233.mekars.sourcepipe.SourcePipeTier;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.registration.impl.TileEntityTypeDeferredRegister;
@@ -49,14 +50,33 @@ public final class ModBlockEntities {
     /** Mek 方块实体类型注册器（机器）。 */
     public static final TileEntityTypeDeferredRegister TYPES = new TileEntityTypeDeferredRegister(MekArsMod.MODID);
 
-    /** 基础魔源管道的方块实体类型：{@code mekars:basic_source_pipe}。 */
-    public static final TileEntityTypeRegistryObject<SourcePipeTile> SOURCE_PIPE = TYPES
-            .<SourcePipeTile>builder(ModBlocks.BASIC_SOURCE_PIPE,
-                    (pos, state) -> new SourcePipeTile(ModBlocks.BASIC_SOURCE_PIPE, pos, state))
-            .serverTicker(TileEntityTransmitter::tickServer)
-            .withSimple(Capabilities.ALLOY_INTERACTION)
-            .with(Capabilities.CONFIGURABLE, TileEntityTransmitter.CONFIGURABLE_PROVIDER)
-            .build();
+    /** 四档魔源管道的方块实体类型：{@code mekars:<tier>_source_pipe}。 */
+    private static final Map<SourcePipeTier, TileEntityTypeRegistryObject<SourcePipeTile>> SOURCE_PIPES =
+            registerSourcePipes();
+
+    private static Map<SourcePipeTier, TileEntityTypeRegistryObject<SourcePipeTile>> registerSourcePipes() {
+        Map<SourcePipeTier, TileEntityTypeRegistryObject<SourcePipeTile>> pipes = new EnumMap<>(SourcePipeTier.class);
+        for (SourcePipeTier tier : SourcePipeTier.values()) {
+            BlockRegistryObject<?, ?> block = ModBlocks.getSourcePipe(tier);
+            pipes.put(tier, TYPES.<SourcePipeTile>builder(block,
+                            (pos, state) -> new SourcePipeTile(block, pos, state))
+                    .serverTicker(TileEntityTransmitter::tickServer)
+                    .withSimple(Capabilities.ALLOY_INTERACTION)
+                    .with(Capabilities.CONFIGURABLE, TileEntityTransmitter.CONFIGURABLE_PROVIDER)
+                    .build());
+        }
+        return pipes;
+    }
+
+    /** 取某一档魔源管道的方块实体类型。 */
+    public static TileEntityTypeRegistryObject<SourcePipeTile> sourcePipe(SourcePipeTier tier) {
+        return SOURCE_PIPES.get(tier);
+    }
+
+    /** 四档魔源管道的方块实体类型。 */
+    public static Collection<TileEntityTypeRegistryObject<SourcePipeTile>> getSourcePipes() {
+        return SOURCE_PIPES.values();
+    }
 
     /** 魔源发电机的方块实体类型：{@code mekars:source_generator}。 */
     public static final TileEntityTypeRegistryObject<SourceGeneratorTile> SOURCE_GENERATOR = TYPES

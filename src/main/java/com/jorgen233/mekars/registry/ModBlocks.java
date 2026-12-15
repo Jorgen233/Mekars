@@ -12,7 +12,7 @@ import com.jorgen233.mekars.sourcejar.MekarsSourceJarItem;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import com.jorgen233.mekars.sourcepipe.ItemBlockSourcePipe;
 import com.jorgen233.mekars.sourcepipe.SourcePipeBlock;
-import com.jorgen233.mekars.sourcepipe.SourcePipeTile;
+import com.jorgen233.mekars.sourcepipe.SourcePipeTier;
 import mekanism.common.attachments.containers.ContainerType;
 import mekanism.common.attachments.containers.item.ItemSlotsBuilder;
 import mekanism.common.registration.impl.BlockDeferredRegister;
@@ -51,11 +51,30 @@ public final class ModBlocks {
     /** 魔源管道方块注册器（沿用 Mek 管道方块体系，单独注册）。 */
     public static final BlockDeferredRegister PIPES = new BlockDeferredRegister(MekArsMod.MODID);
 
-    /** 基础魔源管道方块：{@code mekars:basic_source_pipe}。 */
-    public static final BlockRegistryObject<SourcePipeBlock, ItemBlockSourcePipe> BASIC_SOURCE_PIPE =
-            PIPES.register("basic_source_pipe",
-                    () -> new SourcePipeBlock(ModBlockTypes.SOURCE_PIPE_TYPE),
-                    ItemBlockSourcePipe::new);
+    /** 四档魔源管道方块：{@code mekars:<tier>_source_pipe}。 */
+    private static final Map<SourcePipeTier, BlockRegistryObject<SourcePipeBlock, ItemBlockSourcePipe>> SOURCE_PIPES =
+            registerSourcePipes();
+
+    private static Map<SourcePipeTier, BlockRegistryObject<SourcePipeBlock, ItemBlockSourcePipe>> registerSourcePipes() {
+        Map<SourcePipeTier, BlockRegistryObject<SourcePipeBlock, ItemBlockSourcePipe>> pipes =
+                new EnumMap<>(SourcePipeTier.class);
+        for (SourcePipeTier tier : SourcePipeTier.values()) {
+            pipes.put(tier, PIPES.register(tier.id() + "_source_pipe",
+                    () -> new SourcePipeBlock(ModBlockTypes.getSourcePipeType(tier)),
+                    ItemBlockSourcePipe::new));
+        }
+        return pipes;
+    }
+
+    /** 取某一档魔源管道方块。 */
+    public static BlockRegistryObject<SourcePipeBlock, ItemBlockSourcePipe> getSourcePipe(SourcePipeTier tier) {
+        return SOURCE_PIPES.get(tier);
+    }
+
+    /** 四档魔源管道方块（按等级顺序）。 */
+    public static Iterable<BlockRegistryObject<SourcePipeBlock, ItemBlockSourcePipe>> getSourcePipes() {
+        return SOURCE_PIPES.values();
+    }
 
     /** 魔源发电机方块：{@code mekars:source_generator}。 */
     public static final BlockRegistryObject<?, ?> SOURCE_GENERATOR = withItemSlots(MACHINES.registerDetails(

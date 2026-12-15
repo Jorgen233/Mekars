@@ -62,8 +62,10 @@ public final class ModCreativeTabs {
                                 output.accept(relay);
                             }
                         }
-                        // 基础魔源管道
-                        output.accept(ModBlocks.BASIC_SOURCE_PIPE.get());
+                        // 四档魔源管道按等级顺序排列
+                        for (BlockRegistryObject<?, ?> pipe : ModBlocks.getSourcePipes()) {
+                            output.accept(pipe);
+                        }
                         // 富集魔源宝石（材料，由 Mek 富集配方产出）
                         output.accept(ModItems.ENRICHED_SOURCE_GEM.get());
                     })

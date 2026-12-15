@@ -5,7 +5,6 @@ import mekanism.api.text.EnumColor;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.block.transmitter.BlockLargeTransmitter;
 import mekanism.common.item.block.ItemBlockTooltip;
-import mekanism.common.tier.PipeTier;
 import mekanism.common.util.text.TextUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item.Properties;
@@ -29,10 +28,10 @@ public class ItemBlockSourcePipe extends ItemBlockTooltip<BlockLargeTransmitter<
     protected void addStats(
             @NotNull ItemStack stack, @NotNull TooltipContext context, @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
         super.addStats(stack, context, tooltip, flag);
-        PipeTier tier = Attribute.getTier(this.getBlock(), PipeTier.class);
+        SourcePipeTier tier = Attribute.getTier(this.getBlock(), SourcePipeTier.class);
         tooltip.add(MekarsLang.TOOLTIP_SOURCE_PIPE_CAPACITY.translateColored(
-                EnumColor.INDIGO, TextUtils.format(tier.getPipeCapacity())));
+                EnumColor.INDIGO, TextUtils.format(tier.capacity())));
         tooltip.add(MekarsLang.TOOLTIP_SOURCE_PIPE_PULL.translateColored(
-                EnumColor.INDIGO, TextUtils.format(tier.getPipePullAmount())));
+                EnumColor.INDIGO, TextUtils.format(tier.pull())));
     }
 }
