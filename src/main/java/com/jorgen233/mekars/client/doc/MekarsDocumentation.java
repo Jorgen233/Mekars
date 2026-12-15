@@ -11,6 +11,7 @@ import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.relay.RelayKind;
 import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
+import com.jorgen233.mekars.sourcepipe.SourcePipeTier;
 import mekanism.common.tier.FactoryTier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -33,8 +34,8 @@ import java.util.function.Function;
  * 事件只能订阅（Ars 的构造器是 private），文档也只在客户端存在（构建过程要用客户端世界与字体），
  * 因此整个类只挂在 {@link Dist#CLIENT} 上。</p>
  *
- * <p>内容都放进 Ars 自带的「魔源」分类（{@link DocumentationRegistry#SOURCE}），只加 6 个条目：
- * 魔源罐升级 + 五类中转器升级，排序值 7400 起，远离 Ars 自带的 0 / 100，给其他附属模组留空档。
+ * <p>魔源相关内容都放进 Ars 自带的「魔源」分类（{@link DocumentationRegistry#SOURCE}）：
+ * 魔源罐升级、五类中转器升级与魔源管道升级，排序值 7400 起，远离 Ars 自带的 0 / 100，给其他附属模组留空档。
  * 每个条目内部按档位两页一组：介绍页（带物品图标标题）+ 配方页，四档依次排列，翻页即可看到下一档。</p>
  *
  * <p>配方页不写死材料：{@link DocEntryBuilder#withCraftingPages(net.minecraft.world.level.ItemLike)}
@@ -51,6 +52,9 @@ public final class MekarsDocumentation {
 
     /** 五类中转器依次排 7401–7405，顺序取 {@link RelayKind} 的声明顺序。 */
     private static final int SORT_NUM_RELAYS = 7401;
+
+    /** 魔源管道升级：排在五类中转器升级之后。 */
+    private static final int SORT_NUM_SOURCE_PIPES = 7406;
 
     /** 附魔室与附魔工厂：排在「合成与自动化」分类里 Ars 自带条目之后。 */
     private static final int SORT_NUM_ENCHANTING_ROOM = 7500;
@@ -77,6 +81,7 @@ public final class MekarsDocumentation {
         for (RelayKind kind : RelayKind.values()) {
             addRelayEntry(kind);
         }
+        addSourcePipeEntry();
         DocEntry imbuement = addImbuementEntry();
         addImbuementFactoriesEntry(imbuement);
         DocEntry refiner = addRefinerEntry();
@@ -151,6 +156,55 @@ public final class MekarsDocumentation {
     /** Ars 侧对应中转器页面的路径（Ars 的注册名里，四类都带 {@code relay_} 前缀）。 */
     private static String arsRelayId(RelayKind kind) {
         return kind == RelayKind.RELAY ? "relay" : "relay_" + kind.id();
+    }
+
+    // ------------------------------------------------------------------
+    // 魔源管道（「魔源」分类）
+    // ------------------------------------------------------------------
+
+    /**
+     * 四档魔源管道：一个条目内四档各「介绍 + 合成配方」，末尾一页说明页。
+     *
+     * <p>相关页只从管道条目单向链到魔源罐升级与五类中转器升级，已有的条目内容不做改动。</p>
+     */
+    private static void addSourcePipeEntry() {
+        DocEntryBuilder builder = new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.SOURCE, "source_pipe")
+                .withIcon(ModBlocks.getSourcePipe(SourcePipeTier.BASIC).asItem())
+                .withSortNum(SORT_NUM_SOURCE_PIPES);
+
+        for (SourcePipeTier tier : SourcePipeTier.values()) {
+            Item item = ModBlocks.getSourcePipe(tier).asItem();
+            builder.withIntroPageNoIncrement(
+                            pipePage(tier),
+                            Component.translatable(item.getDescriptionId()),
+                            new ItemStack(item))
+                    .withCraftingPages(item);
+        }
+        builder.withTextPage(Component.translatable("mekars.doc.pipe.notes"));
+
+        DocEntry entry = Documentation.addPage(builder);
+        relate(entry, rl("source_jars"));
+        for (RelayKind kind : RelayKind.values()) {
+            relate(entry, rl(kind.id() + "_upgrade"));
+        }
+    }
+
+    /** 魔源管道介绍页的正文：容量 → 抽出速率 → 可由上一档升级而来（基础档没有）。 */
+    private static Component pipePage(SourcePipeTier tier) {
+        MutableComponent text = Component.translatable(
+                "mekars.doc.pipe.capacity",
+                String.format(Locale.ROOT, "%,d", tier.capacity()));
+        text.append("\n").append(Component.translatable(
+                "mekars.doc.pipe.pull",
+                String.format(Locale.ROOT, "%,d", tier.pull()),
+                String.format(Locale.ROOT, "%,d", tier.pull() * 20)));
+        if (tier != SourcePipeTier.BASIC) {
+            text.append("\n").append(Component.translatable(
+                    "mekars.doc.pipe.from",
+                    Component.translatable(ModBlocks.getSourcePipe(SourcePipeTier.values()[tier.ordinal() - 1])
+                            .asItem().getDescriptionId())));
+        }
+        return text;
     }
 
     // ------------------------------------------------------------------
