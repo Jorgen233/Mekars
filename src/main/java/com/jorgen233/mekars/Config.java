@@ -1,9 +1,14 @@
 package com.jorgen233.mekars;
 
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 模组 COMMON 配置。
@@ -44,6 +49,18 @@ public class Config {
             .comment("中继器等外部来源单次可推入的魔源上限（ISourceCap#getMaxReceive）；",
                     "默认 1,000,000 等同不限，实际仍受缓存剩余空间限制")
             .defineInRange("sourceMaxReceive", 1_000_000, 1, 1_000_000);
+
+    // ------------------------------------------------------------------
+    // 魔源管道
+    // ------------------------------------------------------------------
+
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> SOURCE_PIPE_BLACKLIST = BUILDER
+            .comment("魔源管道不连接的方块黑名单（方块注册名）；默认禁用只能进不能出的 Ars 灌注室",
+                    "整合包作者可按方块 ID 增删；留空表示不启用任何黑名单")
+            .defineListAllowEmpty("sourcePipeBlacklist",
+                    List.of("ars_nouveau:imbuement_chamber"),
+                    () -> "ars_nouveau:imbuement_chamber",
+                    value -> value instanceof String string && ResourceLocation.tryParse(string) != null);
 
     // ------------------------------------------------------------------
     // 魔源灌注机（前缀 imbuement*，与发电机的键互不 clamp）
@@ -187,6 +204,9 @@ public class Config {
     public static int sourcePerGem = 500;
     /** 外部单次推入的魔源上限；默认 1,000,000 等同不限。 */
     public static int sourceMaxReceive = 1_000_000;
+    /** 魔源管道不连接的方块 ID 黑名单。 */
+    public static Set<ResourceLocation> sourcePipeBlacklist =
+            Set.of(ResourceLocation.fromNamespaceAndPath("ars_nouveau", "imbuement_chamber"));
 
     // ---- 魔源灌注机（静态默认值与 defineInRange 默认值保持一致）----
 
@@ -261,6 +281,14 @@ public class Config {
         sourceCapacity = SOURCE_CAPACITY.get();
         sourcePerGem = SOURCE_PER_GEM.get();
         sourceMaxReceive = SOURCE_MAX_RECEIVE.get();
+        Set<ResourceLocation> pipeBlacklist = new HashSet<>();
+        for (String id : SOURCE_PIPE_BLACKLIST.get()) {
+            ResourceLocation location = ResourceLocation.tryParse(id);
+            if (location != null) {
+                pipeBlacklist.add(location);
+            }
+        }
+        sourcePipeBlacklist = Set.copyOf(pipeBlacklist);
 
         imbuementProcessTicks = IMBUEMENT_PROCESS_TICKS.get();
         imbuementEnergyPerTick = IMBUEMENT_ENERGY_PER_TICK.get();

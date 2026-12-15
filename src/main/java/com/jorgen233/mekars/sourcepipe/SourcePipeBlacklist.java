@@ -1,11 +1,11 @@
 package com.jorgen233.mekars.sourcepipe;
 
-import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
+import com.jorgen233.mekars.Config;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Set;
 
 /**
  * 魔源管道不连接的方块黑名单。
@@ -15,25 +15,20 @@ import java.util.Set;
  * 但它的 {@code maxExtract} 为 0、{@code canProvideSource} 恒为 false。若正常连接，网络每 tick
  * 会把共享缓冲里的魔源全部推给它，之后再也抽不回来。因此这类单向方块在管道侧直接排除。</p>
  *
- * <p>方块引用延迟到运行时再取，避免在注册阶段初始化 Ars 的方块对象。</p>
+ * <p>黑名单的默认值包含 Ars 灌注室，但实际内容由 COMMON 配置 {@code sourcePipeBlacklist}
+ * 决定；整合包作者可以按方块注册名增删。</p>
  */
 public final class SourcePipeBlacklist {
-
-    private static volatile Set<Block> blacklistedBlocks;
 
     private SourcePipeBlacklist() {
     }
 
-    private static Set<Block> blacklistedBlocks() {
-        Set<Block> blocks = blacklistedBlocks;
-        if (blocks == null) {
-            blocks = Set.of(BlockRegistry.IMBUEMENT_BLOCK.get());
-            blacklistedBlocks = blocks;
-        }
-        return blocks;
-    }
-
     public static boolean isBlacklisted(@Nullable BlockEntity blockEntity) {
-        return blockEntity != null && blacklistedBlocks().contains(blockEntity.getBlockState().getBlock());
+        if (blockEntity == null) {
+            return false;
+        }
+        Block block = blockEntity.getBlockState().getBlock();
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+        return id != null && Config.sourcePipeBlacklist.contains(id);
     }
 }
