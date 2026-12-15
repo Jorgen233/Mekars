@@ -39,6 +39,7 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 | :--- | :--- |
 | Source Jar (4 tiers) | 40,000 / 160,000 / 640,000 / 2,560,000 source; behaves exactly like Ars Nouveau's Source Jar |
 | Source Relay (4 tiers × 5 kinds) | Relay, Splitter, Depositor, Collector and Warper; transfer rate scales with tier |
+| Source Pipe (4 tiers) | 1k / 2k / 4k / 8k source; pull rate 50 / 100 / 200 / 400 per game tick |
 
 Machines use Mekanism's side configuration, redstone control, upgrade path and factory layout.
 
