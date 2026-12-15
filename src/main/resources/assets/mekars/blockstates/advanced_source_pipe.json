@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mekars:block/source_pipe/advanced_source_pipe"
+    }
+  }
+}
