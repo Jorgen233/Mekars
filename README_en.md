@@ -4,6 +4,8 @@
 
 An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouveau.
 
+![Mod overview](docs/screenshot/模组总览.png)
+
 ## Documentation
 
 - [Higher-tier Source Jars](docs/en/higher-tier-source-jars.md)
@@ -15,6 +17,7 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 - [Source Enchanting Room & Source Enchanting Factory](docs/en/source-enchanting-room-and-factory.md)
 - [Drygmy Simulator & Drygmy Simulation Factory](docs/en/drygmy-simulator-and-factory.md)
 - [Automation](docs/en/automation.md)
+- [Source Pipe](docs/en/source-pipe.md)
 
 ## Contents
 
@@ -88,5 +91,3 @@ Ars Nouveau projects.
 - **Mekanism** — Aidan C. Brady and contributors · [mekanism/Mekanism](https://github.com/mekanism/Mekanism)
 - **Mekanism texture redraw** — Leung/良 [GCores/Leung良](https://www.gcores.com/users/710628/talks)
 - **Development assistance** — DeepSeek (AI), took part in implementation and code review
-
-> Most of this mod was implemented by AI, so it **will not** be published on CurseForge or Modrinth.
