@@ -7,7 +7,6 @@ import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
-import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
@@ -53,13 +52,16 @@ import java.util.List;
  * 魔源提炼机的方块实体：{@code mekars:source_converter}。
  *
  * <p>把「能折算成魔源的物品」加工成魔源，灌进自己的缓存再按需推出。物品到魔源的折算值由
- * {@link SourceInputSlot#getConversionValue} 给出（宝石 1 倍、宝石块 4 倍、富集宝石 8 倍），
+ * {@link ConverterSourceValues} 预先算好并按物品缓存，包含魔源宝石、可燃烧物品和食物；
  * 因此本机没有配方表，只有一条固定的「一件 = 一份」的加工流程。</p>
  *
  * <p>机器形态照 Mek 的化学氧化机：单输入槽 + 单电力槽 + 内部缓存 + 进度条，耗时取
  * {@code Config.converterProcessTicks}（默认 100 tick，与氧化机一致）。产物不进物品槽，
  * 而是进魔源缓存；缓存由侧配置里的「魔源」页按「输出 / 无」六面控制，自动弹出发开时每 tick
  * 用 {@link SourceEjector} 推给相邻方块。</p>
+ *
+ * <p>带余料的物品（如熔岩桶）只有在输入槽里是单件时才加工，加工后余料写回输入槽；
+ * 多件时整摞不加工，避免余料被销毁。</p>
  *
  * <p>本机是纯产出方：对外不接收魔源（{@link #receiveSource} 恒 0），只允许按面抽取。</p>
  *
@@ -194,7 +196,7 @@ public class SourceConverterTile extends MekarsMachineTile
 
     /** 这个物品能被转化吗（折算值大于 0）。 */
     public static boolean isConvertible(ItemStack stack) {
-        return SourceInputSlot.getConversionValue(stack) > 0;
+        return ConverterSourceCache.isConvertible(stack);
     }
 
     // ------------------------------------------------------------------
@@ -238,7 +240,7 @@ public class SourceConverterTile extends MekarsMachineTile
         // 电力槽：把物品里的电灌进机器缓存
         energySlot.fillContainer();
 
-        int value = SourceInputSlot.getConversionValue(inputSlot.getStack());
+        int value = ConverterSourceCache.processValue(inputSlot.getStack());
         boolean hasInput = value > 0;
         int capacity = getSourceCapacity();
         boolean spaceOk = hasInput && source + value <= capacity;
@@ -255,7 +257,7 @@ public class SourceConverterTile extends MekarsMachineTile
                     && energyContainer.getEnergy() < perTick;
             int budget = outOfEnergy ? 0 : SlotOps.perSlot(this, Config.converterProcessTicks);
             while (budget > 0 && progress < getProcessTicks()) {
-                int current = SourceInputSlot.getConversionValue(inputSlot.getStack());
+                int current = ConverterSourceCache.processValue(inputSlot.getStack());
                 if (current <= 0 || source + current > capacity) {
                     break;
                 }
@@ -321,10 +323,9 @@ public class SourceConverterTile extends MekarsMachineTile
     private void finishConversion(int value) {
         ItemStack input = inputSlot.getStack();
         if (!input.isEmpty()) {
-            ItemStack remaining = input.copy();
-            remaining.shrink(1);
-            // 用 unchecked 写入：扣料必须真正生效，否则会变成「料没少、魔源一直涨」
-            inputSlot.setStackUnchecked(remaining);
+            // 用 unchecked 写入：余料（例如空桶）不满足输入谓词，但必须能留在槽里；
+            // 扣料也必须真正生效，否则会变成「料没少、魔源一直涨」。
+            inputSlot.setStackUnchecked(ConverterSourceValues.afterConsumption(input));
         }
         source = Math.min(getSourceCapacity(), source + Math.max(0, value));
         progress = 0;

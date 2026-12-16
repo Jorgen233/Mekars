@@ -5,6 +5,7 @@ import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.relay.MekarsRelayBlockGeoModel;
 import com.jorgen233.mekars.client.render.RenderSourcePipe;
+import com.jorgen233.mekars.machine.converter.ConverterSourceCache;
 import com.jorgen233.mekars.menu.DrygmySimulatorFactoryContainer;
 import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
@@ -26,6 +27,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
 import software.bernie.geckolib.renderer.GeoBlockRenderer;
@@ -92,6 +94,12 @@ public final class ClientSetup {
         if (TextureAtlas.LOCATION_BLOCKS.equals(event.getAtlas().location())) {
             RenderSourcePipe.onStitch();
         }
+    }
+
+    /** 配方/数据同步后清掉物品级魔源值快照，避免界面侧谓词继续使用旧数据。 */
+    @SubscribeEvent
+    public static void onRecipesUpdated(RecipesUpdatedEvent event) {
+        ConverterSourceCache.invalidate();
     }
 
     /**
