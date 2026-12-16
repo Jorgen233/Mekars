@@ -1,8 +1,8 @@
 package com.jorgen233.mekars.relay;
 
 import com.jorgen233.mekars.client.relay.MekarsRelayItemGeoModel;
+import mekanism.common.item.block.ItemBlockMekanism;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.client.GeoRenderProvider;
@@ -22,8 +22,10 @@ import java.util.function.Consumer;
  * 的渲染，所以不需要再注册 {@code IClientItemExtensions}。渲染类只在客户端被加载。</p>
  *
  * <p>按需求不加数值 tooltip：档位信息统一由 Jade 面板显示。</p>
+ *
+ * <p>物品名由 Mek 的物品基类按档位着色，与 Mek 自家的四档物品一致。</p>
  */
-public class MekarsRelayItem extends BlockItem implements GeoItem {
+public class MekarsRelayItem extends ItemBlockMekanism<MekarsRelayBlock> implements GeoItem {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final RelayKind kind;
@@ -42,6 +44,11 @@ public class MekarsRelayItem extends BlockItem implements GeoItem {
 
     /** 本物品属于哪一档。 */
     public RelayTier tier() {
+        return tier;
+    }
+
+    @Override
+    public RelayTier getTier() {
         return tier;
     }
 

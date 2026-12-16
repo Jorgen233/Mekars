@@ -3,6 +3,8 @@ package com.jorgen233.mekars.sourcejar;
 import com.hollingsworth.arsnouveau.common.block.tile.SourceJarTile;
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
 import com.jorgen233.mekars.MekArsMod;
+import mekanism.api.tier.BaseTier;
+import mekanism.api.tier.ITier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 
@@ -19,16 +21,16 @@ import net.minecraft.world.item.ItemStack;
  * 配方组装、罐槽灌装、JEI 展示）。注册阶段与静态初始化阶段不得调用 {@link #capacity()}，
  * 否则 Ars 的注册表可能还没就绪。</p>
  */
-public enum SourceJarTier {
+public enum SourceJarTier implements ITier {
 
     /** 基础魔源罐：Ars 源罐的 4 倍。 */
-    BASIC("basic_source_jar"),
+    BASIC("basic_source_jar", BaseTier.BASIC),
     /** 高级魔源罐：基础的 4 倍。 */
-    ADVANCED("advanced_source_jar"),
+    ADVANCED("advanced_source_jar", BaseTier.ADVANCED),
     /** 精英魔源罐：高级的 4 倍。 */
-    ELITE("elite_source_jar"),
+    ELITE("elite_source_jar", BaseTier.ELITE),
     /** 终极魔源罐：精英的 4 倍。 */
-    ULTIMATE("ultimate_source_jar");
+    ULTIMATE("ultimate_source_jar", BaseTier.ULTIMATE);
 
     /** 探针失败时的回退容量（Ars 5.13.5 的默认值）。 */
     public static final int FALLBACK_ARS_CAPACITY = 10_000;
@@ -37,14 +39,21 @@ public enum SourceJarTier {
     private static volatile int arsCapacity;
 
     private final String id;
+    private final BaseTier baseTier;
 
-    SourceJarTier(String id) {
+    SourceJarTier(String id, BaseTier baseTier) {
         this.id = id;
+        this.baseTier = baseTier;
     }
 
     /** 方块 / 物品的注册名（资源路径）。 */
     public String id() {
         return id;
+    }
+
+    @Override
+    public BaseTier getBaseTier() {
+        return baseTier;
     }
 
     /** 本档容量：Ars 实际容量 × 4^(等级序号 + 1)。 */

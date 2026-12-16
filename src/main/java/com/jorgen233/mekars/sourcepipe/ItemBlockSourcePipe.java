@@ -17,6 +17,8 @@ import java.util.List;
 
 /**
  * 魔源管道物品：工具提示列出当前档位的容量与抽取速率。
+ *
+ * <p>物品名由 Mek 的物品基类按档位着色。</p>
  */
 public class ItemBlockSourcePipe extends ItemBlockTooltip<BlockLargeTransmitter<SourcePipeTile>> {
 
@@ -25,10 +27,15 @@ public class ItemBlockSourcePipe extends ItemBlockTooltip<BlockLargeTransmitter<
     }
 
     @Override
+    public SourcePipeTier getTier() {
+        return Attribute.getTier(this.getBlock(), SourcePipeTier.class);
+    }
+
+    @Override
     protected void addStats(
             @NotNull ItemStack stack, @NotNull TooltipContext context, @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
         super.addStats(stack, context, tooltip, flag);
-        SourcePipeTier tier = Attribute.getTier(this.getBlock(), SourcePipeTier.class);
+        SourcePipeTier tier = getTier();
         tooltip.add(MekarsLang.TOOLTIP_SOURCE_PIPE_CAPACITY.translateColored(
                 EnumColor.INDIGO, TextUtils.format(tier.capacity())));
         tooltip.add(MekarsLang.TOOLTIP_SOURCE_PIPE_PULL.translateColored(
