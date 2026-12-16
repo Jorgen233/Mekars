@@ -4,14 +4,11 @@ import com.jorgen233.mekars.machine.converter.ConverterSourceValues;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Channel;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Conversion;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,82 +17,45 @@ import java.util.Set;
  * 「魔源提炼」页的数据源。
  *
  * <p>每次收集都先用 {@link ConverterSourceValues#buildTable()} 算好每个物品的最终结果，
- * 再按渠道分三组交给 JEI：三种魔源宝石 → 火山条目 → 菌丝条目。动态组内按物品注册 ID 排序，
- * 每个物品只生成一条。</p>
+ * 再把常见分类的同值物品合并成多候选输入槽。页面顺序为固定宝石 → 火山分类分组 →
+ * 火山单条 → 菌丝食物；固定宝石、火山单条和菌丝食物都按魔源值从低到高排列，值相同时按
+ * 物品注册 ID。</p>
  */
 public final class SourceConversionJeiRecipes {
 
-    /** 固定 gems 的注册键，顺序即页面上最前面的排列顺序。 */
-    private static final List<ResourceLocation> FIXED_GEMS = List.of(
-            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "source_gem"),
-            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "source_gem_block"),
-            ResourceLocation.fromNamespaceAndPath("mekars", "enriched_source_gem"));
-
-    /** 三组在 JEI 页上的先后顺序。 */
-    private static final List<Channel> GROUP_ORDER = List.of(Channel.FIXED, Channel.VOLCANIC, Channel.MYCELIAL);
-
     public static List<SourceConversionJeiRecipe> collect() {
         Map<Item, Conversion> table = ConverterSourceValues.buildTable();
-        Map<Channel, List<Item>> groups = new EnumMap<>(Channel.class);
-        for (Channel channel : GROUP_ORDER) {
-            groups.put(channel, new ArrayList<>());
-        }
-
-        Set<Item> seen = new HashSet<>();
-        for (ResourceLocation id : FIXED_GEMS) {
-            Item item = BuiltInRegistries.ITEM.get(id);
-            if (item == null) {
-                continue;
-            }
-            Conversion conversion = table.get(item);
-            if (conversion == null || conversion.source() <= 0 || conversion.channel() != Channel.FIXED) {
-                continue;
-            }
-            groups.get(Channel.FIXED).add(item);
-            seen.add(item);
-        }
-
-        for (Item item : BuiltInRegistries.ITEM) {
-            if (seen.contains(item)) {
-                continue;
-            }
-            Conversion conversion = table.get(item);
-            if (conversion == null || conversion.source() <= 0 || conversion.channel() == null) {
-                continue;
-            }
-            groups.get(conversion.channel()).add(item);
-        }
-
-        groups.get(Channel.FIXED).sort(byFixedOrderThenId());
-        groups.get(Channel.VOLCANIC).sort(byId());
-        groups.get(Channel.MYCELIAL).sort(byId());
-
+        SourceConversionGroups.Result grouped = SourceConversionGroups.collect(table);
         List<SourceConversionJeiRecipe> recipes = new ArrayList<>(table.size());
-        for (Channel channel : GROUP_ORDER) {
-            for (Item item : groups.get(channel)) {
-                Conversion conversion = table.get(item);
-                if (conversion == null || conversion.channel() != channel) {
-                    continue;
-                }
-                recipes.add(new SourceConversionJeiRecipe(new ItemStack(item), conversion.source(), channel));
-            }
+        addSingles(recipes, table, grouped.groupedItems(), Channel.FIXED);
+        for (SourceConversionGroups.Group group : grouped.groups()) {
+            recipes.add(new SourceConversionJeiRecipe(group.inputs(), group.source(), group.channel(), group.tag()));
         }
+        addSingles(recipes, table, grouped.groupedItems(), Channel.VOLCANIC);
+        addSingles(recipes, table, grouped.groupedItems(), Channel.MYCELIAL);
         return recipes;
     }
 
-    private static Comparator<Item> byFixedOrderThenId() {
+    private static void addSingles(List<SourceConversionJeiRecipe> recipes, Map<Item, Conversion> table,
+                                   Set<Item> groupedItems, Channel channel) {
+        List<Item> items = new ArrayList<>();
+        for (Map.Entry<Item, Conversion> entry : table.entrySet()) {
+            if (entry.getValue().channel() != channel || groupedItems.contains(entry.getKey())) {
+                continue;
+            }
+            items.add(entry.getKey());
+        }
+        items.sort(bySourceThenId(table));
+        for (Item item : items) {
+            Conversion conversion = table.get(item);
+            recipes.add(new SourceConversionJeiRecipe(List.of(new ItemStack(item)), conversion.source(), channel, null));
+        }
+    }
+
+    private static Comparator<Item> bySourceThenId(Map<Item, Conversion> table) {
         return Comparator
-                .comparingInt(SourceConversionJeiRecipes::fixedRank)
+                .comparingInt((Item item) -> table.get(item).source())
                 .thenComparing(SourceConversionJeiRecipes::idString);
-    }
-
-    private static Comparator<Item> byId() {
-        return Comparator.comparing(SourceConversionJeiRecipes::idString);
-    }
-
-    private static int fixedRank(Item item) {
-        int index = FIXED_GEMS.indexOf(BuiltInRegistries.ITEM.getKey(item));
-        return index >= 0 ? index : FIXED_GEMS.size();
     }
 
     private static String idString(Item item) {
