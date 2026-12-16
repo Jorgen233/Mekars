@@ -9,7 +9,6 @@ import com.jorgen233.mekars.machine.SideConfigPersistence;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
-import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
@@ -74,8 +73,12 @@ import java.util.Set;
  * {@link TileEntityFactory} 要求每个 {@code ProcessInfo} 带一个输出槽，这里给的是一个既不收也不放的
  * 占位槽：不加入容器（不会画出格子）、不进侧配置，只用于满足基类的数据结构。</p>
  *
- * <p>Mek 那套配方缓存监视器对本机无意义（没有配方表，一件输入固定折一份魔源），所以
- * {@link #findRecipe} 恒返回 {@code null}：监视器找不到配方就什么都不做，分拣与进度都自己管。</p>
+ * <p>Mek 那套配方缓存监视器对本机无意义（没有配方表，物品折算值由 {@link ConverterSourceValues}
+ * 预先算好），所以 {@link #findRecipe} 恒返回 {@code null}：监视器找不到配方就什么都不做，
+ * 分拣与进度都自己管。</p>
+ *
+ * <p>各列取值与单方块一样走 {@link ConverterSourceCache}；带余料的物品在输入槽里多于 1 件时
+ * 该列不加工，避免销毁余料。</p>
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
@@ -329,7 +332,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
 
     /** 这个物品能被转化吗（折算值大于 0）。 */
     public static boolean isConvertible(ItemStack stack) {
-        return SourceInputSlot.getConversionValue(stack) > 0;
+        return ConverterSourceCache.isConvertible(stack);
     }
 
     // ------------------------------------------------------------------
@@ -389,7 +392,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
     @Override
     public boolean inputProducesOutput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot,
                                        @Nullable IInventorySlot secondaryOutputSlot, boolean updateCache) {
-        int value = SourceInputSlot.getConversionValue(fallbackInput);
+        int value = ConverterSourceCache.get(fallbackInput).source();
         if (value <= 0) {
             return false;
         }
@@ -471,7 +474,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         boolean hasWork = false;
         if (redstoneOk) {
             for (int i = 0; i < progress.length; i++) {
-                int value = SourceInputSlot.getConversionValue(inputs[i].getStack());
+                int value = ConverterSourceCache.processValue(inputs[i].getStack());
                 if (value > 0 && lanes[i] + value <= capacity) {
                     hasWork = true;
                     break;
@@ -489,7 +492,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         for (int n = 0; n < progress.length; n++) {
             int i = Math.floorMod(rotation + n, progress.length);
             boolean running = false;
-            int value = SourceInputSlot.getConversionValue(inputs[i].getStack());
+            int value = ConverterSourceCache.processValue(inputs[i].getStack());
             boolean inputOk = value > 0;
             boolean spaceOk = inputOk && lanes[i] + value <= capacity;
             if (inputOk && !spaceOk) {
@@ -500,7 +503,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
                 // 每轮都要重取折算值并重判缓存余量：输入空了却继续加魔源会变成凭空产源
                 int slotBudget = perSlotOps;
                 while (slotBudget > 0 && progress[i] < getProcessTicks()) {
-                    int current = SourceInputSlot.getConversionValue(inputs[i].getStack());
+                    int current = ConverterSourceCache.processValue(inputs[i].getStack());
                     if (current <= 0 || lanes[i] + current > capacity) {
                         break;
                     }
@@ -546,10 +549,9 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
     private void finishLane(int lane, int value) {
         ItemStack input = inputs[lane].getStack();
         if (!input.isEmpty()) {
-            ItemStack remaining = input.copy();
-            remaining.shrink(1);
-            // 用 unchecked 写入：扣料必须真正生效，否则会变成「料没少、魔源一直涨」
-            inputs[lane].setStackUnchecked(remaining);
+            // 用 unchecked 写入：余料（例如空桶）不满足输入谓词，但必须能留在槽里；
+            // 扣料也必须真正生效，否则会变成「料没少、魔源一直涨」。
+            inputs[lane].setStackUnchecked(ConverterSourceValues.afterConsumption(input));
         }
         int[] lanes = lanes();
         lanes[lane] = Math.min(getLaneCapacity(), lanes[lane] + Math.max(0, value));
