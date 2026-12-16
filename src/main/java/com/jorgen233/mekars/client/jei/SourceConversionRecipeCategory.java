@@ -6,11 +6,9 @@ import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.GuiUtils.TilingDirection;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -20,14 +18,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,7 +37,7 @@ import java.util.Locale;
  * 再用新生魔艺的魔源贴图平铺内腔，最后压上带刻度的表盘（{@code gui/gauge/standard.png}）。
  * 折算值放在悬停 tooltip 里（参考图里没有常驻文字）。由火山/菌丝魔源通道收录的配方在左下角
  * 写明来源类别；三种魔源宝石的固定配方不写。高度压到 62 后右下角被魔源表占用，所以来源文字在左侧。
- * 分类分组的输入槽带标签徽标，多个候选物品的悬停展开由 JEI 提供。</p>
+ * 分类分组的输入槽由 JEI 按候选集合自动显示标签徽标或列表徽标，悬停展开也由 JEI 提供。</p>
  */
 public class SourceConversionRecipeCategory implements IRecipeCategory<SourceConversionJeiRecipe> {
 
@@ -60,7 +54,6 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     private static final int INPUT_Y = 24;
     private static final int SLOT_SIZE = 18;
     private static final int SLOT_OFFSET = -1;
-    private static final String INPUT_SLOT_NAME = "input";
 
     /** 白色长箭头（{@code ProgressType.LARGE_RIGHT}，48×8，贴图三行：空 / 填充 / 警告填充）。 */
     private static final int ARROW_X = 64;
@@ -98,7 +91,6 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
 
     private final IDrawable icon;
     private final IDrawable inputSlot;
-    private final IDrawable tagBadge;
     @Nullable
     private TextureAtlasSprite manaSprite;
 
@@ -108,8 +100,6 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
         this.inputSlot = helper.drawableBuilder(SLOT_INPUT, 0, 0, SLOT_SIZE, SLOT_SIZE)
                 .setTextureSize(SLOT_SIZE, SLOT_SIZE)
                 .build();
-        this.tagBadge = helper.createDrawableSprite(
-                ResourceLocation.fromNamespaceAndPath("jei", "icons/tag_badge"), 9, 9);
     }
 
     @NotNull
@@ -163,38 +153,9 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     @Override
     public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceConversionJeiRecipe recipe,
                           @NotNull IFocusGroup focuses) {
-        IRecipeSlotBuilder input = builder.addInputSlot(INPUT_X, INPUT_Y)
+        builder.addInputSlot(INPUT_X, INPUT_Y)
                 .setBackground(inputSlot, SLOT_OFFSET, SLOT_OFFSET)
-                .setSlotName(INPUT_SLOT_NAME)
                 .addItemStacks(recipe.inputs());
-        if (recipe.groupTag() != null) {
-            TagKey<Item> groupTag = recipe.groupTag();
-            input.addRichTooltipCallback((slotView, tooltip) -> {
-                if (slotView.getTagKey().isEmpty()) {
-                    tooltip.add(tagNameTooltip(groupTag));
-                }
-            });
-        }
-    }
-
-    /**
-     * 分组槽的标签徽标。JEI 的类别 draw 早于槽绘制，直接在那里画会被 JEI 的列表徽标盖住；
-     * 这里用配方 widget，JEI 在槽之后绘制它。JEI 已能自动识别整标签的组不重复添加。
-     */
-    @Override
-    public void createRecipeExtras(@NotNull IRecipeExtrasBuilder builder, @NotNull SourceConversionJeiRecipe recipe,
-                                   @NotNull IFocusGroup focuses) {
-        if (recipe.groupTag() == null) {
-            return;
-        }
-        boolean hasAutoTag = builder.getRecipeSlots().findSlotByName(INPUT_SLOT_NAME)
-                .map(slot -> slot.getTagKey().isPresent())
-                .orElse(false);
-        if (hasAutoTag) {
-            return;
-        }
-        builder.addDrawableWidget(tagBadge)
-                .setPosition(INPUT_X + SLOT_SIZE - tagBadge.getWidth() + 1, INPUT_Y - 1);
     }
 
     @Override
@@ -203,13 +164,6 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
         drawArrow(graphics);
         drawGauge(graphics);
         drawOrigin(recipe, graphics);
-    }
-
-    /** 手动补画的标签徽标需要补回 JEI 自动徽标相同的标签名提示。 */
-    private static Component tagNameTooltip(TagKey<Item> tag) {
-        Component tagName = Component.translatableWithFallback(Tags.getTagTranslationKey(tag),
-                tag.location().toString());
-        return Component.translatable("jei.tooltip.recipe.tag", tagName.copy().withStyle(ChatFormatting.GRAY));
     }
 
     /** 左下角「来源」：只给火山、菌丝魔源通道收录的配方显示，渠道名复用 Ars 的方块译名。 */
