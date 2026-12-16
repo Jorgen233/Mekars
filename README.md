@@ -62,21 +62,11 @@
 产物在 `build/libs/`。新生魔艺与通用机械的 jar 放在 `libs/` 下，以 `compileOnly` 方式编译，
 不会被打进本模组的 jar。
 
-## 第三方素材
+## 许可与第三方素材
 
-`src/main/resources/assets/mekars/textures/block/source_*` 下的方块贴图由新生魔艺的贴图改色而来，
-**经原作者许可使用**。其著作权仍归新生魔艺作者所有，**不在**本模组 MIT 许可的覆盖范围内。
-
-部分方块模型通过 `parent` 引用新生魔艺的模型，未复制或再分发任何模型文件。
-
-授权范围、条款与许可原文见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
-
-## 许可
-
-本项目以 MIT 许可发布 —— 见 [LICENSE](LICENSE)。
-
-MIT 许可**不覆盖**上述第三方素材：24 张改自新生魔艺的贴图，其著作权仍归新生魔艺作者所有。
-具体范围、使用条款与授权记录见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)，上述文件以该声明为准。
+本项目采用 MIT 许可，见 [LICENSE](LICENSE)。24 张改自新生魔艺的方块贴图经原作者许可使用，
+不适用 MIT 许可；著作权仍归新生魔艺作者所有，文件清单与授权记录见
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 本模组为独立第三方附属，与通用机械、新生魔艺官方无关。
 

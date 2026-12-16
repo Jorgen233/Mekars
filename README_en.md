@@ -62,26 +62,12 @@ Machines use Mekanism's side configuration, redstone control, upgrade path and f
 The jar lands in `build/libs/`. The Ars Nouveau and Mekanism jars go into `libs/` and are compiled
 against with `compileOnly`; they are never bundled into this mod's jar.
 
-## Third-party Assets
+## License and Third-Party Assets
 
-The block textures under `src/main/resources/assets/mekars/textures/block/source_*` are recolored
-from Ars Nouveau textures and are used **with the author's permission**. Copyright in them remains
-with the Ars Nouveau authors; they are **not** covered by this project's MIT license.
-
-Some block models reference Ars Nouveau models as a `parent`; no model files are copied or
-redistributed.
-
-See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the exact scope, the terms, and a copy of
-the permission itself.
-
-## License
-
-This project is released under the MIT license — see [LICENSE](LICENSE).
-
-The MIT license does **not** cover the third-party assets described above: the 24 Ars
-Nouveau-derived textures remain the property of the Ars Nouveau authors. The exact scope, the
-terms of use and the permission itself are recorded in
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which governs those files.
+This project is released under the MIT license, see [LICENSE](LICENSE). The 24 block textures
+recolored from Ars Nouveau are used with the author's permission and are not covered by the MIT
+license; copyright remains with the Ars Nouveau authors. See
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the file list and permission record.
 
 This is an independent third-party addon and is not affiliated with the official Mekanism or
 Ars Nouveau projects.
