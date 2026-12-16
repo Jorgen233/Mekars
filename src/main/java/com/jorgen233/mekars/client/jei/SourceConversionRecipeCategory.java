@@ -50,7 +50,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     private static final int HEIGHT = 62;
 
     /** 输入槽（JEI 槽坐标 = 物品位置，槽底纹从 -1 开始画）。 */
-    private static final int INPUT_X = 26;
+    private static final int INPUT_X = 21;
     private static final int INPUT_Y = 24;
     private static final int SLOT_SIZE = 18;
     private static final int SLOT_OFFSET = -1;
@@ -62,7 +62,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     private static final int ARROW_HEIGHT = 8;
 
     /** 魔源表：元素 18×60，内腔 16×58（{@code GaugeType.STANDARD}）。 */
-    private static final int GAUGE_X = 131;
+    private static final int GAUGE_X = 136;
     private static final int GAUGE_Y = 1;
     private static final int GAUGE_WIDTH = 16;
     private static final int GAUGE_HEIGHT = 58;
