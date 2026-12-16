@@ -164,6 +164,13 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
         return icon;
     }
 
+    /** 配方原 id，JEI 用它保存收藏并在重建配方后反查。 */
+    @NotNull
+    @Override
+    public ResourceLocation getRegistryName(@NotNull SourceEnchantingJeiRecipe recipe) {
+        return recipe.id();
+    }
+
     @Override
     public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceEnchantingJeiRecipe recipe,
                           @NotNull IFocusGroup focuses) {

@@ -169,6 +169,13 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
         return icon;
     }
 
+    /** 配方原 id，JEI 用它保存收藏并在重建配方后反查。 */
+    @NotNull
+    @Override
+    public ResourceLocation getRegistryName(@NotNull ImbuementJeiRecipe recipe) {
+        return recipe.id();
+    }
+
     @Override
     public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull ImbuementJeiRecipe recipe, @NotNull IFocusGroup focuses) {
         builder.addInputSlot(INPUT_X, IO_Y)

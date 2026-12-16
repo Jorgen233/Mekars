@@ -18,6 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -28,13 +29,12 @@ import org.jetbrains.annotations.Nullable;
  * JEI 的「魔源提炼」配方页。
  *
  * <p>排版照 Mek 化学氧化机的配方页（{@code ItemStackToChemicalRecipeCategory}）：左侧红框输入槽、
- * 中间白色长箭头、右侧蓝框竖向魔源表，坐标与机器界面的同一页完全一致。类别框 176×86，
- * 与参考图的比例相同。</p>
+ * 中间白色长箭头、右侧蓝框竖向魔源表。类别框 176×62，高度与 Mek 化学氧化机配方页一致。</p>
  *
  * <p>魔源表的三层画法与机器里一致：先 9 宫格拉伸蓝框底纹（{@code gui/gauge/blue.png}），
  * 再用新生魔艺的魔源贴图平铺内腔，最后压上带刻度的表盘（{@code gui/gauge/standard.png}）。
- * 折算值放在悬停 tooltip 里（参考图里没有常驻文字）。由火山/菌丝魔源通道收录的配方在右下角
- * 写明来源类别；三种魔源宝石的固定配方不写。</p>
+ * 折算值放在悬停 tooltip 里（参考图里没有常驻文字）。由火山/菌丝魔源通道收录的配方在左下角
+ * 写明来源类别；三种魔源宝石的固定配方不写。高度压到 62 后右下角被魔源表占用，所以来源文字在左侧。</p>
  */
 public class SourceConversionRecipeCategory implements IRecipeCategory<SourceConversionJeiRecipe> {
 
@@ -42,29 +42,30 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     public static final RecipeType<SourceConversionJeiRecipe> TYPE = new RecipeType<>(
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_conversion"), SourceConversionJeiRecipe.class);
 
-    /** 类别尺寸：与 Mek 的氧化机配方页一致（176 宽、86 高）。 */
+    /** 类别尺寸：176×62，高度与 Mek 的化学氧化机配方页一致。 */
     private static final int WIDTH = 176;
-    private static final int HEIGHT = 86;
+    private static final int HEIGHT = 62;
 
     /** 输入槽（JEI 槽坐标 = 物品位置，槽底纹从 -1 开始画）。 */
     private static final int INPUT_X = 26;
-    private static final int INPUT_Y = 36;
+    private static final int INPUT_Y = 24;
     private static final int SLOT_SIZE = 18;
     private static final int SLOT_OFFSET = -1;
 
     /** 白色长箭头（{@code ProgressType.LARGE_RIGHT}，48×8，贴图三行：空 / 填充 / 警告填充）。 */
     private static final int ARROW_X = 64;
-    private static final int ARROW_Y = 40;
+    private static final int ARROW_Y = 28;
     private static final int ARROW_WIDTH = 48;
     private static final int ARROW_HEIGHT = 8;
 
     /** 魔源表：元素 18×60，内腔 16×58（{@code GaugeType.STANDARD}）。 */
     private static final int GAUGE_X = 131;
-    private static final int GAUGE_Y = 13;
+    private static final int GAUGE_Y = 1;
     private static final int GAUGE_WIDTH = 16;
     private static final int GAUGE_HEIGHT = 58;
 
-    /** 右下角「来源」文本的基线，避开魔源表底边（73）。 */
+    /** 左下角「来源」文本的起点；62 高时魔源表占满右下角，文本只能放在左侧。 */
+    private static final int ORIGIN_X = 5;
     private static final int ORIGIN_Y = HEIGHT - 10;
     private static final int TEXT_COLOR = 0x404040;
 
@@ -126,6 +127,19 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
         return icon;
     }
 
+    /**
+     * 配方的稳定 id。本页配方是运行时从物品属性算出的快照，没有原版配方 id，
+     * 因此用物品注册 id 作为身份；JEI 的收藏按这个 id 保存，重建配方后再按它反查。
+     */
+    @Nullable
+    @Override
+    public ResourceLocation getRegistryName(@NotNull SourceConversionJeiRecipe recipe) {
+        if (recipe.input().isEmpty()) {
+            return null;
+        }
+        return BuiltInRegistries.ITEM.getKey(recipe.input().getItem());
+    }
+
     @Override
     public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceConversionJeiRecipe recipe,
                           @NotNull IFocusGroup focuses) {
@@ -142,7 +156,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
         drawOrigin(recipe, graphics);
     }
 
-    /** 右下角「来源」：只给火山、菌丝魔源通道收录的配方显示，渠道名复用 Ars 的方块译名。 */
+    /** 左下角「来源」：只给火山、菌丝魔源通道收录的配方显示，渠道名复用 Ars 的方块译名。 */
     private static void drawOrigin(SourceConversionJeiRecipe recipe, GuiGraphics graphics) {
         Component channelTitle = channelTitle(recipe.channel());
         if (channelTitle == null) {
@@ -150,7 +164,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
         }
         var font = Minecraft.getInstance().font;
         Component origin = Component.translatable("mekars.jei.source_conversion.origin", channelTitle);
-        graphics.drawString(font, origin, WIDTH - 6 - font.width(origin), ORIGIN_Y, TEXT_COLOR, false);
+        graphics.drawString(font, origin, ORIGIN_X, ORIGIN_Y, TEXT_COLOR, false);
     }
 
     @Nullable
