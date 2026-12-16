@@ -43,6 +43,7 @@
   "mekars.jade.relay.transfer": "传输速率 %s/s",
   "mekars.jade.enchanting.recipes": "有效配方数量：%s",
   "mekars.jade.imbuement.recipe": "当前配方：%s",
+  "mekars.jade.source_bar": "%s / %s 魔源",
   "config.jade.plugin_mekars.source_jar": "魔源罐",
   "config.jade.plugin_mekars.source_relay": "魔源中转器",
   "config.jade.plugin_mekars.source_machine": "魔源机器",

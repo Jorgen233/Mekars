@@ -15,7 +15,7 @@ import snownee.jade.api.config.IPluginConfig;
  * Jade 面板里的中转器信息。
  *
  * <p>排版与魔源罐一致：复用 {@link SourceJarBarElement}（100×15、1 像素纯黑边框、
- * 纯白文字、按比例平铺 Ars 的 {@code mana_still}），条内文字是 {@code 当前量 / 总容量}。
+ * 纯白文字、按比例平铺 Ars 的 {@code mana_still}），条内文字是 {@code 当前量 / 总容量 魔源}。
  * 条下再补一行「传输速率 X/s」——中转器之间唯一的差别就是每秒传输量，而按需求不在物品
  * tooltip / 准心里写数值，所以这行是它唯一的展示位置。标签里不带任何标点：中文用全角、
  * 英文用半角都不需要，避免某一语言下出现另一种语言的冒号。</p>

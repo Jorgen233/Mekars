@@ -12,7 +12,7 @@ import snownee.jade.api.config.IPluginConfig;
  * Jade 面板里的魔源条。
  *
  * <p>排版照 Mek 机器的 FE 条：1 像素纯黑边框、纯白文字、条体 13 高；颜色换成魔源紫，
- * 文本只显示 {@code 当前量 / 总容量}，不写「魔源」（罐内液面本身已经能说明）。
+ * 文本为 {@code 当前量 / 总容量 魔源}，标签由语言文件提供。
  * 数值规则由 {@link SourceJarBarElement#of(int, int)} 统一处理：k / M / G 缩写，
  * 小于 1000 直接显示整数。</p>
  *
