@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.client.jei;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Channel;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.GuiUtils.TilingDirection;
@@ -32,7 +33,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>魔源表的三层画法与机器里一致：先 9 宫格拉伸蓝框底纹（{@code gui/gauge/blue.png}），
  * 再用新生魔艺的魔源贴图平铺内腔，最后压上带刻度的表盘（{@code gui/gauge/standard.png}）。
- * 折算值放在悬停 tooltip 里（参考图里没有常驻文字）。</p>
+ * 折算值放在悬停 tooltip 里（参考图里没有常驻文字）。由火山/菌丝魔源通道收录的配方在右下角
+ * 写明来源类别；三种魔源宝石的固定配方不写。</p>
  */
 public class SourceConversionRecipeCategory implements IRecipeCategory<SourceConversionJeiRecipe> {
 
@@ -61,6 +63,10 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     private static final int GAUGE_Y = 13;
     private static final int GAUGE_WIDTH = 16;
     private static final int GAUGE_HEIGHT = 58;
+
+    /** 右下角「来源」文本的基线，避开魔源表底边（73）。 */
+    private static final int ORIGIN_Y = HEIGHT - 10;
+    private static final int TEXT_COLOR = 0x404040;
 
     /** 箭头的循环填充周期：1 秒走满一圈。 */
     private static final long ARROW_CYCLE_MS = 1000L;
@@ -133,6 +139,27 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
                      @NotNull GuiGraphics graphics, double mouseX, double mouseY) {
         drawArrow(graphics);
         drawGauge(graphics);
+        drawOrigin(recipe, graphics);
+    }
+
+    /** 右下角「来源」：只给火山、菌丝魔源通道收录的配方显示，渠道名复用 Ars 的方块译名。 */
+    private static void drawOrigin(SourceConversionJeiRecipe recipe, GuiGraphics graphics) {
+        Component channelTitle = channelTitle(recipe.channel());
+        if (channelTitle == null) {
+            return;
+        }
+        var font = Minecraft.getInstance().font;
+        Component origin = Component.translatable("mekars.jei.source_conversion.origin", channelTitle);
+        graphics.drawString(font, origin, WIDTH - 6 - font.width(origin), ORIGIN_Y, TEXT_COLOR, false);
+    }
+
+    @Nullable
+    private static Component channelTitle(Channel channel) {
+        return switch (channel) {
+            case VOLCANIC -> Component.translatable("block.ars_nouveau.volcanic_sourcelink");
+            case MYCELIAL -> Component.translatable("block.ars_nouveau.mycelial_sourcelink");
+            case FIXED -> null;
+        };
     }
 
     /** 魔源表：蓝框底纹 → 魔源贴图平铺 → 带刻度的表盘。 */

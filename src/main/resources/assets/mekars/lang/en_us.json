@@ -104,6 +104,7 @@
   "mekars.jei.enchanting.enchantment": "Enchantment: %s",
   "mekars.jei.enchanting.armor_tier": "Armor tier: %s → %s",
   "mekars.jei.source": "Source %s",
+  "mekars.jei.source_conversion.origin": "From: %s",
   "mekars.gui.prev_page": "Previous page",
   "mekars.gui.next_page": "Next page",
   "mekars.gui.source_tab": "Source",
