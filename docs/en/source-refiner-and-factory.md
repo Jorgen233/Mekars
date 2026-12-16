@@ -11,6 +11,13 @@ Go to [Source Refiner Factory](#source-refiner-factory)
 - The Source Refiner consumes FE to extract the source out of *Source Gems*, *Source Gem Blocks* and *Enriched Source Gems*.
 - With the default configuration the machine takes **100 game ticks (5 seconds)** to finish one refining operation. It uses 80 FE per game tick.
 
+### Special Mechanics
+
+- The Source Refiner integrates the methods the *Volcanic Sourcelink* and the *Mycelial Sourcelink* use to produce source, so it can extract source from burnable items and food.
+- If the refined item leaves something behind (for example *Lava Bucket* -> *Empty Bucket*), the leftover stays in the input slot. (**Note**: if an item yields 2 or more leftover items, there is nowhere to put them, so the machine **will not work**)
+
+> Source calculations strictly follow the Ars Nouveau logic. If Ars Nouveau updates its source calculation method, this mod's results may lag behind.
+
 ### Screenshots
 
 #### Preview
@@ -25,6 +32,16 @@ Go to [Source Refiner Factory](#source-refiner-factory)
 ![Source Refiner UI](../screenshot/UI_魔源提炼机.png)
 
 > A refiner that is extracting source from *Enriched Source Gems*.
+
+### JEI
+
+![Volcanic Sourcelink recipes merged](../screenshot/JEI_火山魔源整合.png)
+
+> Recipes from the *Volcanic Sourcelink*. Items with the same tag have been collapsed to keep the recipe page from getting too large.
+
+![Mycelial Sourcelink recipes merged](../screenshot/JEI_菌丝魔源整合.png)
+
+> Recipes from the *Mycelial Sourcelink*.
 
 ## Source Refiner Factory
 
