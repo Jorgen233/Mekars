@@ -75,6 +75,9 @@ public class SourceEnchantingRoomScreen
     /** 左侧栏物流配置页签：同样必须存字段。 */
     @Nullable
     private GuiTransporterConfigTab<SourceEnchantingRoomTile> transporterTab;
+    /** 左侧栏单元锁定开关页签。 */
+    @Nullable
+    private GuiEnchantLockTab lockTab;
 
     public SourceEnchantingRoomScreen(SourceEnchantingRoomContainer container, Inventory inventory, Component title) {
         super(container, inventory, title);
@@ -96,6 +99,7 @@ public class SourceEnchantingRoomScreen
                 .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, SourceEnchantingRoomTile.FLAG_MISSING_SOURCE)));
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
+        this.lockTab = addRenderableWidget(new GuiEnchantLockTab(this, tile));
         addRenderableWidget(new GuiProgress(() -> tile.getScaledProgress(0), ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
         // 停机原因：右侧警告页签（含红石控制条件）
         addRenderableWidget(new GuiWarningTab(this,

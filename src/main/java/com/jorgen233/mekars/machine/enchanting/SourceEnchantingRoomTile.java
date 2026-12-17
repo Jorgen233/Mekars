@@ -70,8 +70,9 @@ import java.util.List;
  * {@code reagent}。结算走 {@code recipe.assemble(...)}，因此本模组那几条改写了 assemble 的
  * 附魔装置配方（魔源罐 / 中转器逐档升级）也能正确搬运内容。</p>
  *
- * <p>锁定：黄格非空即该单元锁定，锁定期间该列红格拒绝自动化插入（玩家不受影响），
- * 界面画一圈倒角框并标注「已锁定」。黄格取走即解锁。</p>
+ * <p>锁定：开关默认开启；开启时黄格非空即该单元锁定，锁定期间该列红格拒绝自动化插入
+ * （玩家不受影响），界面画一圈倒角框并标注「已锁定」。黄格取走即解锁。关闭开关会解除
+ * 本机全部单元的锁定，但加工只看黄格是否有试剂。</p>
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
@@ -108,6 +109,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     public static final String NBT_PROGRESS = "Progress";
     /** NBT 键：锁定位图。 */
     public static final String NBT_LOCKED = "Locked";
+    /** NBT 键：整机单元锁定开关。 */
+    public static final String NBT_LOCK_ENABLED = "LockEnabled";
 
     // ------------------------------------------------------------------
     // 状态位（界面据此显示停机原因）
@@ -145,6 +148,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     private int[] unitProgress;
     /** 锁定位图：第 n 位 = 第 n 个单元已锁定。 */
     private int lockedMask;
+    /** 整机单元锁定开关；关闭时所有单元解锁，但加工仍按黄格是否有试剂进行。 */
+    private boolean lockEnabled = true;
     /** 每个单元当前匹配到的配方（运行期缓存，不持久化）。 */
     private final EnchantingApparatusRecipe[] unitRecipe = new EnchantingApparatusRecipe[16];
     /**
@@ -342,7 +347,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             if (unitReagentSlots == null || unit >= unitReagentSlots.size()) {
                 return;
             }
-            setUnitLocked(unit, !unitReagentSlots.get(unit).getStack().isEmpty());
+            setUnitLocked(unit, lockEnabled && !unitReagentSlots.get(unit).getStack().isEmpty());
         };
     }
 
@@ -463,9 +468,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 推进一个单元；返回本单元的状态位。 */
     private int tickUnit(int unit) {
         IInventorySlot reagentSlot = unitReagentSlots.get(unit);
-        boolean locked = !reagentSlot.getStack().isEmpty();
-        setUnitLocked(unit, locked);
-        if (!locked) {
+        boolean hasReagent = !reagentSlot.getStack().isEmpty();
+        setUnitLocked(unit, lockEnabled && hasReagent);
+        if (!hasReagent) {
             // 黄格空着 = 没在等料：清掉缓存与进度，安静待机
             unitRecipe[unit] = null;
             unitResult[unit] = ItemStack.EMPTY;
@@ -641,7 +646,41 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     // 锁定
     // ------------------------------------------------------------------
 
-    /** 第 {@code unit} 单元是否已锁定（黄格非空）。 */
+    /** 整机单元锁定开关是否开启。 */
+    public boolean isLockEnabled() {
+        return lockEnabled;
+    }
+
+    /**
+     * 切换整机单元锁定开关（服务端调用）。
+     *
+     * <p>关闭时立即清空全部锁定；开启时立即按各单元黄格是否非空重建锁定。
+     * 锁定只影响自动化插入与界面提示，不改变单元是否继续加工。</p>
+     */
+    public void setLockEnabled(boolean enabled) {
+        if (lockEnabled == enabled) {
+            return;
+        }
+        lockEnabled = enabled;
+        lockedMask = computeLockedMask();
+        setChanged();
+    }
+
+    /** 按当前开关与各单元黄格内容计算应处于锁定态的单元位图。 */
+    private int computeLockedMask() {
+        if (!lockEnabled || unitReagentSlots == null) {
+            return 0;
+        }
+        int mask = 0;
+        for (int unit = 0; unit < unitCount(); unit++) {
+            if (!unitReagentSlots.get(unit).getStack().isEmpty()) {
+                mask |= 1 << unit;
+            }
+        }
+        return mask;
+    }
+
+    /** 第 {@code unit} 单元是否已锁定（锁定位图已按开关与黄格内容维护）。 */
     public boolean isUnitLocked(int unit) {
         return unit >= 0 && unit < 32 && (lockedMask & (1 << unit)) != 0;
     }
@@ -1009,6 +1048,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         container.track(SyncableInt.create(this::getSource, this::setSource));
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
+        container.track(SyncableInt.create(() -> lockEnabled ? 1 : 0, value -> lockEnabled = value != 0));
         container.track(SyncableInt.create(this::getLockedMask, value -> lockedMask = value));
         container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
         for (int unit = 0; unit < unitCount(); unit++) {
@@ -1044,12 +1084,15 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         tag.putInt(NBT_SOURCE, source);
         tag.putIntArray(NBT_PROGRESS, unitProgress == null ? new int[0] : unitProgress);
         tag.putInt(NBT_LOCKED, lockedMask);
+        tag.putBoolean(NBT_LOCK_ENABLED, lockEnabled);
     }
 
     @Override
     protected void readItemState(CompoundTag tag) {
         setSource(tag.getInt(NBT_SOURCE));
-        lockedMask = tag.getInt(NBT_LOCKED);
+        // 旧数据没有开关字段，沿用原来的默认开启行为；锁定始终由开关与黄格内容重新推出。
+        lockEnabled = !tag.contains(NBT_LOCK_ENABLED) || tag.getBoolean(NBT_LOCK_ENABLED);
+        lockedMask = computeLockedMask();
         int[] saved = tag.getIntArray(NBT_PROGRESS);
         if (unitProgress != null) {
             for (int unit = 0; unit < unitProgress.length; unit++) {
