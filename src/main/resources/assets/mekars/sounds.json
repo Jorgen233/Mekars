@@ -11,8 +11,8 @@
       "mekanism:tile/enrichment_chamber"
     ]
   },
-  "machine.refiner": {
-    "subtitle": "subtitles.mekars.machine.refiner",
+  "machine.converter": {
+    "subtitle": "subtitles.mekars.machine.converter",
     "sounds": [
       "mekanism:tile/enrichment_chamber"
     ]

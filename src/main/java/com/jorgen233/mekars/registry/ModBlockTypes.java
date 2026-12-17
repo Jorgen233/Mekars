@@ -121,7 +121,7 @@ public final class ModBlockTypes {
             .withEnergyConfig(SourceConverterTile::getBaseEnergyUsage, SourceConverterTile::getBaseEnergyCapacity)
             .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
             .with(new AttributeUpgradeable(() -> ModBlocks.getSourceConverterFactory(FactoryTier.BASIC)))
-            .with(new AttributeSound(ModSoundEvents.MACHINE_REFINER))
+            .with(new AttributeSound(ModSoundEvents.MACHINE_CONVERTER))
             .build();
 
     /**
@@ -277,7 +277,7 @@ public final class ModBlockTypes {
                     .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
                     .with(new AttributeFactoryType(FactoryType.SMELTING))
                     .with(new AttributeTier<>(tier))
-                    .with(new AttributeSound(ModSoundEvents.MACHINE_REFINER))
+                    .with(new AttributeSound(ModSoundEvents.MACHINE_CONVERTER))
                     .build());
         }
         // 升级链：除终极档外都指向下一档；终极档不挂，canBeUpgraded() 自然为 false

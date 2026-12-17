@@ -29,7 +29,7 @@ public final class ModSoundEvents {
     /** 灌注机与四档灌注工厂。 */
     public static final SoundEventRegistryObject<SoundEvent> MACHINE_IMBUEMENT = SOUND_EVENTS.register("machine.imbuement");
     /** 提炼机与四档提炼工厂。 */
-    public static final SoundEventRegistryObject<SoundEvent> MACHINE_REFINER = SOUND_EVENTS.register("machine.refiner");
+    public static final SoundEventRegistryObject<SoundEvent> MACHINE_CONVERTER = SOUND_EVENTS.register("machine.converter");
     /** 附魔室与四档附魔工厂。 */
     public static final SoundEventRegistryObject<SoundEvent> MACHINE_ENCHANTING = SOUND_EVENTS.register("machine.enchanting");
     /** 德格米模拟仓与四档模拟工厂。 */
