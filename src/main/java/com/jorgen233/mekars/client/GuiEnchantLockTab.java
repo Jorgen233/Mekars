@@ -12,10 +12,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * 魔源附魔室左侧栏的「单元锁定」开关页签。
+ * 魔源附魔室与四档附魔工厂左侧栏的「单元锁定」开关页签。
  *
  * <p>与德格米模拟仓的 NBT 开关同款：26×26 页签整张是贴图，控件只按开关状态换图、
- * 左键点击发包，并在悬停时给出当前状态的提示。位置贴在默认电力页签上方。</p>
+ * 左键点击发包，并在悬停时给出当前状态的提示。位置贴在默认电力页签上方。
+ * 工厂页面上的这一个页签控制整台机器的全部单元。</p>
  */
 public class GuiEnchantLockTab extends GuiTexturedElement {
 

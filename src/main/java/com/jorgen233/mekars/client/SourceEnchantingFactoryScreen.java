@@ -57,6 +57,9 @@ public class SourceEnchantingFactoryScreen
     /** 左侧栏物流配置页签。 */
     @Nullable
     private GuiTransporterConfigTab<SourceEnchantingFactoryTile> transporterTab;
+    /** 左侧栏单元锁定开关页签；一个开关控制本机全部单元。 */
+    @Nullable
+    private GuiEnchantLockTab lockTab;
     /** 幽灵罐用的 Ars 源罐物品（客户端侧缓存）。 */
     @Nullable
     private ItemStack jarGhost;
@@ -87,6 +90,7 @@ public class SourceEnchantingFactoryScreen
                 .warning(MachineWarnings.STRIPE, MachineWarnings.flag(tile::getFlags, SourceEnchantingFactoryTile.FLAG_MISSING_SOURCE)));
         addRenderableWidget(new GuiDumpButton<>(this, tile, tile.dumpX(), SourceEnchantingFactoryTile.DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
+        this.lockTab = addRenderableWidget(new GuiEnchantLockTab(this, tile));
         // 每个单元一支下行箭头
         for (int unit = 0; unit < tile.getUnitCount(); unit++) {
             final int index = unit;

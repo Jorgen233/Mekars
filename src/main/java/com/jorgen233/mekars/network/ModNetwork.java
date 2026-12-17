@@ -2,7 +2,6 @@ package com.jorgen233.mekars.network;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.ClientImbuementData;
-import com.jorgen233.mekars.machine.enchanting.SourceEnchantingFactoryTile;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.drygmy.IDrygmyLootNbt;
 import com.jorgen233.mekars.machine.imbuement.IImbuementRecipeHolder;
@@ -137,7 +136,7 @@ public final class ModNetwork {
     }
 
     // ------------------------------------------------------------------
-    // C→S：切换魔源附魔室的整机单元锁定开关
+    // C→S：切换附魔室或附魔工厂的整机单元锁定开关
     // ------------------------------------------------------------------
 
     private static void handleSetEnchantLock(SetEnchantLockPayload payload, IPayloadContext context) {
@@ -157,9 +156,8 @@ public final class ModNetwork {
                     payload.pos().getZ() + 0.5D) > 64.0D) {
                 return;
             }
-            // 当前阶段只开放单方块附魔室；附魔工厂继承同一个方块实体，需单独排除。
-            if (!(player.level().getBlockEntity(payload.pos()) instanceof SourceEnchantingRoomTile tile)
-                    || tile instanceof SourceEnchantingFactoryTile) {
+            // 附魔室与四档附魔工厂共用同一个方块实体基类；一个开关控制目标机器的全部单元。
+            if (!(player.level().getBlockEntity(payload.pos()) instanceof SourceEnchantingRoomTile tile)) {
                 return;
             }
             if (!tile.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {

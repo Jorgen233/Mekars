@@ -750,7 +750,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             outputs.add(unitOutputSlots.get(unit).getStack().copy());
         }
         return new EnchantUpgradeData(provider, redstone, getControlType(), energyContainer, unitProgress.clone(),
-                energySlot, List.of(), List.of(), false, getComponents(), source, lockedMask,
+                energySlot, List.of(), List.of(), false, getComponents(), source, lockedMask, lockEnabled,
                 pedestals, reagents, outputs, jarSlot == null ? ItemStack.EMPTY : jarSlot.getStack().copy());
     }
 
@@ -767,6 +767,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         for (ITileComponent component : getComponents()) {
             component.read(data.components, provider);
         }
+        lockEnabled = data.lockEnabled;
+        lockedMask = 0;
         // 单元内容按角色搬：单机 1 单元 → 工厂时进第 0 单元，其余单元空着；反过来的多单元内容按单元顺序对齐
         int units = unitCount();
         int shared = Math.min(units, Math.min(data.reagents.size(), data.outputs.size()));
@@ -779,7 +781,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             ItemStack reagent = unit < shared ? data.reagents.get(unit) : ItemStack.EMPTY;
             unitReagentSlots.get(unit).setStack(reagent);
             unitOutputSlots.get(unit).setStack(unit < shared ? data.outputs.get(unit) : ItemStack.EMPTY);
-            setUnitLocked(unit, !reagent.isEmpty());
+            setUnitLocked(unit, lockEnabled && !reagent.isEmpty());
             unitProgress[unit] = unit < data.progress.length
                     ? Mth.clamp(data.progress[unit], 0, getProcessTicks()) : 0;
         }
