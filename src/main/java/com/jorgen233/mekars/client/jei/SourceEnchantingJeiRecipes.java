@@ -76,8 +76,9 @@ final class SourceEnchantingJeiRecipes {
         if (recipe.pedestalItems().size() > SourceEnchantingJeiRecipe.MAX_PEDESTALS) {
             return;
         }
+        // 0 基座是合法配方（例如原版法术感测器）；只有声明了基座却解析不出候选时才跳过。
         List<List<ItemStack>> pedestals = pedestals(recipe);
-        if (pedestals.isEmpty()) {
+        if (pedestals.size() != recipe.pedestalItems().size()) {
             return;
         }
         if (recipe instanceof ArmorUpgradeRecipe armor) {
