@@ -47,6 +47,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -111,6 +112,10 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     public static final String NBT_LOCKED = "Locked";
     /** NBT 键：整机单元锁定开关。 */
     public static final String NBT_LOCK_ENABLED = "LockEnabled";
+    /** 整机共享的激活红格数量下限。 */
+    public static final int MIN_ACTIVE_SLOTS = 0;
+    /** 整机共享的激活红格数量上限，也是默认值。 */
+    public static final int MAX_ACTIVE_SLOTS = RED_SLOT_COUNT;
 
     // ------------------------------------------------------------------
     // 状态位（界面据此显示停机原因）
@@ -150,6 +155,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     private int lockedMask;
     /** 整机单元锁定开关；关闭时所有单元解锁，但加工仍按黄格是否有试剂进行。 */
     private boolean lockEnabled = true;
+    /** 整机共享的激活红格数量：每个单元只使用索引小于该值的前缀红格。 */
+    private int activeSlotCount = MAX_ACTIVE_SLOTS;
     /** 每个单元当前匹配到的配方（运行期缓存，不持久化）。 */
     private final EnchantingApparatusRecipe[] unitRecipe = new EnchantingApparatusRecipe[16];
     /**
@@ -262,9 +269,10 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             final int unitIndex = unit;
             List<BasicInventorySlot> reds = new ArrayList<>(RED_SLOT_COUNT);
             for (int slot = 0; slot < RED_SLOT_COUNT; slot++) {
+                final int slotIndex = slot;
                 BasicInventorySlot red = builder.addSlot(EnchantSlots.input(listenerForContentChange(unit, listener),
                         redSlotX(unit, slot), redSlotY(unit, slot),
-                        () -> isUnitLocked(unitIndex)));
+                        () -> isUnitLocked(unitIndex), () -> isRedSlotActive(unitIndex, slotIndex)));
                 // 侧配置窗口按槽位类型给槽位上色：红格必须标成输入，否则会画成普通槽
                 red.setSlotType(ContainerSlotType.INPUT);
                 reds.add(red);
@@ -557,8 +565,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 该单元红格里的非空物品（匹配与结算都用这份）。 */
     private List<ItemStack> pedestalStacks(int unit) {
         List<ItemStack> stacks = new ArrayList<>(RED_SLOT_COUNT);
-        for (IInventorySlot slot : unitRedSlots.get(unit)) {
-            ItemStack stack = slot.getStack();
+        List<BasicInventorySlot> slots = unitRedSlots.get(unit);
+        for (int index = 0; index < activeSlotCount && index < slots.size(); index++) {
+            ItemStack stack = slots.get(index).getStack();
             if (!stack.isEmpty()) {
                 stacks.add(stack.copy());
             }
@@ -579,7 +588,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
 
     /** 完成一次附魔：红格各 -1、黄格 -1、扣魔源、产物入输出槽。 */
     private void finishRecipe(int unit, EnchantingApparatusRecipe recipe, ItemStack result) {
-        for (BasicInventorySlot slot : unitRedSlots.get(unit)) {
+        List<BasicInventorySlot> slots = unitRedSlots.get(unit);
+        for (int index = 0; index < activeSlotCount && index < slots.size(); index++) {
+            BasicInventorySlot slot = slots.get(index);
             ItemStack stack = slot.getStack();
             if (!stack.isEmpty()) {
                 ItemStack remaining = stack.copy();
@@ -654,16 +665,90 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /**
      * 切换整机单元锁定开关（服务端调用）。
      *
-     * <p>关闭时立即清空全部锁定；开启时立即按各单元黄格是否非空重建锁定。
-     * 锁定只影响自动化插入与界面提示，不改变单元是否继续加工。</p>
+     * <p>关闭时立即清空全部锁定，共享激活数量保持不变；开启时先把共享激活数量恢复为 8、
+     * 标脏全部单元，再按各单元黄格是否非空重建锁定。锁定只影响自动化插入、界面提示和
+     * 激活数量，不改变单元是否继续加工。</p>
      */
     public void setLockEnabled(boolean enabled) {
         if (lockEnabled == enabled) {
             return;
         }
         lockEnabled = enabled;
+        if (enabled) {
+            activeSlotCount = MAX_ACTIVE_SLOTS;
+            dirtyMask = -1;
+        }
         lockedMask = computeLockedMask();
         setChanged();
+    }
+
+    /** 整机共享的激活红格数量（0～8）。 */
+    public int getActiveSlotCount() {
+        return activeSlotCount;
+    }
+
+    /** 第 {@code unit} 单元的第 {@code slot} 个红格是否处于激活前缀内。 */
+    public boolean isRedSlotActive(int unit, int slot) {
+        return unit >= 0 && unit < unitCount()
+                && slot >= 0 && slot < activeSlotCount && slot < RED_SLOT_COUNT;
+    }
+
+    /** 第 {@code unit} 单元第 {@code slot} 个红格的界面 x；与槽位使用同一份几何。 */
+    public int getRedSlotX(int unit, int slot) {
+        return redSlotX(unit, slot);
+    }
+
+    /** 第 {@code unit} 单元第 {@code slot} 个红格的界面 y；与槽位使用同一份几何。 */
+    public int getRedSlotY(int unit, int slot) {
+        return redSlotY(unit, slot);
+    }
+
+    /** 当前能否朝 {@code +1} / {@code -1} 方向调整共享激活数量。 */
+    public boolean canAdjustActiveSlots(int delta) {
+        if (lockEnabled || (delta != 1 && delta != -1)) {
+            return false;
+        }
+        int next = activeSlotCount + delta;
+        return next >= MIN_ACTIVE_SLOTS && next <= MAX_ACTIVE_SLOTS;
+    }
+
+    /**
+     * 服务端调整共享激活数量。
+     *
+     * <p>减少时先把新停用格中的物品交还玩家，再写入新数量并标脏全部单元；
+     * 增加只扩大激活前缀。锁定开启、步长非 ±1 或到达边界时不做任何改动。</p>
+     */
+    public void adjustActiveSlotCount(int delta, ServerPlayer player) {
+        if (!canAdjustActiveSlots(delta)) {
+            return;
+        }
+        int next = activeSlotCount + delta;
+        if (next < activeSlotCount) {
+            returnSlotsFrom(next, player);
+        }
+        activeSlotCount = next;
+        dirtyMask = -1;
+        setChanged();
+    }
+
+    /** 把新停用前缀之外的物品清槽并交还玩家；全部清空后才允许调用方写入新数量。 */
+    private void returnSlotsFrom(int firstInactive, ServerPlayer player) {
+        if (unitRedSlots == null) {
+            return;
+        }
+        for (int unit = 0; unit < unitCount(); unit++) {
+            List<BasicInventorySlot> slots = unitRedSlots.get(unit);
+            for (int index = firstInactive; index < slots.size(); index++) {
+                BasicInventorySlot slot = slots.get(index);
+                ItemStack stack = slot.getStack();
+                if (stack.isEmpty()) {
+                    continue;
+                }
+                ItemStack refund = stack.copy();
+                slot.setStackUnchecked(ItemStack.EMPTY);
+                player.getInventory().placeItemBackInInventory(refund);
+            }
+        }
     }
 
     /** 按当前开关与各单元黄格内容计算应处于锁定态的单元位图。 */
@@ -1051,6 +1136,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
         container.track(SyncableInt.create(() -> lockEnabled ? 1 : 0, value -> lockEnabled = value != 0));
+        container.track(SyncableInt.create(this::getActiveSlotCount, value -> activeSlotCount = value));
         container.track(SyncableInt.create(this::getLockedMask, value -> lockedMask = value));
         container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
         for (int unit = 0; unit < unitCount(); unit++) {

@@ -100,6 +100,7 @@ public class SourceEnchantingRoomScreen
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
         this.lockTab = addRenderableWidget(new GuiEnchantLockTab(this, tile));
+        addActiveSlotControls();
         addRenderableWidget(new GuiProgress(() -> tile.getScaledProgress(0), ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
         // 停机原因：右侧警告页签（含红石控制条件）
         addRenderableWidget(new GuiWarningTab(this,
@@ -125,6 +126,16 @@ public class SourceEnchantingRoomScreen
                 SourceEnchantingRoomTile.SLOT_JAR_X, SourceEnchantingRoomTile.SLOT_JAR_Y);
         addSlotWidget(SlotType.POWER, SlotOverlay.POWER,
                 SourceEnchantingRoomTile.SLOT_ENERGY_X, SourceEnchantingRoomTile.SLOT_ENERGY_Y);
+    }
+
+    /** 在原锁定标注位置放一套共享数量控件；锁定页签开启时控件自行隐藏。 */
+    private void addActiveSlotControls() {
+        int centerX = tile.unitFrameX(0) + tile.unitFrameWidth(0) / 2;
+        int y = tile.unitFrameY(0) + tile.unitFrameHeight(0) + 2;
+        int left = GuiEnchantSlotLayout.left(centerX);
+        addRenderableWidget(new GuiEnchantSlotButton(this, left, y, tile, -1));
+        addRenderableWidget(new GuiEnchantSlotCount(this, GuiEnchantSlotLayout.number(centerX), y, tile));
+        addRenderableWidget(new GuiEnchantSlotButton(this, GuiEnchantSlotLayout.right(centerX), y, tile, 1));
     }
 
     /** 建一个槽底（槽底比物品坐标左上各多 1px）。 */
@@ -161,6 +172,13 @@ public class SourceEnchantingRoomScreen
     protected void drawForegroundText(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
         renderTitleText(graphics);
         renderInventoryText(graphics);
+        if (!tile.isLockEnabled()) {
+            for (int slot = 0; slot < SourceEnchantingRoomTile.RED_SLOT_COUNT; slot++) {
+                if (!tile.isRedSlotActive(0, slot)) {
+                    GuiEnchantSlotOverlay.render(graphics, tile.getRedSlotX(0, slot), tile.getRedSlotY(0, slot));
+                }
+            }
+        }
         // 锁定框与幽灵罐直接画在前景里：做成控件会吃掉覆盖区域的鼠标点击，槽位就点不动了
         for (int unit = 0; unit < tile.getUnitCount(); unit++) {
             if (tile.isUnitLocked(unit)) {

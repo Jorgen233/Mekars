@@ -2,6 +2,7 @@ package com.jorgen233.mekars.network;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.ClientImbuementData;
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingFactoryTile;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.drygmy.IDrygmyLootNbt;
 import com.jorgen233.mekars.machine.imbuement.IImbuementRecipeHolder;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *   <li>{@link SyncImbuementRecipesPayload}（S→C）：服务端排好序的配方索引，带幽灵图标；</li>
  *   <li>{@link SelectImbuementRecipePayload}（C→S）：选择 / 清除配方；</li>
  *   <li>德格米 NBT 开关与附魔室锁定开关的 C→S 切换包。</li>
+ *   <li>附魔机器激活红格数量的 C→S 增减包。</li>
  * </ul>
  *
  * <p>进度、魔源、基座数、状态位、选中下标与配方代际都走 Mek 的容器追踪器，不再单独发包。</p>
@@ -55,6 +57,10 @@ public final class ModNetwork {
                 SetEnchantLockPayload.TYPE,
                 SetEnchantLockPayload.STREAM_CODEC,
                 ModNetwork::handleSetEnchantLock);
+        registrar.playToServer(
+                AdjustEnchantActiveSlotsPayload.TYPE,
+                AdjustEnchantActiveSlotsPayload.STREAM_CODEC,
+                ModNetwork::handleAdjustEnchantActiveSlots);
     }
 
     private static void handleRecipes(SyncImbuementRecipesPayload payload, IPayloadContext context) {
@@ -164,6 +170,41 @@ public final class ModNetwork {
                 return;
             }
             tile.setLockEnabled(payload.value());
+        });
+    }
+
+    private static void handleAdjustEnchantActiveSlots(AdjustEnchantActiveSlotsPayload payload,
+                                                        IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player)) {
+                return;
+            }
+            if (!(player.containerMenu instanceof MekanismTileContainer<?> menu)) {
+                return;
+            }
+            if (!menu.stillValid(player)) {
+                return;
+            }
+            if (player.distanceToSqr(
+                    payload.pos().getX() + 0.5D,
+                    payload.pos().getY() + 0.5D,
+                    payload.pos().getZ() + 0.5D) > 64.0D) {
+                return;
+            }
+            if (payload.delta() != 1 && payload.delta() != -1) {
+                return;
+            }
+            if (!(player.level().getBlockEntity(payload.pos()) instanceof SourceEnchantingRoomTile tile)
+                    || tile instanceof SourceEnchantingFactoryTile) {
+                return;
+            }
+            if (!tile.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {
+                return;
+            }
+            if (tile.isLockEnabled()) {
+                return;
+            }
+            tile.adjustActiveSlotCount(payload.delta(), player);
         });
     }
 }

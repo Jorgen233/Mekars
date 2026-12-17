@@ -24,12 +24,14 @@ public final class EnchantSlots {
 
     /**
      * 红格：每格 1 件，黄格放好 reagent 之后整列锁定，锁定期间只允许玩家手动插入；
-     * 取出始终只允许玩家（管道抽不走原料）。
+     * 取出始终只允许玩家（管道抽不走原料）。停用格对玩家和自动化都完全拒绝。
      *
      * @param locked 该列是否已锁定（按单元读，每帧现算）
+     * @param active 该格是否处于该单元当前的激活前缀内
      */
-    public static BasicInventorySlot input(IContentsListener listener, int x, int y, BooleanSupplier locked) {
-        return new InputSlot(listener, x, y, locked);
+    public static BasicInventorySlot input(IContentsListener listener, int x, int y,
+                                           BooleanSupplier locked, BooleanSupplier active) {
+        return new InputSlot(listener, x, y, locked, active);
     }
 
     /** 黄格：每格 1 件，插入不限来源（锁定后本格已满），取出只允许玩家。 */
@@ -57,12 +59,13 @@ public final class EnchantSlots {
 
     private static class InputSlot extends BasicInventorySlot {
 
-        private InputSlot(IContentsListener listener, int x, int y, BooleanSupplier locked) {
+        private InputSlot(IContentsListener listener, int x, int y, BooleanSupplier locked, BooleanSupplier active) {
             super(1,
                     // 抽出：只允许玩家（管道抽不走基座物品）
-                    (stack, automation) -> automation == AutomationType.MANUAL,
+                    (stack, automation) -> active.getAsBoolean() && automation == AutomationType.MANUAL,
                     // 插入：玩家随时可以；自动化在该列锁定时一律拒绝
-                    (stack, automation) -> automation == AutomationType.MANUAL || !locked.getAsBoolean(),
+                    (stack, automation) -> active.getAsBoolean()
+                            && (automation == AutomationType.MANUAL || !locked.getAsBoolean()),
                     stack -> !stack.isEmpty(),
                     listener, x, y);
         }
