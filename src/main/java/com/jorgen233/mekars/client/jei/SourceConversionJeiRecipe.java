@@ -6,10 +6,11 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * JEI「魔源提炼」页的一条配方：一件物品折算成多少魔源。
+ * JEI「魔源提炼」/「物品转化为魔源」页的一条配方：一件或一组输入物品折算成多少魔源。
  *
- * <p>本机没有配方表（一件输入固定折一份魔源，值由 {@code ConverterSourceValues} 预先算好），
- * 这里带上输入物品、折算值和胜出渠道；渠道用于在页面上标出火山/菌丝来源。
+ * <p>本模组没有配方表：魔源提炼页的折算值由 {@code ConverterSourceValues} 预先算好，
+ * 物品转化为魔源页的折算值来自 {@code SourceInputSlot#getConversionValue}。这里带上输入物品、
+ * 折算值和胜出渠道；渠道用于在魔源提炼页标出火山/菌丝来源，直转页固定用 {@code Channel.FIXED}。
  * 单条物品只有一件输入；同渠道、同魔源值至少两件的物品会放进同一个输入槽，
  * 只有一件的仍保持单条。</p>
  */

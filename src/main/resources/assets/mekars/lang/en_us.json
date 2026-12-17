@@ -99,6 +99,7 @@
   "mekars.gui.list_separator": ", ",
   "mekars.jei.imbuement": "Source Imbuement",
   "mekars.jei.source_conversion": "Source Refining",
+  "mekars.jei.item_to_source": "Item to Source",
   "mekars.jei.enchanting_room": "Source Enchanting Room",
   "mekars.jei.enchanting.source": "Source cost: %s",
   "mekars.jei.enchanting.origin": "From: %s",

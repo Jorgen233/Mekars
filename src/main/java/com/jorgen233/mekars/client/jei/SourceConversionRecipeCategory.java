@@ -2,7 +2,6 @@ package com.jorgen233.mekars.client.jei;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Channel;
-import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.GuiUtils.TilingDirection;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -28,23 +27,33 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 /**
- * JEI 的「魔源提炼」配方页。
+ * JEI 的「魔源提炼」与「物品转化为魔源」配方页。
  *
- * <p>排版照 Mek 化学氧化机的配方页（{@code ItemStackToChemicalRecipeCategory}）：左侧红框输入槽、
- * 中间白色长箭头、右侧蓝框竖向魔源表。类别框 176×62，高度与 Mek 化学氧化机配方页一致。</p>
+ * <p>两种页面共用同一套版面（照 Mek 化学氧化机的配方页）：左侧红框输入槽、中间白色长箭头、
+ * 右侧蓝框竖向魔源表，类别框 176×62。魔源表的三层画法与机器里一致：先 9 宫格拉伸蓝框底纹
+ * （{@code gui/gauge/blue.png}），再用新生魔艺的魔源贴图平铺内腔，最后压上带刻度的表盘
+ * （{@code gui/gauge/standard.png}）。折算值放在悬停 tooltip 里。</p>
  *
- * <p>魔源表的三层画法与机器里一致：先 9 宫格拉伸蓝框底纹（{@code gui/gauge/blue.png}），
- * 再用新生魔艺的魔源贴图平铺内腔，最后压上带刻度的表盘（{@code gui/gauge/standard.png}）。
- * 折算值放在悬停 tooltip 里（参考图里没有常驻文字）。由火山/菌丝魔源通道收录的配方在左下角
- * 写明来源类别；三种魔源宝石的固定配方不写。高度压到 62 后右下角被魔源表占用，所以来源文字在左侧。
- * 同渠道、同魔源值至少两件的物品放进同一个输入槽；只有一件的保持单条。输入槽的徽标和悬停展开
- * 由 JEI 按候选集合原生判断。</p>
+ * <p>「魔源提炼」用 {@link #TYPE}，收录魔源提炼机能加工的物品，按渠道显示来源并给同值物品分组；
+ * 「物品转化为魔源」用 {@link #DIRECT_TYPE}，只列 {@code SourceInputSlot} 能整件折算的物品，
+ * 没有来源和分组，箭头画满格表示直接转化无需加工。</p>
  */
 public class SourceConversionRecipeCategory implements IRecipeCategory<SourceConversionJeiRecipe> {
 
     /** JEI 侧类别标识（只用于配方查看器，不进原版注册表）。 */
     public static final RecipeType<SourceConversionJeiRecipe> TYPE = new RecipeType<>(
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_conversion"), SourceConversionJeiRecipe.class);
+
+    /**
+     * 物品直接转化为魔源的类别标识。
+     *
+     * <p>id 选用 {@code chemical_conversion}：JEI 没有保存过类别顺序时，会按 RecipeType id 默认排在
+     * {@code mekars:imbuement} 和 {@code mekars:source_conversion} 前面。已经保存过类别顺序的客户端
+     * 仍会由 JEI 把新类别追加到末尾，本模组不改写玩家的类别排序。</p>
+     */
+    public static final RecipeType<SourceConversionJeiRecipe> DIRECT_TYPE = new RecipeType<>(
+            ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "chemical_conversion"),
+            SourceConversionJeiRecipe.class);
 
     /** 类别尺寸：176×62，高度与 Mek 的化学氧化机配方页一致。 */
     private static final int WIDTH = 176;
@@ -90,13 +99,21 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     private static final ResourceLocation MANA_STILL =
             ResourceLocation.fromNamespaceAndPath("ars_nouveau", "block/mana_still");
 
+    private final RecipeType<SourceConversionJeiRecipe> recipeType;
+    private final Component title;
     private final IDrawable icon;
+    /** 直接转化页：箭头始终满格，且不会画出来源文字（配方渠道为 FIXED）。 */
+    private final boolean directConversion;
     private final IDrawable inputSlot;
     @Nullable
     private TextureAtlasSprite manaSprite;
 
-    public SourceConversionRecipeCategory(IGuiHelper helper) {
-        this.icon = helper.createDrawableItemStack(new ItemStack(ModBlocks.SOURCE_CONVERTER.get()));
+    public SourceConversionRecipeCategory(IGuiHelper helper, RecipeType<SourceConversionJeiRecipe> recipeType,
+                                          Component title, ItemStack iconStack, boolean directConversion) {
+        this.recipeType = recipeType;
+        this.title = title;
+        this.icon = helper.createDrawableItemStack(iconStack);
+        this.directConversion = directConversion;
         // 18×18 的槽贴图必须显式声明尺寸，否则 JEI 按 256×256 图集算 UV，只会采到左上角几个像素
         this.inputSlot = helper.drawableBuilder(SLOT_INPUT, 0, 0, SLOT_SIZE, SLOT_SIZE)
                 .setTextureSize(SLOT_SIZE, SLOT_SIZE)
@@ -106,13 +123,13 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     @NotNull
     @Override
     public RecipeType<SourceConversionJeiRecipe> getRecipeType() {
-        return TYPE;
+        return recipeType;
     }
 
     @NotNull
     @Override
     public Component getTitle() {
-        return Component.translatable("mekars.jei.source_conversion");
+        return title;
     }
 
     @Override
@@ -206,11 +223,11 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
         return manaSprite;
     }
 
-    /** 白色长箭头：先画空箭头，再按时间比例把填充行贴上去，循环 0→1。 */
-    private static void drawArrow(GuiGraphics graphics) {
+    /** 白色长箭头：先画空箭头，再按比例把填充行贴上去；直接转化页始终满格，提炼页按时间循环。 */
+    private void drawArrow(GuiGraphics graphics) {
         graphics.blit(ARROW_TEXTURE, ARROW_X, ARROW_Y, 0.0F, 0.0F,
                 ARROW_WIDTH, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT * 3);
-        int filled = (int) (arrowProgress() * ARROW_WIDTH);
+        int filled = (int) ((directConversion ? 1.0F : arrowProgress()) * ARROW_WIDTH);
         if (filled > 0) {
             graphics.blit(ARROW_TEXTURE, ARROW_X, ARROW_Y, 0.0F, (float) ARROW_HEIGHT,
                     filled, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT * 3);

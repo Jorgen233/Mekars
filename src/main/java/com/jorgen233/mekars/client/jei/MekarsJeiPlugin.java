@@ -1,19 +1,27 @@
 package com.jorgen233.mekars.client.jei;
 
+import com.hollingsworth.arsnouveau.setup.registry.ItemsRegistry;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.IModPlugin;
+import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 本模组的 JEI 接入：两个配方页——「魔源灌注」与「魔源提炼」，各自把对应机器挂成催化剂。
+ * 本模组的 JEI 接入：「魔源灌注」「魔源提炼」「魔源附魔室」与「物品转化为魔源」。
+ *
+ * <p>「物品转化为魔源」复用 {@link com.jorgen233.mekars.machine.source.SourceInputSlot} 的整件折算判定，
+ * 列出三件可直接折算的物品；
+ * 魔源发电机、灌注机、提炼机、德格米模拟仓以及灌注/提炼/模拟三族的四档工厂都是它的催化剂。
+ * 魔源附魔室只接受魔源罐，不接受这些物品直接转化魔源，因此不挂。</p>
  *
  * <p>不把机器挂到 Ars Nouveau 的灌注类别下：那会和 Ars 灌注室混在一起，玩家分不清谁吃 Mek 电；
  * 同一批配方在 JEI 里出现两次是模组间的正常现象。</p>
@@ -34,16 +42,23 @@ public class MekarsJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(@NotNull IRecipeCategoryRegistration registration) {
+        IGuiHelper guiHelper = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(
-                new ImbuementRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
-                new SourceConversionRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
-                new SourceEnchantingRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
+                new ImbuementRecipeCategory(guiHelper),
+                new SourceConversionRecipeCategory(guiHelper, SourceConversionRecipeCategory.TYPE,
+                        Component.translatable("mekars.jei.source_conversion"),
+                        new ItemStack(ModBlocks.SOURCE_CONVERTER.get()), false),
+                new SourceConversionRecipeCategory(guiHelper, SourceConversionRecipeCategory.DIRECT_TYPE,
+                        Component.translatable("mekars.jei.item_to_source"),
+                        new ItemStack(ItemsRegistry.SOURCE_GEM.get()), true),
+                new SourceEnchantingRecipeCategory(guiHelper));
     }
 
     @Override
     public void registerRecipes(@NotNull IRecipeRegistration registration) {
         registration.addRecipes(ImbuementRecipeCategory.TYPE, ImbuementJeiRecipes.collect());
         registration.addRecipes(SourceConversionRecipeCategory.TYPE, SourceConversionJeiRecipes.collect());
+        registration.addRecipes(SourceConversionRecipeCategory.DIRECT_TYPE, SourceConversionJeiRecipes.collectDirect());
         registration.addRecipes(SourceEnchantingRecipeCategory.TYPE, SourceEnchantingJeiRecipes.collect());
     }
 
@@ -63,6 +78,22 @@ public class MekarsJeiPlugin implements IModPlugin {
                 SourceEnchantingRecipeCategory.TYPE);
         for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceEnchantingFactories()) {
             registration.addRecipeCatalyst(new ItemStack(factory.get()), SourceEnchantingRecipeCategory.TYPE);
+        }
+        // 物品转化为魔源：四台单机都可直接放入这三件物品；灌注、提炼、模拟三族四档工厂一并挂上
+        registration.addRecipeCatalyst(new ItemStack(ModBlocks.SOURCE_GENERATOR.get()),
+                SourceConversionRecipeCategory.DIRECT_TYPE);
+        addConversionCatalysts(registration, ModBlocks.IMBUEMENT_MACHINE, ModBlocks.getImbuementFactories());
+        addConversionCatalysts(registration, ModBlocks.SOURCE_CONVERTER, ModBlocks.getSourceConverterFactories());
+        addConversionCatalysts(registration, ModBlocks.DRYGMY_SIMULATOR, ModBlocks.getDrygmyFactories());
+    }
+
+    /** 给「物品转化为魔源」页挂一台单机和它对应的四档工厂。 */
+    private static void addConversionCatalysts(IRecipeCatalystRegistration registration,
+                                               BlockRegistryObject<?, ?> machine,
+                                               Iterable<BlockRegistryObject<?, ?>> factories) {
+        registration.addRecipeCatalyst(new ItemStack(machine.get()), SourceConversionRecipeCategory.DIRECT_TYPE);
+        for (BlockRegistryObject<?, ?> factory : factories) {
+            registration.addRecipeCatalyst(new ItemStack(factory.get()), SourceConversionRecipeCategory.DIRECT_TYPE);
         }
     }
 }
