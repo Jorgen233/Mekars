@@ -37,7 +37,8 @@ import java.util.Locale;
  * 再用新生魔艺的魔源贴图平铺内腔，最后压上带刻度的表盘（{@code gui/gauge/standard.png}）。
  * 折算值放在悬停 tooltip 里（参考图里没有常驻文字）。由火山/菌丝魔源通道收录的配方在左下角
  * 写明来源类别；三种魔源宝石的固定配方不写。高度压到 62 后右下角被魔源表占用，所以来源文字在左侧。
- * 分类分组的输入槽由 JEI 按候选集合自动显示标签徽标或列表徽标，悬停展开也由 JEI 提供。</p>
+ * 同渠道、同魔源值至少两件的物品放进同一个输入槽；只有一件的保持单条。输入槽的徽标和悬停展开
+ * 由 JEI 按候选集合原生判断。</p>
  */
 public class SourceConversionRecipeCategory implements IRecipeCategory<SourceConversionJeiRecipe> {
 
@@ -132,7 +133,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
 
     /**
      * 配方的稳定 id。本页配方是运行时从物品属性算出的快照，没有原版配方 id，
-     * 单条用物品注册 id 作为身份，分类分组用标签、渠道和魔源值组成的 id 作为身份；
+     * 单条用物品注册 id 作为身份，多候选分组用渠道和魔源值组成的 id 作为身份；
      * JEI 的收藏按这个 id 保存，重建配方后再按它反查。
      */
     @Nullable
@@ -141,13 +142,12 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
         if (recipe.inputs().isEmpty() || recipe.inputs().getFirst().isEmpty()) {
             return null;
         }
-        if (recipe.groupTag() != null) {
-            ResourceLocation tagId = recipe.groupTag().location();
-            String path = "source_conversion/group/" + recipe.channel().name().toLowerCase(Locale.ROOT)
-                    + "/" + tagId.getNamespace() + "/" + tagId.getPath() + "/" + recipe.source();
-            return ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, path);
+        if (recipe.inputs().size() < 2 || recipe.channel() == Channel.FIXED) {
+            return BuiltInRegistries.ITEM.getKey(recipe.inputs().getFirst().getItem());
         }
-        return BuiltInRegistries.ITEM.getKey(recipe.inputs().getFirst().getItem());
+        String path = "source_conversion/group/" + recipe.channel().name().toLowerCase(Locale.ROOT)
+                + "/" + recipe.source();
+        return ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, path);
     }
 
     @Override

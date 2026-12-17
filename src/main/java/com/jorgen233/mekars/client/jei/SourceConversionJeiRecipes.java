@@ -11,44 +11,51 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 「魔源提炼」页的数据源。
  *
- * <p>每次收集都先用 {@link ConverterSourceValues#buildTable()} 算好每个物品的最终结果，
- * 再把常见分类的同值物品合并成多候选输入槽。页面顺序为固定宝石 → 火山分类分组 →
- * 火山单条 → 菌丝食物；固定宝石、火山单条和菌丝食物都按魔源值从低到高排列，值相同时按
- * 物品注册 ID。</p>
+ * <p>每次收集都先用 {@link ConverterSourceValues#buildTable()} 算好每个物品的最终结果。
+ * 固定魔源物品每件一条，按魔源值升序、同值按注册 ID；火山、菌丝分别按最终魔源值归桶，
+ * 桶内同类型物品排在一起，同类型再按物品注册 ID 排列。一个桶至少两件物品时合并成多候选
+ * 输入槽，只有一件时退回普通单条。页面顺序为固定单条 → 火山桶 → 菌丝桶，同一渠道内分组和
+ * 单条都按魔源值升序。</p>
  */
 public final class SourceConversionJeiRecipes {
 
     public static List<SourceConversionJeiRecipe> collect() {
         Map<Item, Conversion> table = ConverterSourceValues.buildTable();
-        SourceConversionGroups.Result grouped = SourceConversionGroups.collect(table);
-        List<SourceConversionJeiRecipe> recipes = new ArrayList<>(table.size());
-        addSingles(recipes, table, grouped.groupedItems(), Channel.FIXED);
-        for (SourceConversionGroups.Group group : grouped.groups()) {
-            recipes.add(new SourceConversionJeiRecipe(group.inputs(), group.source(), group.channel(), group.tag()));
-        }
-        addSingles(recipes, table, grouped.groupedItems(), Channel.VOLCANIC);
-        addSingles(recipes, table, grouped.groupedItems(), Channel.MYCELIAL);
+        List<SourceConversionJeiRecipe> recipes = new ArrayList<>();
+        addSingles(recipes, table, Channel.FIXED);
+        addChannelRecipes(recipes, table, Channel.VOLCANIC);
+        addChannelRecipes(recipes, table, Channel.MYCELIAL);
         return recipes;
     }
 
+    private static void addChannelRecipes(List<SourceConversionJeiRecipe> recipes, Map<Item, Conversion> table,
+                                          Channel channel) {
+        for (SourceConversionGroups.Bucket bucket : SourceConversionGroups.collect(table, channel)) {
+            List<ItemStack> inputs = bucket.inputs();
+            if (inputs.size() >= 2) {
+                recipes.add(new SourceConversionJeiRecipe(inputs, bucket.source(), channel));
+            } else {
+                recipes.add(new SourceConversionJeiRecipe(List.of(inputs.getFirst()), bucket.source(), channel));
+            }
+        }
+    }
+
     private static void addSingles(List<SourceConversionJeiRecipe> recipes, Map<Item, Conversion> table,
-                                   Set<Item> groupedItems, Channel channel) {
+                                   Channel channel) {
         List<Item> items = new ArrayList<>();
         for (Map.Entry<Item, Conversion> entry : table.entrySet()) {
-            if (entry.getValue().channel() != channel || groupedItems.contains(entry.getKey())) {
-                continue;
+            if (entry.getValue().channel() == channel) {
+                items.add(entry.getKey());
             }
-            items.add(entry.getKey());
         }
         items.sort(bySourceThenId(table));
         for (Item item : items) {
             Conversion conversion = table.get(item);
-            recipes.add(new SourceConversionJeiRecipe(List.of(new ItemStack(item)), conversion.source(), channel, null));
+            recipes.add(new SourceConversionJeiRecipe(List.of(new ItemStack(item)), conversion.source(), channel));
         }
     }
 
