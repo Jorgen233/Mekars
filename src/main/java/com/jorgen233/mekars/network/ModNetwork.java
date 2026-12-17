@@ -2,7 +2,6 @@ package com.jorgen233.mekars.network;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.ClientImbuementData;
-import com.jorgen233.mekars.machine.enchanting.SourceEnchantingFactoryTile;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.drygmy.IDrygmyLootNbt;
 import com.jorgen233.mekars.machine.imbuement.IImbuementRecipeHolder;
@@ -194,8 +193,7 @@ public final class ModNetwork {
             if (payload.delta() != 1 && payload.delta() != -1) {
                 return;
             }
-            if (!(player.level().getBlockEntity(payload.pos()) instanceof SourceEnchantingRoomTile tile)
-                    || tile instanceof SourceEnchantingFactoryTile) {
+            if (!(player.level().getBlockEntity(payload.pos()) instanceof SourceEnchantingRoomTile tile)) {
                 return;
             }
             if (!tile.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {

@@ -112,6 +112,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     public static final String NBT_LOCKED = "Locked";
     /** NBT 键：整机单元锁定开关。 */
     public static final String NBT_LOCK_ENABLED = "LockEnabled";
+    /** NBT 键：整机共享的激活红格数量。 */
+    public static final String NBT_ACTIVE_SLOTS = "ActiveSlots";
     /** 整机共享的激活红格数量下限。 */
     public static final int MIN_ACTIVE_SLOTS = 0;
     /** 整机共享的激活红格数量上限，也是默认值。 */
@@ -751,6 +753,30 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         }
     }
 
+    /**
+     * 让激活前缀覆盖实际内容：锁定开启时固定为 8；关闭时若停用格里仍有物品，
+     * 就把数量提高到能覆盖最高非空红格的位置，避免读档后把物品静默隐藏。
+     */
+    private void ensureActiveSlotsCoverContents() {
+        if (lockEnabled) {
+            activeSlotCount = MAX_ACTIVE_SLOTS;
+            return;
+        }
+        if (unitRedSlots == null) {
+            return;
+        }
+        int required = activeSlotCount;
+        for (int unit = 0; unit < unitCount(); unit++) {
+            List<BasicInventorySlot> slots = unitRedSlots.get(unit);
+            for (int slot = 0; slot < slots.size(); slot++) {
+                if (!slots.get(slot).getStack().isEmpty()) {
+                    required = Math.max(required, slot + 1);
+                }
+            }
+        }
+        activeSlotCount = required;
+    }
+
     /** 按当前开关与各单元黄格内容计算应处于锁定态的单元位图。 */
     private int computeLockedMask() {
         if (!lockEnabled || unitReagentSlots == null) {
@@ -835,7 +861,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             outputs.add(unitOutputSlots.get(unit).getStack().copy());
         }
         return new EnchantUpgradeData(provider, redstone, getControlType(), energyContainer, unitProgress.clone(),
-                energySlot, List.of(), List.of(), false, getComponents(), source, lockedMask, lockEnabled,
+                energySlot, List.of(), List.of(), false, getComponents(), source, lockedMask, lockEnabled, activeSlotCount,
                 pedestals, reagents, outputs, jarSlot == null ? ItemStack.EMPTY : jarSlot.getStack().copy());
     }
 
@@ -853,6 +879,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             component.read(data.components, provider);
         }
         lockEnabled = data.lockEnabled;
+        activeSlotCount = lockEnabled ? MAX_ACTIVE_SLOTS
+                : Mth.clamp(data.activeSlotCount, MIN_ACTIVE_SLOTS, MAX_ACTIVE_SLOTS);
         lockedMask = 0;
         // 单元内容按角色搬：单机 1 单元 → 工厂时进第 0 单元，其余单元空着；反过来的多单元内容按单元顺序对齐
         int units = unitCount();
@@ -873,6 +901,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         if (jarSlot != null) {
             jarSlot.setStack(data.jar);
         }
+        // 来源通常已满足不变量；这里防御性保证搬入内容不会落在未激活格里而不可见。
+        ensureActiveSlotsCoverContents();
         setSource(data.source);
         processTicks.invalidate();
         dirtyMask = -1;
@@ -1173,6 +1203,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         tag.putIntArray(NBT_PROGRESS, unitProgress == null ? new int[0] : unitProgress);
         tag.putInt(NBT_LOCKED, lockedMask);
         tag.putBoolean(NBT_LOCK_ENABLED, lockEnabled);
+        tag.putInt(NBT_ACTIVE_SLOTS, activeSlotCount);
     }
 
     @Override
@@ -1180,6 +1211,10 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         setSource(tag.getInt(NBT_SOURCE));
         // 旧数据没有开关字段，沿用原来的默认开启行为；锁定始终由开关与黄格内容重新推出。
         lockEnabled = !tag.contains(NBT_LOCK_ENABLED) || tag.getBoolean(NBT_LOCK_ENABLED);
+        activeSlotCount = tag.contains(NBT_ACTIVE_SLOTS)
+                ? Mth.clamp(tag.getInt(NBT_ACTIVE_SLOTS), MIN_ACTIVE_SLOTS, MAX_ACTIVE_SLOTS)
+                : MAX_ACTIVE_SLOTS;
+        ensureActiveSlotsCoverContents();
         lockedMask = computeLockedMask();
         int[] saved = tag.getIntArray(NBT_PROGRESS);
         if (unitProgress != null) {

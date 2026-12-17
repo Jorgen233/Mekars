@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingFactoryTile;
+import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.menu.SourceEnchantingFactoryContainer;
 import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiDumpButton;
@@ -50,6 +51,8 @@ public class SourceEnchantingFactoryScreen
     /** 幽灵罐蒙层：z 必须比物品渲染的 150 高（方块类物品不吃 alpha）。 */
     private static final int GHOST_VEIL_Z = 200;
     private static final int GHOST_VEIL = 0x99606060;
+    /** 12px 高按钮行，相对原锁定标注整体上移 2px；底边与 y=170 的魔源条之间留 1px。 */
+    private static final int ACTIVE_SLOT_CONTROL_Y = SourceEnchantingFactoryTile.LOCK_LABEL_Y - 4;
 
     /** 左侧栏侧配置页签（带「魔源」页）；必须存字段，关窗时 Mek 通过它复活页签。 */
     @Nullable
@@ -91,6 +94,7 @@ public class SourceEnchantingFactoryScreen
         addRenderableWidget(new GuiDumpButton<>(this, tile, tile.dumpX(), SourceEnchantingFactoryTile.DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
         this.lockTab = addRenderableWidget(new GuiEnchantLockTab(this, tile));
+        addActiveSlotControls();
         // 每个单元一支下行箭头
         for (int unit = 0; unit < tile.getUnitCount(); unit++) {
             final int index = unit;
@@ -125,6 +129,19 @@ public class SourceEnchantingFactoryScreen
                 SourceEnchantingFactoryTile.SLOT_ENERGY_X_FACTORY, SourceEnchantingFactoryTile.SLOT_ENERGY_Y_FACTORY);
     }
 
+    /** 整机只保留中间单元的一套控件，读写整机唯一的共享数量。 */
+    private void addActiveSlotControls() {
+        int centerUnit = tile.getUnitCount() / 2;
+        int centerX = SourceEnchantingFactoryTile.columnX(centerUnit)
+                + SourceEnchantingFactoryTile.COL_WIDTH / 2;
+        int left = GuiEnchantSlotLayout.left(centerX);
+        addRenderableWidget(new GuiEnchantSlotButton(this, left, ACTIVE_SLOT_CONTROL_Y, tile, -1));
+        addRenderableWidget(new GuiEnchantSlotCount(this, GuiEnchantSlotLayout.number(centerX),
+                ACTIVE_SLOT_CONTROL_Y, tile));
+        addRenderableWidget(new GuiEnchantSlotButton(this, GuiEnchantSlotLayout.right(centerX),
+                ACTIVE_SLOT_CONTROL_Y, tile, 1));
+    }
+
     /** 建一个槽底（槽底比物品坐标左上各多 1px）。 */
     private void addSlotWidget(SlotType type, @Nullable SlotOverlay overlay, int slotX, int slotY) {
         GuiSlot widget = new GuiSlot(type, this, slotX - 1, slotY - 1);
@@ -155,6 +172,16 @@ public class SourceEnchantingFactoryScreen
     protected void drawForegroundText(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
         renderTitleText(graphics);
         renderInventoryText(graphics);
+        if (!tile.isLockEnabled()) {
+            for (int unit = 0; unit < tile.getUnitCount(); unit++) {
+                for (int slot = 0; slot < SourceEnchantingRoomTile.RED_SLOT_COUNT; slot++) {
+                    if (!tile.isRedSlotActive(unit, slot)) {
+                        GuiEnchantSlotOverlay.render(graphics,
+                                tile.getRedSlotX(unit, slot), tile.getRedSlotY(unit, slot));
+                    }
+                }
+            }
+        }
         // 锁定框与幽灵罐直接画在前景里：做成控件会吃掉覆盖区域的鼠标点击，槽位就点不动了
         for (int unit = 0; unit < tile.getUnitCount(); unit++) {
             if (tile.isUnitLocked(unit)) {
