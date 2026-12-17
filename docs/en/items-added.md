@@ -4,4 +4,4 @@
 
 - ![Enriched Source Gem](../../src/main/resources/assets/mekars/textures/item/enriched_source_gem.png) Enriched Source Gem
 
-> An Enrichment Chamber can enrich **Source Gems** into **Enriched Source Gems**, and an Enriched Source Gem refines into 4,000 source (*8×* the source of a Source Gem).
+> An Enrichment Chamber can enrich **Source Gems** into **Enriched Source Gems**, and an Enriched Source Gem converts into 4,000 source (*8×* the source of a Source Gem).

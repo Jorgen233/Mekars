@@ -11,7 +11,7 @@
 
 - Configure source in the side configuration so a machine can accept/send source on a single face.
 
-> For example: with the right setup, *the Source Refiner* can output source directly to an adjacent *Source Imbuement Machine*.
+> For example: with the right setup, *the Source Converter* can output source directly to an adjacent *Source Imbuement Machine*.
 
 ## Other Mods
 

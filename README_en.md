@@ -13,7 +13,7 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 - [Items Added](docs/en/items-added.md)
 - [Source Generator](docs/en/source-generator.md)
 - [Source Imbuement Machine & Source Imbuement Factory](docs/en/source-imbuement-machine-and-factory.md)
-- [Source Refiner & Source Refiner Factory](docs/en/source-refiner-and-factory.md)
+- [Source Converter & Source Converter Factory](docs/en/source-converter-and-factory.md)
 - [Source Enchanting Room & Source Enchanting Factory](docs/en/source-enchanting-room-and-factory.md)
 - [Drygmy Simulator & Drygmy Simulation Factory](docs/en/drygmy-simulator-and-factory.md)
 - [Automation](docs/en/automation.md)
@@ -28,7 +28,7 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 | Machine | What it does |
 | :--- | :--- |
 | Source Imbuement Machine | Runs Ars Nouveau imbuement recipes using power and source. *Factory* |
-| Source Refiner | Refines Source Gems, Source Gem Blocks and Enriched Source Gems into source. *Factory* |
+| Source Converter | Converts Source Gems, Source Gem Blocks and Enriched Source Gems into source. *Factory* |
 | Source Enchanting Room | A machine that runs Ars Nouveau Enchanting Apparatus recipes using power and source. *Factory* |
 | Drygmy Simulator | Insert a Containment Jar to produce loot under drygmy rules, consuming source and power. *Factory* |
 | Source Generator | Generates power from source, converting it into FE |
