@@ -46,9 +46,11 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -1183,6 +1185,57 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     // ------------------------------------------------------------------
     // 存档与随身状态
     // ------------------------------------------------------------------
+
+    /**
+     * 取配置卡：在 Mek 的侧配置 / 弹出 / 红石 / 频率等数据之外补上附魔机器自己的两个设置。
+     * 物品、进度、魔源和派生锁定标记不属于配置，不写入卡中。
+     */
+    @Override
+    public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
+        CompoundTag data = super.getConfigurationData(provider, player);
+        data.putBoolean(NBT_LOCK_ENABLED, lockEnabled);
+        data.putInt(NBT_ACTIVE_SLOTS, activeSlotCount);
+        return data;
+    }
+
+    /**
+     * 用配置卡：先让 Mek 写回原有设置，再应用卡里的锁定开关和激活数量。
+     *
+     * <p>缺少自定义字段的旧卡不改这两个设置。新数量小于目标当前可用数量时，先把新停用格里
+     * 的物品退回操作玩家，再写入设置；与手动调少使用同一条退料路径。</p>
+     */
+    @Override
+    public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
+        super.setConfigurationData(provider, player, data);
+        boolean hasLock = data.contains(NBT_LOCK_ENABLED, Tag.TAG_BYTE);
+        boolean hasCount = data.contains(NBT_ACTIVE_SLOTS, Tag.TAG_INT);
+        if ((!hasLock && !hasCount) || !(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        boolean desiredLock = hasLock ? data.getBoolean(NBT_LOCK_ENABLED) : lockEnabled;
+        int desiredCount = hasCount
+                ? Mth.clamp(data.getInt(NBT_ACTIVE_SLOTS), MIN_ACTIVE_SLOTS, MAX_ACTIVE_SLOTS)
+                : activeSlotCount;
+        applyConfigurationSettings(desiredLock, desiredCount, serverPlayer);
+    }
+
+    /** 原子应用卡里的两个设置：先退回新停用格物品，再写开关与数量并刷新派生状态。 */
+    private void applyConfigurationSettings(boolean desiredLock, int desiredCount, ServerPlayer player) {
+        int targetCount = desiredLock ? MAX_ACTIVE_SLOTS
+                : Mth.clamp(desiredCount, MIN_ACTIVE_SLOTS, MAX_ACTIVE_SLOTS);
+        if (targetCount < activeSlotCount) {
+            returnSlotsFrom(targetCount, player);
+        }
+        boolean countChanged = activeSlotCount != targetCount;
+        boolean enabledNow = desiredLock && !lockEnabled;
+        lockEnabled = desiredLock;
+        activeSlotCount = targetCount;
+        if (countChanged || enabledNow) {
+            dirtyMask = -1;
+        }
+        lockedMask = computeLockedMask();
+        setChanged();
+    }
 
     @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
