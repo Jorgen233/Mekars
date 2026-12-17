@@ -18,177 +18,280 @@ import java.util.Set;
  */
 @EventBusSubscriber(modid = MekArsMod.MODID)
 public class Config {
+    private static final String CONFIG_LANG = "mekars.configuration.";
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+
+    // ------------------------------------------------------------------
+    // 通用
+    // ------------------------------------------------------------------
+
+    static {
+        BUILDER
+                .comment("机器与魔源管道共用的设置")
+                .translation(CONFIG_LANG + "general")
+                .push("general");
+    }
+
+    private static final ModConfigSpec.IntValue SOURCE_PER_GEM = BUILDER
+            .comment("一枚 ars_nouveau:source_gem 折算的魔源量（魔源宝石块按四倍计算）")
+            .translation(CONFIG_LANG + "general.source_per_gem")
+            .defineInRange("sourcePerGem", 500, 0, 100_000);
+
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> SOURCE_PIPE_BLACKLIST = BUILDER
+            .comment("魔源管道不连接的方块黑名单（方块注册名）；默认禁用只能进不能出的 Ars 灌注室",
+                    "整合包作者可按方块 ID 增删；留空表示不启用任何黑名单")
+            .translation(CONFIG_LANG + "general.source_pipe_blacklist")
+            .defineListAllowEmpty("sourcePipeBlacklist",
+                    List.of("ars_nouveau:imbuement_chamber"),
+                    () -> "ars_nouveau:imbuement_chamber",
+                    value -> value instanceof String string && ResourceLocation.tryParse(string) != null);
+
+    static {
+        BUILDER.pop();
+    }
+
+    // ------------------------------------------------------------------
+    // 魔源发电机
+    // ------------------------------------------------------------------
+
+    static {
+        BUILDER
+                .comment("魔源发电机的设置")
+                .translation(CONFIG_LANG + "source_generator")
+                .push("sourceGenerator");
+    }
 
     private static final ModConfigSpec.IntValue ENERGY_PER_TICK = BUILDER
             .comment("发电速率（内部焦耳/t；界面 ÷2.5 = 256 FE/t）",
                     "设计口径：恰好带动 1 台默认速度的德格米模拟仓（640 J/t），",
                     "或本模组其余 3 台单机（灌注 / 提炼 / 附魔各 200 J/t，合计 600 J/t）",
                     "每 1 点魔源发多少电 = 本值 ÷ sourcePerTick ÷ 2.5")
+            .translation(CONFIG_LANG + "source_generator.energy_per_tick")
             .defineInRange("energyPerTick", 640, 1, 100_000);
 
     private static final ModConfigSpec.IntValue ENERGY_CAPACITY = BUILDER
             .comment("机器内部能量缓存（内部焦耳；界面 ÷2.5 = 64 kFE），满速 250 tick（12.5 秒）的电量")
+            .translation(CONFIG_LANG + "source_generator.energy_capacity")
             .defineInRange("energyCapacity", 160_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue SOURCE_PER_TICK = BUILDER
             .comment("每 tick 消耗的魔源（Source）；4 × 160 J = 640 J，即每 1 点魔源发 64 FE，",
                     "是灌注一颗魔源宝石成本（32 FE/源）的 2 倍",
                     "调档取 256 的约数才能保住整数收益：8 = 保本、2 = 4 倍")
+            .translation(CONFIG_LANG + "source_generator.source_per_tick")
             .defineInRange("sourcePerTick", 4, 1, 10_000);
 
     private static final ModConfigSpec.IntValue SOURCE_CAPACITY = BUILDER
             .comment("发电机内部魔源缓存上限（Source）；默认 20000，够放 5 颗富集魔源宝石（4,000 × 5）")
+            .translation(CONFIG_LANG + "source_generator.source_capacity")
             .defineInRange("sourceCapacity", 20_000, 100, 1_000_000);
-
-    private static final ModConfigSpec.IntValue SOURCE_PER_GEM = BUILDER
-            .comment("一枚 ars_nouveau:source_gem 折算的魔源量（魔源宝石块按四倍计算）")
-            .defineInRange("sourcePerGem", 500, 0, 100_000);
 
     private static final ModConfigSpec.IntValue SOURCE_MAX_RECEIVE = BUILDER
             .comment("中继器等外部来源单次可推入的魔源上限（ISourceCap#getMaxReceive）；",
                     "默认 1,000,000 等同不限，实际仍受缓存剩余空间限制")
+            .translation(CONFIG_LANG + "source_generator.source_max_receive")
             .defineInRange("sourceMaxReceive", 1_000_000, 1, 1_000_000);
 
-    // ------------------------------------------------------------------
-    // 魔源管道
-    // ------------------------------------------------------------------
-
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> SOURCE_PIPE_BLACKLIST = BUILDER
-            .comment("魔源管道不连接的方块黑名单（方块注册名）；默认禁用只能进不能出的 Ars 灌注室",
-                    "整合包作者可按方块 ID 增删；留空表示不启用任何黑名单")
-            .defineListAllowEmpty("sourcePipeBlacklist",
-                    List.of("ars_nouveau:imbuement_chamber"),
-                    () -> "ars_nouveau:imbuement_chamber",
-                    value -> value instanceof String string && ResourceLocation.tryParse(string) != null);
+    static {
+        BUILDER.pop();
+    }
 
     // ------------------------------------------------------------------
-    // 魔源灌注机（前缀 imbuement*，与发电机的键互不 clamp）
+    // 魔源灌注机
     // ------------------------------------------------------------------
+
+    static {
+        BUILDER
+                .comment("魔源灌注机及各级工厂共用的设置")
+                .translation(CONFIG_LANG + "imbuement")
+                .push("imbuement");
+    }
 
     private static final ModConfigSpec.IntValue IMBUEMENT_PROCESS_TICKS = BUILDER
             .comment("魔源灌注机单次加工耗时（tick）；默认 200 = 10 秒，与 Mek 冶金灌注机一致")
-            .defineInRange("imbuementProcessTicks", 200, 1, 72_000);
+            .translation(CONFIG_LANG + "imbuement.process_ticks")
+            .defineInRange("processTicks", 200, 1, 72_000);
 
     private static final ModConfigSpec.IntValue IMBUEMENT_ENERGY_PER_TICK = BUILDER
             .comment("魔源灌注机加工时每 tick 耗电（内部焦耳/t；界面 ÷2.5 = 80 FE/t）",
                     "200 tick × 200 J = 40,000 J = 16,000 FE/次")
-            .defineInRange("imbuementEnergyPerTick", 200, 1, 100_000);
+            .translation(CONFIG_LANG + "imbuement.energy_per_tick")
+            .defineInRange("energyPerTick", 200, 1, 100_000);
 
     private static final ModConfigSpec.IntValue IMBUEMENT_ENERGY_CAPACITY = BUILDER
             .comment("魔源灌注机内部能量缓存（内部焦耳；界面 ÷2.5 = 16 kFE）")
-            .defineInRange("imbuementEnergyCapacity", 40_000, 1_000, 100_000_000);
+            .translation(CONFIG_LANG + "imbuement.energy_capacity")
+            .defineInRange("energyCapacity", 40_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue IMBUEMENT_SOURCE_CAPACITY = BUILDER
             .comment("魔源灌注机魔源缓存上限（Source）；必须 >= 目标配方的 source，否则该配方无法启动")
-            .defineInRange("imbuementSourceCapacity", 10_000, 100, 1_000_000);
+            .translation(CONFIG_LANG + "imbuement.source_capacity")
+            .defineInRange("sourceCapacity", 10_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue IMBUEMENT_SOURCE_MAX_RECEIVE = BUILDER
             .comment("魔源灌注机单次接收的魔源上限（ISourceCap#getMaxReceive）；",
                     "默认 1,000,000 等同不限，实际仍受缓存剩余空间限制")
-            .defineInRange("imbuementSourceMaxReceive", 1_000_000, 1, 1_000_000);
+            .translation(CONFIG_LANG + "imbuement.source_max_receive")
+            .defineInRange("sourceMaxReceive", 1_000_000, 1, 1_000_000);
+
+    static {
+        BUILDER.pop();
+    }
 
     // ------------------------------------------------------------------
-    // 魔源提炼机与四档魔源提炼工厂（前缀 converter*）
+    // 魔源提炼机与四档魔源提炼工厂
     // ------------------------------------------------------------------
+
+    static {
+        BUILDER
+                .comment("魔源提炼机及各级工厂共用的设置")
+                .translation(CONFIG_LANG + "converter")
+                .push("converter");
+    }
 
     private static final ModConfigSpec.IntValue CONVERTER_PROCESS_TICKS = BUILDER
             .comment("魔源提炼机单件物品的转化耗时（tick）；默认 100 = 5 秒，与 Mek 化学氧化机一致")
-            .defineInRange("converterProcessTicks", 100, 1, 72_000);
+            .translation(CONFIG_LANG + "converter.process_ticks")
+            .defineInRange("processTicks", 100, 1, 72_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_ENERGY_PER_TICK = BUILDER
             .comment("魔源提炼机每 tick 耗电（内部焦耳/t；界面 ÷2.5 = 80 FE/t）",
                     "100 tick × 200 J = 20,000 J = 8,000 FE/件")
-            .defineInRange("converterEnergyPerTick", 200, 1, 100_000);
+            .translation(CONFIG_LANG + "converter.energy_per_tick")
+            .defineInRange("energyPerTick", 200, 1, 100_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_ENERGY_CAPACITY = BUILDER
             .comment("魔源提炼机内部能量缓存；数值单位与 Mek 的 machine-storage.toml 一致（界面按 FE 显示时再换算），"
                     + "80000 与化学氧化机相同，界面显示 32 kFE")
-            .defineInRange("converterEnergyCapacity", 80_000, 1_000, 100_000_000);
+            .translation(CONFIG_LANG + "converter.energy_capacity")
+            .defineInRange("energyCapacity", 80_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_SOURCE_CAPACITY = BUILDER
             .comment("魔源提炼机魔源缓存上限（Source）；工厂按并行槽数放大，单机 10000 可存 2 枚富集魔源宝石")
-            .defineInRange("converterSourceCapacity", 10_000, 100, 1_000_000);
+            .translation(CONFIG_LANG + "converter.source_capacity")
+            .defineInRange("sourceCapacity", 10_000, 100, 1_000_000);
 
     private static final ModConfigSpec.IntValue CONVERTER_SOURCE_MAX_EMIT = BUILDER
             .comment("外部抽取方单次能抽走的魔源上限（ISourceCap#getMaxExtract）；",
                     "Ars 中转器 / ArsEng 直接把它当单次搬运量，默认 1,000,000 等同不限",
                     "不约束自动弹出：弹出按目标剩余容量一 tick 推完，不看本键")
-            .defineInRange("converterSourceMaxEmit", 1_000_000, 1, 1_000_000);
+            .translation(CONFIG_LANG + "converter.source_max_emit")
+            .defineInRange("sourceMaxEmit", 1_000_000, 1, 1_000_000);
+
+    static {
+        BUILDER.pop();
+    }
 
     // ------------------------------------------------------------------
-    // 德格米模拟仓与四档模拟工厂（前缀 drygmy*）
+    // 德格米模拟仓与四档模拟工厂
     // ------------------------------------------------------------------
+
+    static {
+        BUILDER
+                .comment("德格米模拟仓及各级工厂共用的设置")
+                .translation(CONFIG_LANG + "drygmy")
+                .push("drygmy");
+    }
 
     private static final ModConfigSpec.IntValue DRYGMY_PROCESS_TICKS = BUILDER
             .comment("德格米模拟仓单槽单次结算耗时（tick）；默认 1200 = 60 秒")
-            .defineInRange("drygmyProcessTicks", 1_200, 1, 72_000);
+            .translation(CONFIG_LANG + "drygmy.process_ticks")
+            .defineInRange("processTicks", 1_200, 1, 72_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_ENERGY_PER_TICK = BUILDER
             .comment("德格米机器每个运行槽每 tick 耗电（内部焦耳，1 FE = 2.5 J）：640 J = 256 FE/t，",
                     "1200 tick 一轮 ≈ 307,200 FE / 次")
-            .defineInRange("drygmyEnergyPerTick", 640, 1, 100_000);
+            .translation(CONFIG_LANG + "drygmy.energy_per_tick")
+            .defineInRange("energyPerTick", 640, 1, 100_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_ENERGY_CAPACITY = BUILDER
             .comment("单方块模拟仓的能量缓存（内部焦耳，1 FE = 2.5 J）：320,000 J = 128,000 FE；",
                     "工厂按 Mek 工厂公式 max(本值 / 2, 单槽耗电) × 槽数 放大")
-            .defineInRange("drygmyEnergyCapacity", 320_000, 1_000, 100_000_000);
+            .translation(CONFIG_LANG + "drygmy.energy_capacity")
+            .defineInRange("energyCapacity", 320_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_SOURCE_PER_CYCLE = BUILDER
             .comment("德格米机器每个槽每次结算消耗的魔源；与 Ars 的 drygmyManaCost 默认值一致")
-            .defineInRange("drygmySourcePerCycle", 1_000, 0, 1_000_000);
+            .translation(CONFIG_LANG + "drygmy.source_per_cycle")
+            .defineInRange("sourcePerCycle", 1_000, 0, 1_000_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_SOURCE_CAPACITY = BUILDER
             .comment("德格米机器**每个槽**对应的魔源缓存额度；整机容量 = 本值 × 槽数")
-            .defineInRange("drygmySourceCapacity", 10_000, 100, 10_000_000);
+            .translation(CONFIG_LANG + "drygmy.source_capacity")
+            .defineInRange("sourceCapacity", 10_000, 100, 10_000_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_SOURCE_MAX_RECEIVE = BUILDER
             .comment("德格米机器单次接收的魔源上限（ISourceCap#getMaxReceive）；",
                     "默认 1,000,000 等同不限，实际仍受缓存剩余空间限制")
-            .defineInRange("drygmySourceMaxReceive", 1_000_000, 1, 1_000_000);
+            .translation(CONFIG_LANG + "drygmy.source_max_receive")
+            .defineInRange("sourceMaxReceive", 1_000_000, 1, 1_000_000);
 
     private static final ModConfigSpec.IntValue DRYGMY_LOOT_PER_CYCLE = BUILDER
             .comment("德格米机器每个槽每次结算的战利品件数（按物品个数计的物资预算）")
-            .defineInRange("drygmyLootPerCycle", 4, 1, 1_000);
+            .translation(CONFIG_LANG + "drygmy.loot_per_cycle")
+            .defineInRange("lootPerCycle", 4, 1, 1_000);
 
     private static final ModConfigSpec.BooleanValue DRYGMY_LOOT_NBT_DEFAULT = BUILDER
             .comment("新放置的德格米机器是否默认产出带 NBT（词条）的战利品；每台机器可在界面上单独切换")
-            .define("drygmyLootNbtDefault", false);
+            .translation(CONFIG_LANG + "drygmy.loot_nbt_default")
+            .define("lootNbtDefault", false);
 
     private static final ModConfigSpec.DoubleValue DRYGMY_EXP_RATIO = BUILDER
             .comment("经验宝石折算比例；与德格米一致，默认 0.25")
-            .defineInRange("drygmyExpRatio", 0.25D, 0.0D, 1.0D);
+            .translation(CONFIG_LANG + "drygmy.exp_ratio")
+            .defineInRange("expRatio", 0.25D, 0.0D, 1.0D);
 
     private static final ModConfigSpec.BooleanValue DRYGMY_PROFILE_LOG = BUILDER
             .comment("德格米机器的性能打点开关（开发 / 排查用），默认关闭")
-            .define("drygmyProfileLog", false);
+            .translation(CONFIG_LANG + "drygmy.profile_log")
+            .define("profileLog", false);
+
+    static {
+        BUILDER.pop();
+    }
 
     // ------------------------------------------------------------------
-    // 魔源附魔室与附魔工厂（前缀 enchant*）
+    // 魔源附魔室与附魔工厂
     // ------------------------------------------------------------------
+
+    static {
+        BUILDER
+                .comment("魔源附魔室及各级工厂共用的设置")
+                .translation(CONFIG_LANG + "enchanting")
+                .push("enchanting");
+    }
 
     private static final ModConfigSpec.IntValue ENCHANT_PROCESS_TICKS = BUILDER
             .comment("魔源附魔室单个单元一次的加工耗时（tick）；默认 400 = 20 秒")
-            .defineInRange("enchantProcessTicks", 400, 1, 72_000);
+            .translation(CONFIG_LANG + "enchanting.process_ticks")
+            .defineInRange("processTicks", 400, 1, 72_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_ENERGY_PER_TICK = BUILDER
             .comment("魔源附魔室每个运行单元每 tick 耗电（内部焦耳/t；界面 ÷2.5 = 80 FE/t）",
                     "400 tick × 200 J = 80,000 J = 32,000 FE/次")
-            .defineInRange("enchantEnergyPerTick", 200, 1, 100_000);
+            .translation(CONFIG_LANG + "enchanting.energy_per_tick")
+            .defineInRange("energyPerTick", 200, 1, 100_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_ENERGY_CAPACITY = BUILDER
             .comment("单方块魔源附魔室的能量缓存（内部焦耳；界面 ÷2.5 = 16 kFE）；",
                     "工厂按 Mek 工厂公式 max(本值 / 2, 单单元耗电) × 单元数放大")
-            .defineInRange("enchantEnergyCapacity", 40_000, 1_000, 100_000_000);
+            .translation(CONFIG_LANG + "enchanting.energy_capacity")
+            .defineInRange("energyCapacity", 40_000, 1_000, 100_000_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_SOURCE_PER_UNIT = BUILDER
             .comment("每个单元贡献的魔源缓存额度；整机上限 = 本值 × 单元数 + 魔源罐槽提供的容量")
-            .defineInRange("enchantSourcePerUnit", 10_000, 100, 10_000_000);
+            .translation(CONFIG_LANG + "enchanting.source_per_unit")
+            .defineInRange("sourcePerUnit", 10_000, 100, 10_000_000);
 
     private static final ModConfigSpec.IntValue ENCHANT_SOURCE_MAX_RECEIVE = BUILDER
             .comment("魔源附魔室单次接收的魔源上限（ISourceCap#getMaxReceive）；",
                     "默认 1,000,000 等同不限，实际仍受缓存剩余空间限制")
-            .defineInRange("enchantSourceMaxReceive", 1_000_000, 1, 1_000_000);
+            .translation(CONFIG_LANG + "enchanting.source_max_receive")
+            .defineInRange("sourceMaxReceive", 1_000_000, 1, 1_000_000);
+
+    static {
+        BUILDER.pop();
+    }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
