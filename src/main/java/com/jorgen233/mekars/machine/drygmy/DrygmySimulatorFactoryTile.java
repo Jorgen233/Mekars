@@ -8,6 +8,7 @@ import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
+import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -27,6 +28,7 @@ import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
@@ -43,9 +45,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -143,6 +147,23 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     public FactoryTier getTier() {
         FactoryTier tier = Attribute.getTier(getBlockState().getBlock(), FactoryTier.class);
         return tier == null ? FactoryTier.BASIC : tier;
+    }
+
+    /**
+     * 四档德格米模拟工厂属于同一类配置卡来源，允许跨档复制设置。
+     *
+     * <p>本类不继承 Mek 的工厂方块实体，没有 {@code AttributeFactoryType}，不能直接用
+     * {@code MekanismUtils.isSameTypeFactory}；改用本模组已注册的四档工厂方块判断。
+     * 单方块模拟仓不在这个集合里，因此模拟仓与工厂仍不互通。</p>
+     */
+    @Override
+    public boolean isConfigurationDataCompatible(Block sourceBlock) {
+        for (BlockRegistryObject<?, ?> factory : ModBlocks.getDrygmyFactories()) {
+            if (factory.get() == sourceBlock) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private MachineEnergyContainer<DrygmySimulatorFactoryTile> energyContainer;
@@ -732,6 +753,23 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     // ------------------------------------------------------------------
     // 存档
     // ------------------------------------------------------------------
+
+    /** 取配置卡：在 Mek 原有设置之外补上「产出带 NBT 战利品」开关。 */
+    @Override
+    public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
+        CompoundTag data = super.getConfigurationData(provider, player);
+        data.putBoolean(NBT_LOOT_NBT, lootNbt);
+        return data;
+    }
+
+    /** 用配置卡：先写回 Mek 原有设置，再应用 NBT 开关；旧卡没有该字段时保持目标不变。 */
+    @Override
+    public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
+        super.setConfigurationData(provider, player, data);
+        if (data.contains(NBT_LOOT_NBT, Tag.TAG_BYTE)) {
+            setLootNbt(data.getBoolean(NBT_LOOT_NBT));
+        }
+    }
 
     @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

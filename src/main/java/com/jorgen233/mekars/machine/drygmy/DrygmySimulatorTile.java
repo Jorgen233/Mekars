@@ -44,9 +44,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -652,6 +654,23 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     // ------------------------------------------------------------------
     // 存档：物品与能量由 Mek 基类负责，这里只存业务字段
     // ------------------------------------------------------------------
+
+    /** 取配置卡：在 Mek 原有设置之外补上「产出带 NBT 战利品」开关。 */
+    @Override
+    public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
+        CompoundTag data = super.getConfigurationData(provider, player);
+        data.putBoolean(NBT_LOOT_NBT, lootNbt);
+        return data;
+    }
+
+    /** 用配置卡：先写回 Mek 原有设置，再应用 NBT 开关；旧卡没有该字段时保持目标不变。 */
+    @Override
+    public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
+        super.setConfigurationData(provider, player, data);
+        if (data.contains(NBT_LOOT_NBT, Tag.TAG_BYTE)) {
+            setLootNbt(data.getBoolean(NBT_LOOT_NBT));
+        }
+    }
 
     @Override
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
