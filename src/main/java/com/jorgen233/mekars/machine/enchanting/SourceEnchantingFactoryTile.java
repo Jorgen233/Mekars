@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.machine.enchanting;
 
 import com.jorgen233.mekars.Config;
+import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.registry.ModBlockTypes;
 import mekanism.api.math.MathUtils;
 import mekanism.common.tier.FactoryTier;
@@ -111,6 +112,19 @@ public class SourceEnchantingFactoryTile extends SourceEnchantingRoomTile {
         }
         tierCache = FactoryTier.BASIC;
         return tierCache;
+    }
+
+    /**
+     * 四档魔源附魔工厂属于同一类配置卡来源，允许跨档复制设置。
+     *
+     * <p>本类不继承 Mek 的工厂方块实体，也没有 {@code AttributeFactoryType}，不能直接复用
+     * {@code MekanismUtils.isSameTypeFactory}；这里改用本模组已注册的四档工厂方块做同族判断。
+     * 单方块附魔室不在这个集合里，因此附魔室与工厂仍不互通。</p>
+     */
+    @Override
+    public boolean isConfigurationDataCompatible(Block sourceBlock) {
+        return ModBlocks.getSourceEnchantingFactories().stream()
+                .anyMatch(factory -> factory.get() == sourceBlock);
     }
 
     // ------------------------------------------------------------------
