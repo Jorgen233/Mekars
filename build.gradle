@@ -17,6 +17,13 @@ repositories {
             includeGroup 'maven.modrinth'
         }
     }
+    // Nuggets 是 Ars 内置（jarjar）的库，这里只取编译期 API
+    maven {
+        url = uri('https://maven.blamejared.com')
+        content {
+            includeGroup 'com.hollingsworth.nuggets'
+        }
+    }
 }
 
 base {
@@ -149,6 +156,9 @@ dependencies {
 
     // Jade：只用于方块信息面板的魔源条；运行期由 run/mods 或整合包提供，没装时插件类不会被加载
     compileOnly "maven.modrinth:jade:15.10.6+neoforge"
+
+    // Nuggets：准心悬浮提示接口（IWorldTooltipProvider），运行期由 Ars jar 内置的同版本提供
+    compileOnly "com.hollingsworth.nuggets:nuggets-neoforge-1.21.1:1.1.0.48"
 
     // Example mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime

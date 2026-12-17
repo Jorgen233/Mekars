@@ -1,10 +1,10 @@
 package com.jorgen233.mekars.sourcejar;
 
-import com.hollingsworth.arsnouveau.api.client.ITooltipProvider;
 import com.hollingsworth.arsnouveau.api.source.AbstractSourceMachine;
 import com.hollingsworth.arsnouveau.api.source.ISpecialSourceProvider;
 import com.hollingsworth.arsnouveau.api.source.SourceManager;
 import com.hollingsworth.arsnouveau.common.capability.SourceStorage;
+import com.hollingsworth.nuggets.client.overlay.IWorldTooltipProvider;
 import com.jorgen233.mekars.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -20,10 +20,10 @@ import java.util.List;
  * 物品组件的 {@code applyImplicitComponents} / {@code collectImplicitComponents}（破坏 / 放置往返）
  * 全部与 Ars 源罐一致；本类做三件事：按等级给出容量、把容量换算成 {@code fill} 方块状态、
  * 以及把自己登记成 Ars 的「特殊魔源提供者」让附魔装置认得它。
- * 另外实现 Ars 的 {@link ITooltipProvider}，让准心指向罐子时沿用 Ars 的「充满程度：x%」文本；
+ * 另外实现 Nuggets 的 {@link IWorldTooltipProvider}，让准心指向罐子时沿用 Ars 的「充满程度：x%」文本；
  * Jade 面板的容量条由客户端插件单独绘制。</p>
  */
-public class MekarsSourceJarTile extends AbstractSourceMachine implements ITooltipProvider {
+public class MekarsSourceJarTile extends AbstractSourceMachine implements IWorldTooltipProvider {
 
     private final SourceJarTier tier;
 
