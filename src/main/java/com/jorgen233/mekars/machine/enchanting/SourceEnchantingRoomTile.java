@@ -60,6 +60,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * 魔源附魔室的方块实体：{@code mekars:source_enchanting_room}。
@@ -75,7 +76,8 @@ import java.util.List;
  *
  * <p>锁定：开关默认开启；开启时黄格非空即该单元锁定，锁定期间该列红格拒绝自动化插入
  * （玩家不受影响），界面画一圈倒角框并标注「已锁定」。黄格取走即解锁。关闭开关会解除
- * 本机全部单元的锁定，但加工只看黄格是否有试剂。</p>
+ * 本机全部单元的锁定，但加工只看黄格是否有试剂；同时 reagent 槽并入物品输入通道，
+ * 侧配置保留的「额外」通道在锁定关闭期间不再暴露该槽，重新开启后恢复。</p>
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
@@ -146,6 +148,16 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     private List<BasicInventorySlot> unitReagentSlots;
     /** 每个单元的输出槽。 */
     private List<OutputInventorySlot> unitOutputSlots;
+    /** 锁定开启时的输入槽清单：仅有红格。 */
+    private List<IInventorySlot> lockedInputSlots;
+    /** 锁定关闭时的输入槽清单：每单元红格后紧跟该单元的 reagent 槽。 */
+    private List<IInventorySlot> unlockedInputSlots;
+    /** 锁定开启时的输入/输出合并槽清单。 */
+    private List<IInventorySlot> lockedInputOutputSlots;
+    /** 锁定关闭时的输入/输出合并槽清单（输入部分含 reagent）。 */
+    private List<IInventorySlot> unlockedInputOutputSlots;
+    /** 全部 reagent 槽（按单元顺序）。 */
+    private List<IInventorySlot> reagentSlots;
     /** 魔源罐槽：只允许玩家手动放取。 */
     private BasicInventorySlot jarSlot;
     /** 魔源罐与本机器之间的每 tick 搬运额度。 */
@@ -197,18 +209,44 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     public SourceEnchantingRoomTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
         // 槽位与能量容器在 super(...) 期间由 getInitial* 建好，侧配置只能写在这里。
-        // 红格按输入、产物按输出（槽底红 / 蓝框与 IO 角色都按它来），黄格单独挂在 EXTRA 类型下，
-        // 这样「额外通道」在侧配置里就是独立的一行，可以只让某几面收 reagent。
-        List<IInventorySlot> inputs = new ArrayList<>();
-        for (List<BasicInventorySlot> reds : unitRedSlots) {
-            inputs.addAll(reds);
+        // 红格按输入、产物按输出（槽底红 / 蓝框与 IO 角色都按它来），reagent 槽同时登记到
+        // 输入与 EXTRA 两套槽位信息里，由 getSlots() 按锁定开关决定只从哪一边暴露。
+        List<IInventorySlot> baseInputs = new ArrayList<>();
+        List<IInventorySlot> bothInputs = new ArrayList<>();
+        for (int unit = 0; unit < unitRedSlots.size(); unit++) {
+            baseInputs.addAll(unitRedSlots.get(unit));
+            bothInputs.addAll(unitRedSlots.get(unit));
+            bothInputs.add(unitReagentSlots.get(unit));
         }
-        configComponent.setupItemIOConfig(inputs, new ArrayList<>(unitOutputSlots), energySlot, false);
+        List<IInventorySlot> outputs = new ArrayList<>(unitOutputSlots);
+        lockedInputSlots = List.copyOf(baseInputs);
+        unlockedInputSlots = List.copyOf(bothInputs);
+        reagentSlots = new ArrayList<>(unitReagentSlots);
+        List<IInventorySlot> lockedIO = new ArrayList<>(lockedInputSlots);
+        lockedIO.addAll(outputs);
+        lockedInputOutputSlots = List.copyOf(lockedIO);
+        List<IInventorySlot> unlockedIO = new ArrayList<>(unlockedInputSlots);
+        unlockedIO.addAll(outputs);
+        unlockedInputOutputSlots = List.copyOf(unlockedIO);
+
         ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
         if (itemConfig != null) {
-            List<IInventorySlot> reagents = new ArrayList<>(unitReagentSlots);
-            itemConfig.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, false, reagents));
+            SwitchableSlotInfo input = new SwitchableSlotInfo(true, false, unlockedInputSlots,
+                    this::currentInputSlots);
+            itemConfig.addSlotInfo(DataType.INPUT, input);
+            input.useDynamicSlots();
+            itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputs));
+            SwitchableSlotInfo inputOutput = new SwitchableSlotInfo(true, true, unlockedInputOutputSlots,
+                    this::currentInputOutputSlots);
+            itemConfig.addSlotInfo(DataType.INPUT_OUTPUT, inputOutput);
+            inputOutput.useDynamicSlots();
+            SwitchableSlotInfo extra = new SwitchableSlotInfo(true, false, reagentSlots,
+                    this::currentExtraSlots);
+            itemConfig.addSlotInfo(DataType.EXTRA, extra);
+            extra.useDynamicSlots();
+            itemConfig.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, List.of(energySlot)));
         }
+        refreshReagentSlotTypes();
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
         if (energy != null) {
@@ -661,6 +699,40 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     // 锁定
     // ------------------------------------------------------------------
 
+    /** 当前锁定状态下对外暴露的物品输入槽（关闭时每单元红格后附带该单元的 reagent 槽）。 */
+    private List<IInventorySlot> currentInputSlots() {
+        return lockEnabled ? lockedInputSlots : unlockedInputSlots;
+    }
+
+    /** 当前锁定状态下对外暴露的物品输入/输出合并槽。 */
+    private List<IInventorySlot> currentInputOutputSlots() {
+        return lockEnabled ? lockedInputOutputSlots : unlockedInputOutputSlots;
+    }
+
+    /** 当前锁定状态下对外暴露的额外槽；关闭锁定时为空列表但通道选项仍保留。 */
+    private List<IInventorySlot> currentExtraSlots() {
+        return lockEnabled ? reagentSlots : List.of();
+    }
+
+    /** 按锁定开关刷新 reagent 槽在 Mek 侧的容器槽位类型。 */
+    private void refreshReagentSlotTypes() {
+        if (unitReagentSlots == null) {
+            return;
+        }
+        ContainerSlotType type = lockEnabled ? ContainerSlotType.EXTRA : ContainerSlotType.INPUT;
+        for (BasicInventorySlot slot : unitReagentSlots) {
+            slot.setSlotType(type);
+        }
+    }
+
+    /** 锁定开关变化后的统一刷新：槽位类型与邻方物品能力缓存。 */
+    private void refreshLockDependentState() {
+        refreshReagentSlotTypes();
+        if (level != null && !level.isClientSide) {
+            level.invalidateCapabilities(worldPosition);
+        }
+    }
+
     /** 整机单元锁定开关是否开启。 */
     public boolean isLockEnabled() {
         return lockEnabled;
@@ -683,6 +755,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             dirtyMask = -1;
         }
         lockedMask = computeLockedMask();
+        refreshLockDependentState();
         setChanged();
     }
 
@@ -907,6 +980,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         ensureActiveSlotsCoverContents();
         setSource(data.source);
         processTicks.invalidate();
+        refreshLockDependentState();
         dirtyMask = -1;
         setChanged();
     }
@@ -1167,7 +1241,10 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         container.track(SyncableInt.create(this::getSource, this::setSource));
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
-        container.track(SyncableInt.create(() -> lockEnabled ? 1 : 0, value -> lockEnabled = value != 0));
+        container.track(SyncableInt.create(() -> lockEnabled ? 1 : 0, value -> {
+            lockEnabled = value != 0;
+            refreshReagentSlotTypes();
+        }));
         container.track(SyncableInt.create(this::getActiveSlotCount, value -> activeSlotCount = value));
         container.track(SyncableInt.create(this::getLockedMask, value -> lockedMask = value));
         container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
@@ -1234,6 +1311,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             dirtyMask = -1;
         }
         lockedMask = computeLockedMask();
+        refreshLockDependentState();
         setChanged();
     }
 
@@ -1276,5 +1354,30 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             }
         }
         processTicks.invalidate();
+        refreshLockDependentState();
+    }
+
+    /**
+     * 侧配置槽位信息：注册时向容器映射登记全部潜在槽位，运行期按 getSlots() 动态切换暴露清单。
+     */
+    private static final class SwitchableSlotInfo extends InventorySlotInfo {
+
+        private final Supplier<List<IInventorySlot>> dynamicSlots;
+        private boolean dynamic;
+
+        private SwitchableSlotInfo(boolean canInput, boolean canOutput, List<IInventorySlot> allSlots,
+                                   Supplier<List<IInventorySlot>> dynamicSlots) {
+            super(canInput, canOutput, allSlots);
+            this.dynamicSlots = dynamicSlots;
+        }
+
+        private void useDynamicSlots() {
+            dynamic = true;
+        }
+
+        @Override
+        public List<IInventorySlot> getSlots() {
+            return dynamic ? dynamicSlots.get() : super.getSlots();
+        }
     }
 }

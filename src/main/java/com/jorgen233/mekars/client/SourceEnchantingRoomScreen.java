@@ -111,15 +111,14 @@ public class SourceEnchantingRoomScreen
         this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
     }
 
-    /** 8 个红格 + 黄格 + 产物 + 紫框罐槽 + 能量槽，坐标全部取 BE 里的常量。 */
+    /** 8 个红格 + reagent 槽（锁定开启黄框、关闭红框）+ 产物 + 紫框罐槽 + 能量槽，坐标全部取 BE 里的常量。 */
     private void addMachineSlots() {
         for (int y : SourceEnchantingRoomTile.RED_SLOT_YS) {
             for (int x : SourceEnchantingRoomTile.RED_SLOT_XS) {
                 addSlotWidget(SlotType.INPUT, null, x, y);
             }
         }
-        addSlotWidget(SlotType.EXTRA, null,
-                SourceEnchantingRoomTile.SLOT_REAGENT_X, SourceEnchantingRoomTile.SLOT_REAGENT_Y);
+        addReagentSlot(SourceEnchantingRoomTile.SLOT_REAGENT_X, SourceEnchantingRoomTile.SLOT_REAGENT_Y);
         addSlotWidget(SlotType.OUTPUT, null,
                 SourceEnchantingRoomTile.SLOT_OUTPUT_X, SourceEnchantingRoomTile.SLOT_OUTPUT_Y);
         addSlotWidget(SlotType.NORMAL, null,
@@ -146,6 +145,12 @@ public class SourceEnchantingRoomScreen
         }
         addRenderableWidget(widget);
         return widget;
+    }
+
+    /** reagent 槽底：锁定开启时黄框额外槽，关闭时红框输入槽。 */
+    private void addReagentSlot(int slotX, int slotY) {
+        addRenderableWidget(new GuiEnchantReagentSlot(this, slotX - 1, slotY - 1,
+                () -> tile.isLockEnabled() ? SlotType.EXTRA : SlotType.INPUT));
     }
 
     /** 画玩家背包 3 行 + 快捷栏的槽底；坐标必须与容器的背包偏移一致。 */

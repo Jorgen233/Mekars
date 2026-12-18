@@ -110,7 +110,7 @@ public class SourceEnchantingFactoryScreen
         this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
     }
 
-    /** 每列的 8 红格 + 黄格 + 蓝格，外加罐槽与能量槽。 */
+    /** 每列的 8 红格 + reagent 槽（锁定开启黄框、关闭红框）+ 蓝格，外加罐槽与能量槽。 */
     private void addMachineSlots() {
         for (int unit = 0; unit < tile.getUnitCount(); unit++) {
             int columnX = SourceEnchantingFactoryTile.columnX(unit);
@@ -120,7 +120,9 @@ public class SourceEnchantingFactoryScreen
                             SourceEnchantingFactoryTile.GRID_Y + row * SLOT);
                 }
             }
-            addSlotWidget(SlotType.EXTRA, null, columnX + SLOT_OFFSET_X, SourceEnchantingFactoryTile.REAGENT_Y);
+            addRenderableWidget(new GuiEnchantReagentSlot(this, columnX + SLOT_OFFSET_X - 1,
+                    SourceEnchantingFactoryTile.REAGENT_Y - 1,
+                    () -> tile.isLockEnabled() ? SlotType.EXTRA : SlotType.INPUT));
             addSlotWidget(SlotType.OUTPUT, null, columnX + SLOT_OFFSET_X, SourceEnchantingFactoryTile.OUTPUT_Y);
         }
         addSlotWidget(SlotType.NORMAL, null,

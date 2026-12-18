@@ -34,7 +34,10 @@ public final class EnchantSlots {
         return new InputSlot(listener, x, y, locked, active);
     }
 
-    /** 黄格：每格 1 件，插入不限来源（锁定后本格已满），取出只允许玩家。 */
+    /**
+     * reagent 槽：每格 1 件，插入不限来源（锁定后本格已满），取出只允许玩家。
+     * 锁定开启时挂在「额外」通道，关闭时挂在「输入」通道，槽位谓词本身不区分通道。
+     */
     public static BasicInventorySlot reagent(IContentsListener listener, int x, int y) {
         return new ReagentSlot(listener, x, y);
     }
