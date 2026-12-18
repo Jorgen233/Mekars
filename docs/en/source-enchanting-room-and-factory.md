@@ -27,9 +27,18 @@ Go to [Source Enchanting Factory](#source-enchanting-factory)
 
 #### Enchanting Lock
 
+Turn it on or off with the lock tab in the bottom-left corner of the GUI. It is **on** by default.
+
+##### On
+
 - Once the item to enchant is inserted (that is, once the extra slot is not empty), the whole enchanting unit locks. The word "Locked" appears.
 - A locked enchanting unit **no longer accepts** any external automation input, but you can still open the UI and **move items in and out by hand**.
 - When the craft finishes, or when the item to enchant is taken out by hand, the enchanting unit unlocks.
+
+##### Off
+
+- The machine no longer locks the unit when an item to enchant is inserted; instead, a button to set the number of active pedestals appears.
+- With locking off, the original **yellow extra slot** is merged into the **red input slots**. The **Extra** face in the side configuration stops working until the machine's locking mechanic is turned back on.
 
 ### Screenshots
 
@@ -46,6 +55,8 @@ Go to [Source Enchanting Factory](#source-enchanting-factory)
 
 > The UI of the Source Enchanting Room; put a source jar on the left to raise the machine's source buffer cap;<br>put the enchanting pedestal items into the red input slots;<br>put the item to enchant into the yellow extra slot;<br>the result is created in the blue output slots.
 
+> Use the lock tab in the bottom-left corner to turn the machine's locking on or off.
+
 #### Lock Mechanism
 
 ![Source Enchanting Room lock UI](../screenshot/UI_魔源附魔室（锁定）.png)
@@ -54,7 +65,7 @@ Go to [Source Enchanting Factory](#source-enchanting-factory)
 
 ![Source Enchanting Room UI at work](../screenshot/UI_工作中的附魔室.png)
 
-> An enchanting unit that is crafting *Arcanist's Treads*.
+> An enchanting unit that is crafting *Arcanist's Treads*.<br>This enchanting unit has locking turned off, and the number of active pedestals is limited to 4.
 
 ---
 
