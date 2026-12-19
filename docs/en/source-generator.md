@@ -14,7 +14,7 @@
 
 ### Preview
 
-![Source Generator UI](../screenshot/UI_魔源发电机.png)
+![Source Generator UI](../screenshot/UI_魔源发电机_en.png)
 
 > A source generator that consumes *Enriched Source Gems* to produce FE.
 

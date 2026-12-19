@@ -49,11 +49,11 @@
 
 ### Jade
 
-![Jade: Source Relay](../screenshot/Jade_精英魔源中转器.png)
+![Jade: Source Relay](../screenshot/Jade_精英魔源中转器_en.png)
 
 > A source relay that shows both its buffer and its transfer rate.
 
-![Jade: Warper Source Relay](../screenshot/Jade_终极折跃型魔源中转器.png)
+![Jade: Warper Source Relay](../screenshot/Jade_终极折跃型魔源中转器_en.png)
 
 > A source relay that shows only its transfer rate: the Warper.
 
@@ -61,10 +61,10 @@
 
 ### JEI
 
-![Source Relay upgrade](../screenshot/JEI_魔源中转器升级.png)
+![Source Relay upgrade](../screenshot/JEI_魔源中转器升级_en.png)
 
 > The Elite Source Relay recipe in JEI.
 
-![Depositor Source Relay upgrade](../screenshot/JEI_存放型魔源中转器.png)
+![Depositor Source Relay upgrade](../screenshot/JEI_存放型魔源中转器_en.png)
 
 > An Advanced Source Relay: Depositor can be upgraded from a lower-tier Depositor relay, or converted from a Source Relay of the same tier.

@@ -51,7 +51,7 @@ Turn it on or off with the lock tab in the bottom-left corner of the GUI. It is 
 
 #### Interface Design
 
-![Source Enchanting Room UI](../screenshot/UI_魔源附魔室.png)
+![Source Enchanting Room UI](../screenshot/UI_魔源附魔室_en.png)
 
 > The UI of the Source Enchanting Room; put a source jar into the source jar slot on the left to raise the machine's source buffer cap;<br>put the pedestal items into the pedestal slots (red border);<br>put the recipe's center item into the center slot (yellow border);<br>the result is created in the output slots (blue border).
 
@@ -59,11 +59,11 @@ Turn it on or off with the lock tab in the bottom-left corner of the GUI. It is 
 
 #### Lock Mechanism
 
-![Source Enchanting Room lock UI](../screenshot/UI_魔源附魔室（锁定）.png)
+![Source Enchanting Room lock UI](../screenshot/UI_魔源附魔室（锁定）_en.png)
 
 > A locked source enchanting unit; the unit no longer accepts external automation input.
 
-![Source Enchanting Room UI at work](../screenshot/UI_工作中的附魔室.png)
+![Source Enchanting Room UI at work](../screenshot/UI_工作中的附魔室_en.png)
 
 > An enchanting unit that is crafting *Arcanist's Treads*.<br>This enchanting unit has locking turned off, and the number of active pedestal slots is limited to 4.
 
@@ -99,13 +99,13 @@ Go to [Source Enchanting Room](#source-enchanting-room)
 
 #### Interface Design
 
-![Advanced Source Enchanting Factory](../screenshot/UI_高级附魔工厂.png)
+![Advanced Source Enchanting Factory](../screenshot/UI_高级附魔工厂_en.png)
 
 > An Advanced Source Enchanting Factory has 5 enchanting units stacked vertically.
 
 #### Known Limitations
 
-![Factory beyond the screen](../screenshot/UI_超出画面的终极附魔工厂.png)
+![Factory beyond the screen](../screenshot/UI_超出画面的终极附魔工厂_en.png)
 
 > This is the Ultimate Source Enchanting Factory in a small window; it **overflows the screen** on all four sides.<br>Factories of the other tiers overflow at the top and bottom.
 
@@ -127,14 +127,14 @@ Go to [Source Enchanting Room](#source-enchanting-room)
 
 #### JEI
 
-![Enchanted book recipe](../screenshot/JEI_附魔室附魔书配方.png)
+![Enchanted book recipe](../screenshot/JEI_附魔室附魔书配方_en.png)
 
 > The recipe lookup page for the enchanted book.
 
-![Armor upgrade recipe](../screenshot/JEI_附魔室盔甲升级.png)
+![Armor upgrade recipe](../screenshot/JEI_附魔室盔甲升级_en.png)
 
 > The recipe lookup page for magic armor upgrades.
 
-![Addon armor upgrade recipe](../screenshot/JEI_附魔室附属模组盔甲升级.png)
+![Addon armor upgrade recipe](../screenshot/JEI_附魔室附属模组盔甲升级_en.png)
 
 > The recipe lookup page for *Aethermancer's Leggings* from Ars Elemental.<br>Move the mouse over the source bar to check the source cost.

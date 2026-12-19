@@ -27,19 +27,19 @@ Go to [Source Imbuement Factory](#source-imbuement-factory)
 
 #### Interface Design
 
-![Imbuement machine with no recipe selected](../screenshot/UI_未选择配方的灌注机.png)
+![Imbuement machine with no recipe selected](../screenshot/UI_未选择配方的灌注机_en.png)
 
 > The imbuement machine has no recipe selected, so the machine shows a warning.
 
-![Recipe selection window](../screenshot/UI_选择配方窗口.png)
+![Recipe selection window](../screenshot/UI_选择配方窗口_en.png)
 
 > A recipe-selection window that includes *Ars Elemental* recipes.<br>Because some recipes share the same output (for example *Lapis Lazuli* and *Amethyst* can both make *Source Gems*), we draw the ingredients in the bottom-right corner of the output to make picking easier.<br>Hover the mouse over the output to see the recipe's full details.
 
-![Conjuration Essence recipe](../screenshot/UI_召唤之精华.png)
+![Conjuration Essence recipe](../screenshot/UI_召唤之精华_en.png)
 
 > After a recipe is selected (here *Conjuration Essence*), the matching pedestal slots appear; a Starbuncle Charm has already been placed in the image.
 
-![Huge recipe list](../screenshot/UI_灌注机配方测试.png)
+![Huge recipe list](../screenshot/UI_灌注机配方测试_en.png)
 
 > 200 recipes generated in bulk through the *KubeJS* mod. Recipes beyond a single page can be reached with the paging buttons below.
 
@@ -75,7 +75,7 @@ Go to [Source Imbuement Machine](#source-imbuement-machine)
 
 > A Basic Source Imbuement Factory at work.
 
-![Source Imbuement Factory producing Manipulation Essence](../screenshot/UI_生产操纵之精华的灌注工厂.png)
+![Source Imbuement Factory producing Manipulation Essence](../screenshot/UI_生产操纵之精华的灌注工厂_en.png)
 
 > An Ultimate Source Imbuement Factory imbuing Manipulation Essence in bulk.
 
@@ -87,6 +87,6 @@ Go to [Source Imbuement Machine](#source-imbuement-machine)
 
 - The mod adds Mekanism-style JEI recipe entries for the Source Imbuement Machine.
 
-![Air Essence example in JEI](../screenshot/JEI_气之精华.png)
+![Air Essence example in JEI](../screenshot/JEI_气之精华_en.png)
 
 > A recipe example in JEI (Air Essence).

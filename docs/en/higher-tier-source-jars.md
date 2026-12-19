@@ -44,7 +44,7 @@
 
 > An empty Advanced Source Jar.
 
-![Jade: Elite Source Jar](../screenshot/Jade_精英魔源罐.png)
+![Jade: Elite Source Jar](../screenshot/Jade_精英魔源罐_en.png)
 
 > An Elite Source Jar about 1/3 full.
 
@@ -52,6 +52,6 @@
 
 ### JEI
 
-![Ultimate Source Jar upgrade](../screenshot/JEI_终极魔源罐升级.png)
+![Ultimate Source Jar upgrade](../screenshot/JEI_终极魔源罐升级_en.png)
 
 > The Ultimate Source Jar recipe in JEI.

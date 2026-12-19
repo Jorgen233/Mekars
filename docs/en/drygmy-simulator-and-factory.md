@@ -32,7 +32,7 @@ Go to [Drygmy Simulation Factory](#drygmy-simulation-factory)
 
 #### Interface Style
 
-![Drygmy Simulator UI](../screenshot/UI_德格米模拟仓.png)
+![Drygmy Simulator UI](../screenshot/UI_德格米模拟仓_en.png)
 
 > The simulator's UI; click the NBT tab at the bottom-left to turn the machine's NBT item output on or off.
 
@@ -68,23 +68,23 @@ Go to [Drygmy Simulator](#drygmy-simulator)
 
 #### Interface Style
 
-![Basic Drygmy Simulation Factory](../screenshot/UI_基础德格米工厂.png)
-![Ultimate Drygmy Simulation Factory](../screenshot/UI_终极德格米工厂.png)
+![Basic Drygmy Simulation Factory](../screenshot/UI_基础德格米工厂_en.png)
+![Ultimate Drygmy Simulation Factory](../screenshot/UI_终极德格米工厂_en.png)
 
 > *A Basic Drygmy Simulation Factory with the NBT tab closed* and *an Ultimate Drygmy Simulation Factory with the NBT tab open*.
 
 #### Work Panel
 
-![Ultimate Drygmy Simulation Factory with full output](../screenshot/UI_满输出的终极德格米工厂.png)
+![Ultimate Drygmy Simulation Factory with full output](../screenshot/UI_满输出的终极德格米工厂_en.png)
 
 > Even when the output slots have no room left, the factory keeps spending source and FE to simulate. The results are discarded.
 
-![Ultimate Drygmy Simulation Factory with NBT](../screenshot/UI_带NBT的终极德格米工厂.png)
+![Ultimate Drygmy Simulation Factory with NBT](../screenshot/UI_带NBT的终极德格米工厂_en.png)
 
 > A simulation factory with NBT output enabled, producing Tidal Claws in all kinds of colors.
 
 #### Known Limitations
 
-![Factory beyond the screen](../screenshot/UI_小窗口下的终极德格米模拟工厂.png)
+![Factory beyond the screen](../screenshot/UI_小窗口下的终极德格米模拟工厂_en.png)
 
 > This is the Ultimate Drygmy Simulation Factory in a small window; the tabs on its left and right have already gone partly off-screen.

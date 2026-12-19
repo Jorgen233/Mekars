@@ -29,17 +29,17 @@ Go to [Source Refiner Factory](#source-refiner-factory)
 
 #### Interface Design
 
-![Source Refiner UI](../screenshot/UI_魔源提炼机.png)
+![Source Refiner UI](../screenshot/UI_魔源提炼机_en.png)
 
 > A refiner that is extracting source from *Enriched Source Gems*.
 
 ### JEI
 
-![Volcanic Sourcelink recipes merged](../screenshot/JEI_火山魔源整合.png)
+![Volcanic Sourcelink recipes merged](../screenshot/JEI_火山魔源整合_en.png)
 
 > Recipes from the *Volcanic Sourcelink*. Items with the same tag have been collapsed to keep the recipe page from getting too large.
 
-![Mycelial Sourcelink recipes merged](../screenshot/JEI_菌丝魔源整合.png)
+![Mycelial Sourcelink recipes merged](../screenshot/JEI_菌丝魔源整合_en.png)
 
 > Recipes from the *Mycelial Sourcelink*.
 
