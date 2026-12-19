@@ -277,8 +277,6 @@
   "mekars.configuration.drygmy.loot_nbt_default.tooltip": "Whether newly placed Drygmy machines produce loot with NBT (item data) by default. Each machine can toggle this separately in its GUI.",
   "mekars.configuration.drygmy.exp_ratio": "Experience Ratio",
   "mekars.configuration.drygmy.exp_ratio.tooltip": "The experience gem conversion ratio. It matches the Drygmy default of 0.25.",
-  "mekars.configuration.drygmy.profile_log": "Profiling Log",
-  "mekars.configuration.drygmy.profile_log.tooltip": "Enables profiling log output for Drygmy machines (for development and troubleshooting). Off by default.",
   "mekars.configuration.enchanting": "Source Enchanting Room",
   "mekars.configuration.enchanting.tooltip": "Settings shared by the Source Enchanting Room and all its factory tiers.",
   "mekars.configuration.enchanting.process_ticks": "Unit Processing Time",

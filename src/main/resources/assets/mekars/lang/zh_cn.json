@@ -277,8 +277,6 @@
   "mekars.configuration.drygmy.loot_nbt_default.tooltip": "新放置的德格米机器是否默认产出带 NBT（词条）的战利品；每台机器可在界面上单独切换。",
   "mekars.configuration.drygmy.exp_ratio": "经验折算比例",
   "mekars.configuration.drygmy.exp_ratio.tooltip": "经验宝石折算比例；与德格米一致，默认 0.25。",
-  "mekars.configuration.drygmy.profile_log": "性能日志",
-  "mekars.configuration.drygmy.profile_log.tooltip": "德格米机器的性能打点开关（开发 / 排查用），默认关闭。",
   "mekars.configuration.enchanting": "魔源附魔室",
   "mekars.configuration.enchanting.tooltip": "魔源附魔室及各级工厂共用的设置。",
   "mekars.configuration.enchanting.process_ticks": "单元加工耗时",

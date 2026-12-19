@@ -241,11 +241,6 @@ public class Config {
             .translation(CONFIG_LANG + "drygmy.exp_ratio")
             .defineInRange("expRatio", 0.25D, 0.0D, 1.0D);
 
-    private static final ModConfigSpec.BooleanValue DRYGMY_PROFILE_LOG = BUILDER
-            .comment("德格米机器的性能打点开关（开发 / 排查用），默认关闭")
-            .translation(CONFIG_LANG + "drygmy.profile_log")
-            .define("profileLog", false);
-
     static {
         BUILDER.pop();
     }
@@ -357,8 +352,6 @@ public class Config {
     public static boolean drygmyLootNbtDefault = false;
     /** 经验折算比例。 */
     public static double drygmyExpRatio = 0.25D;
-    /** 性能打点开关。 */
-    public static boolean drygmyProfileLog = false;
 
     // ---- 魔源附魔室（静态默认值与 defineInRange 默认值保持一致）----
 
@@ -414,7 +407,6 @@ public class Config {
         drygmyLootPerCycle = DRYGMY_LOOT_PER_CYCLE.get();
         drygmyLootNbtDefault = DRYGMY_LOOT_NBT_DEFAULT.get();
         drygmyExpRatio = DRYGMY_EXP_RATIO.get();
-        drygmyProfileLog = DRYGMY_PROFILE_LOG.get();
 
         enchantProcessTicks = ENCHANT_PROCESS_TICKS.get();
         enchantEnergyPerTick = ENCHANT_ENERGY_PER_TICK.get();
