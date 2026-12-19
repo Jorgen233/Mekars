@@ -5,8 +5,8 @@
 ## Introduction
 
 - The Source Generator is a basic generator added by this mod; it consumes source to produce FE.
-- Put Source Gems, Source Gem Blocks or Enriched Source Gems into it and the Source Generator converts those items straight into source.
-- Put a Source Jar into it and the Source Generator moves the source held in the jar into its own buffer.
+- Put Source Gems, Source Gem Blocks or Enriched Source Gems into the **source input slot** and the Source Generator converts those items straight into source.
+- Put a Source Jar into the **source input slot** and the Source Generator moves the source held in the jar into its own buffer.
 
 > By default the Source Generator consumes *4 source* per game tick and produces *256 FE*.
 

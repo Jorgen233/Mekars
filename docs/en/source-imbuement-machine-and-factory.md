@@ -14,7 +14,7 @@ Go to [Source Imbuement Factory](#source-imbuement-factory)
 ### Special Mechanics
 
 - To use the Source Imbuement Machine you must first pick the current imbuement recipe. The machine cannot work unless a recipe has been set in advance.
-- You pick a recipe from a second-level window that opens when you click the recipe-selection tab. Once a recipe is chosen, the machine opens the pedestal slots that the recipe needs. Place the pedestal items correctly and the machine starts working. Pedestal items take no part in automation input or output.
+- You pick a recipe from a second-level window that opens when you click the recipe-selection tab. Once a recipe is chosen, the machine opens the pedestal slots needed for the recipe's pedestal items. Place the pedestal items correctly and the machine starts working. Pedestal slots take no part in automation input or output.
 
 ### Screenshots
 
@@ -37,7 +37,7 @@ Go to [Source Imbuement Factory](#source-imbuement-factory)
 
 ![Conjuration Essence recipe](../screenshot/UI_召唤之精华.png)
 
-> After a recipe is selected (here *Conjuration Essence*), the matching pedestals appear; a Starbuncle Charm has already been placed in the image.
+> After a recipe is selected (here *Conjuration Essence*), the matching pedestal slots appear; a Starbuncle Charm has already been placed in the image.
 
 ![Huge recipe list](../screenshot/UI_灌注机配方测试.png)
 
@@ -61,7 +61,7 @@ Go to [Source Imbuement Machine](#source-imbuement-machine)
 
 ### Known Limitations
 
-- If an imbuement recipe needs **more than 8** machine slots, the machine will not include that recipe.
+- If an imbuement recipe needs **more than 8** pedestal slots, the machine will not include that recipe.
 
 ### Screenshots
 

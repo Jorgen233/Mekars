@@ -14,7 +14,7 @@ Go to [Source Refiner Factory](#source-refiner-factory)
 ### Special Mechanics
 
 - The Source Refiner integrates the methods the *Volcanic Sourcelink* and the *Mycelial Sourcelink* use to produce source, so it can extract source from burnable items and food.
-- If the refined item leaves something behind (for example *Lava Bucket* -> *Empty Bucket*), the leftover stays in the input slot. (**Note**: if an item yields 2 or more leftover items, there is nowhere to put them, so the machine **will not work**)
+- If the refined item leaves something behind (for example *Lava Bucket* -> *Empty Bucket*), the leftover stays in the main input slot. (**Note**: if an item yields 2 or more leftover items, there is nowhere to put them, so the machine **will not work**)
 
 > Source calculations strictly follow the Ars Nouveau logic. If Ars Nouveau updates its source calculation method, this mod's results may lag behind.
 

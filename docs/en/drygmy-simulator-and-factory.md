@@ -17,7 +17,7 @@ Go to [Drygmy Simulation Factory](#drygmy-simulation-factory)
 - The machine has an **NBT toggle**: click the NBT tab at the bottom-left of the UI to **allow** or **forbid** the simulator from producing items that carry NBT.
 - For an empty Containment Jar, or for a creature that Ars Nouveau marks as blacklisted for the drygmy (an Iron Golem, for example), the simulation unit will not start.
 
-> **Note**: the simulation **does not stop** when there is no room for output inside the simulator; the machine keeps spending FE and source, and the simulated results are discarded outright.
+> **Note**: when the simulator's output slots cannot hold the results, the simulation **does not stop**; the machine keeps spending FE and source, and the simulated results are discarded outright.
 
 ### Screenshots
 
@@ -46,9 +46,9 @@ Go to [Drygmy Simulator](#drygmy-simulator)
 
 - Like the other Mekanism factories, the Drygmy Simulator has 4 tiers of factory upgrade.
 - Use an Installer to upgrade the machine, or upgrade it to the matching tier on a crafting table.
-- Depending on its tier, a factory has 3, 5, 7 or 9 parallel simulation units, and all simulation units share one output area.
+- Depending on its tier, a factory has 3, 5, 7 or 9 parallel simulation units, and all simulation units share one set of output slots.
 
-> **Note**: the simulation units inside one factory are **independent of each other** — putting in several Containment Jars of the same creature only gets you the amount of loot that each slot simulates independently.
+> **Note**: the simulation units inside one factory are **independent of each other** — putting in several Containment Jars of the same creature only gets you the amount of loot that each simulation unit simulates independently.
 
 ### Known Limitations
 
@@ -77,7 +77,7 @@ Go to [Drygmy Simulator](#drygmy-simulator)
 
 ![Ultimate Drygmy Simulation Factory with full output](../screenshot/UI_满输出的终极德格米工厂.png)
 
-> Even when no room is left, the factory keeps spending source and FE to simulate. The results are discarded.
+> Even when the output slots have no room left, the factory keeps spending source and FE to simulate. The results are discarded.
 
 ![Ultimate Drygmy Simulation Factory with NBT](../screenshot/UI_带NBT的终极德格米工厂.png)
 

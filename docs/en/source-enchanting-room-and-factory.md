@@ -19,8 +19,8 @@ Go to [Source Enchanting Factory](#source-enchanting-factory)
 
 #### Source Buffer Stacking
 
-- Some recipes need far more source than the machine's source buffer holds (the Ultimate relay upgrade this mod provides, for example). Put a source jar of any tier inside the machine and the machine's source buffer cap grows by the capacity of the jar you put in.
-- When you take the source jar out, the overflowing source is collected back into the jar, so nothing is wasted.
+- Some recipes need far more source than the machine's source buffer holds (the Ultimate relay upgrade this mod provides, for example). Put a source jar of any tier into the machine's **source jar slot** and the machine's source buffer cap grows by the capacity of the jar you put in.
+- When you take the source jar out of the source jar slot, the overflowing source is collected back into the jar, so nothing is wasted.
 - Put a Creative Source Jar in and the machine's buffer is locked at **2.1G**.
 
 > **Note**: when you replace a larger source jar with a smaller one, the overflowing source is **discarded outright**.
@@ -31,14 +31,14 @@ Turn it on or off with the lock tab in the bottom-left corner of the GUI. It is 
 
 ##### On
 
-- Once the item to enchant is inserted (that is, once the extra slot is not empty), the whole enchanting unit locks. The word "Locked" appears.
+- Once an item is placed in the **center slot**, the whole enchanting unit locks. The word "Locked" appears.
 - A locked enchanting unit **no longer accepts** any external automation input, but you can still open the UI and **move items in and out by hand**.
-- When the craft finishes, or when the item to enchant is taken out by hand, the enchanting unit unlocks.
+- When the craft finishes, or when the item in the center slot is taken out by hand, the enchanting unit unlocks.
 
 ##### Off
 
-- The machine no longer locks the unit when an item to enchant is inserted; instead, a button to set the number of active pedestals appears.
-- With locking off, the original **yellow extra slot** is merged into the **red input slots**. The **Extra** face in the side configuration stops working until the machine's locking mechanic is turned back on.
+- The machine no longer locks the unit when an item is placed in the center slot; instead, a button to set the number of active pedestal slots appears.
+- With locking off, the **center slot** moves from the *Extra* channel into the *Input* channel (its border changes from yellow to red); the *Extra* face in the side configuration stops working until the machine's locking mechanic is turned back on.
 
 ### Screenshots
 
@@ -53,7 +53,7 @@ Turn it on or off with the lock tab in the bottom-left corner of the GUI. It is 
 
 ![Source Enchanting Room UI](../screenshot/UI_魔源附魔室.png)
 
-> The UI of the Source Enchanting Room; put a source jar on the left to raise the machine's source buffer cap;<br>put the enchanting pedestal items into the red input slots;<br>put the item to enchant into the yellow extra slot;<br>the result is created in the blue output slots.
+> The UI of the Source Enchanting Room; put a source jar into the source jar slot on the left to raise the machine's source buffer cap;<br>put the pedestal items into the pedestal slots (red border);<br>put the recipe's center item into the center slot (yellow border);<br>the result is created in the output slots (blue border).
 
 > Use the lock tab in the bottom-left corner to turn the machine's locking on or off.
 
@@ -65,7 +65,7 @@ Turn it on or off with the lock tab in the bottom-left corner of the GUI. It is 
 
 ![Source Enchanting Room UI at work](../screenshot/UI_工作中的附魔室.png)
 
-> An enchanting unit that is crafting *Arcanist's Treads*.<br>This enchanting unit has locking turned off, and the number of active pedestals is limited to 4.
+> An enchanting unit that is crafting *Arcanist's Treads*.<br>This enchanting unit has locking turned off, and the number of active pedestal slots is limited to 4.
 
 ---
 
@@ -101,7 +101,7 @@ Go to [Source Enchanting Room](#source-enchanting-room)
 
 ![Advanced Source Enchanting Factory](../screenshot/UI_高级附魔工厂.png)
 
-> An Advanced Source Enchanting Factory has 5 enchanting units stacked vertically..
+> An Advanced Source Enchanting Factory has 5 enchanting units stacked vertically.
 
 #### Known Limitations
 
