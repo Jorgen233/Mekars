@@ -8,6 +8,7 @@ import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
@@ -155,7 +156,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 每个单元的黄格（reagent）。 */
     private List<BasicInventorySlot> unitReagentSlots;
     /** 每个单元的输出槽。 */
-    private List<BasicInventorySlot> unitOutputSlots;
+    private List<FixedOutputSlot> unitOutputSlots;
     /** 锁定开启时的输入槽清单：仅有红格。 */
     private List<IInventorySlot> lockedInputSlots;
     /** 锁定关闭时的输入槽清单：每单元红格后紧跟该单元的 reagent 槽。 */
@@ -317,7 +318,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         int[] progress = new int[units];
         List<List<BasicInventorySlot>> redsByUnit = new ArrayList<>(units);
         List<BasicInventorySlot> reagents = new ArrayList<>(units);
-        List<BasicInventorySlot> outputs = new ArrayList<>(units);
+        List<FixedOutputSlot> outputs = new ArrayList<>(units);
         for (int unit = 0; unit < units; unit++) {
             // 锁定位的谓词要捕获循环变量，先存一份 effectively-final 的副本
             final int unitIndex = unit;
@@ -594,7 +595,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
                     break;
                 }
             }
-            if (!canOutput(unitOutputSlots.get(unit), result)) {
+            if (!unitOutputSlots.get(unit).canAccept(result)) {
                 unitFlags |= FLAG_OUTPUT_BLOCKED;
                 break;
             }
@@ -724,38 +725,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             remaining.shrink(1);
             reagentSlot.setStackUnchecked(remaining);
         }
-        writeOutput(unitOutputSlots.get(unit), result);
+        unitOutputSlots.get(unit).accept(result);
         source = Math.max(0, source - Math.max(0, recipe.sourceCost()));
         finishedThisTick = true;
-    }
-
-    /** 把产物写进输出槽；输出槽谓词拒绝插入时用 unchecked 兜底，避免「已扣料扣源但产物丢失」。 */
-    private static void writeOutput(BasicInventorySlot slot, ItemStack result) {
-        ItemStack remainder = slot.insertItem(result, Action.EXECUTE, AutomationType.INTERNAL);
-        if (remainder.isEmpty()) {
-            return;
-        }
-        ItemStack current = slot.getStack();
-        ItemStack merged = current.isEmpty() ? remainder.copy() : current.copy();
-        if (!current.isEmpty()) {
-            merged.setCount(Math.min(slot.getLimit(result), current.getCount() + remainder.getCount()));
-        }
-        slot.setStackUnchecked(merged);
-    }
-
-    /** 输出槽能否收下产物（空格，或同物品且未超槽位上限 64）。 */
-    private static boolean canOutput(BasicInventorySlot slot, ItemStack result) {
-        if (result.isEmpty()) {
-            return false;
-        }
-        ItemStack current = slot.getStack();
-        if (current.isEmpty()) {
-            return result.getCount() <= slot.getLimit(result);
-        }
-        if (!ItemStack.isSameItemSameComponents(current, result)) {
-            return false;
-        }
-        return current.getCount() + result.getCount() <= slot.getLimit(result);
     }
 
     /** 按已装速度卡重算单次耗时，已推进的进度按比例换算。 */
