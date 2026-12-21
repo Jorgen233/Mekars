@@ -61,8 +61,9 @@ import java.util.function.Supplier;
  * 魔源附魔室的方块实体：{@code mekars:source_enchanting_room}。
  *
  * <p>把 Ars 附魔装置的配方搬进一台 Mek 风格的电动机器：8 个红格当基座物品、1 个暗橙格（侧配置
- * 「输入2」）当 reagent、1 个蓝格当产物，外带一个魔源罐槽与一条整机共享的魔源缓存。单方块机器
- * 只有 1 个单元，工厂按等级把单元数放大到 3 / 5 / 7 / 9。</p>
+ * 「输入2」）当 reagent、1 个蓝格当产物，外带一个魔源输入槽（侧配置「额外」通道，可放魔源宝石等
+ * 折算物品与源罐）与一条整机共享的魔源缓存。单方块机器只有 1 个单元，工厂按等级把单元数放大到
+ * 3 / 5 / 7 / 9。</p>
  *
  * <p>一次加工的判定与 Ars 原版一致：红格里的非空物品作为一个<b>无序多重集</b>，必须与配方的
  * {@code pedestalItems} 一一对应（每格只算一个基座条目，数量按 1 参与匹配，0 基座的配方也支持），
@@ -102,7 +103,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 蓝框输出槽。 */
     public static final int SLOT_OUTPUT_X = 112;
     public static final int SLOT_OUTPUT_Y = 69;
-    /** 魔源罐槽（槽底用普通槽位）。 */
+    /** 魔源输入槽（侧配置「额外」通道，界面用黄色额外槽底）。 */
     public static final int SLOT_JAR_X = 16;
     public static final int SLOT_JAR_Y = 40;
     /** 绿框能量槽。 */
@@ -161,7 +162,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     private List<IInventorySlot> unlockedInputOutputSlots;
     /** 全部 reagent 槽（按单元顺序）。 */
     private List<IInventorySlot> reagentSlots;
-    /** 魔源罐槽：只允许玩家手动放取。 */
+    /** 魔源输入槽（侧配置「额外」通道）：接受魔源宝石等折算物品与源罐，仅玩家可取出。 */
     private SourceSlot jarSlot;
     /** 魔源缓存（含罐容量模式）。 */
     private SourceCache sourceCache;
@@ -247,6 +248,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
                     this::currentInput2Slots);
             itemConfig.addSlotInfo(DataType.INPUT_2, input2);
             input2.useDynamicSlots();
+            itemConfig.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, false, List.<IInventorySlot>of(jarSlot)));
             itemConfig.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, List.of(energySlot)));
         }
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
@@ -334,8 +336,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         unitReagentSlots = List.copyOf(reagents);
         unitOutputSlots = List.copyOf(outputs);
         unitProgress = progress;
-        jarSlot = builder.addSlot(SourceSlot.jarOnly(listenerForJar(listener),
-                jarSlotX(), jarSlotY(), this::onJarRemoved));
+        jarSlot = builder.addSlot(SourceSlot.sourceInput(listenerForJar(listener),
+                jarSlotX(), jarSlotY(), ContainerSlotType.EXTRA, this::onJarRemoved));
         sourceCache = new SourceCache(jarSlot, true,
                 () -> (long) Config.enchantSourcePerUnit * unitCount(),
                 () -> level != null && level.isClientSide,
@@ -1166,10 +1168,10 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         return SourceFaces.allows(this, side) ? new SidedSourceCap(this, this, side) : null;
     }
 
-    // ---- 罐槽 ----
+    // ---- 魔源输入槽 ----
 
     /**
-     * 罐子内容变化：只把改动转给机器本身。
+     * 魔源槽内容变化：只把改动转给机器本身。
      *
      * <p>这里刻意<b>不做</b>余量夹紧——拿走罐子时要先把溢出装回罐子，夹紧的动作交给
      * {@link #onJarRemoved} 在回灌之后统一处理，否则溢出会在回灌前就被丢掉。</p>

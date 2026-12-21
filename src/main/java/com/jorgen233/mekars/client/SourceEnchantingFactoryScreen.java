@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>版面（{@code art/source-enchanting-factory/}，坐标表见同目录 {@code 界面坐标-工厂.md}）：
  * 每个单元一整列——4 行 × 2 列红格 → 输入2（暗橙）中心格 → 竖向箭头 → 蓝格，列距 48；左上绿框能量槽、
- * 右边缘竖直能量条、左下魔源罐槽、底部横向魔源条 + DUMP；底部玩家背包。</p>
+ * 右边缘竖直能量条、左下额外槽魔源输入槽、底部横向魔源条 + DUMP；底部玩家背包。</p>
  *
  * <p>槽底一律自己画（{@code dynamicSlots = false}），与单方块机器一致：只有这样锁定框与幽灵罐
  * 才能作为前景绘制、不吃掉槽位的鼠标点击。</p>
@@ -129,7 +129,7 @@ public class SourceEnchantingFactoryScreen
                     () -> tile.isLockEnabled() ? SlotType.INPUT_2 : SlotType.INPUT));
             addSlotWidget(SlotType.OUTPUT, null, columnX + SLOT_OFFSET_X, SourceEnchantingFactoryTile.OUTPUT_Y);
         }
-        addSlotWidget(SlotType.NORMAL, null,
+        addSlotWidget(SlotType.EXTRA, null,
                 SourceEnchantingFactoryTile.SLOT_JAR_X_FACTORY, SourceEnchantingFactoryTile.SLOT_JAR_Y_FACTORY);
         addSlotWidget(SlotType.POWER, SlotOverlay.POWER,
                 SourceEnchantingFactoryTile.SLOT_ENERGY_X_FACTORY, SourceEnchantingFactoryTile.SLOT_ENERGY_Y_FACTORY);

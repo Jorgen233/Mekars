@@ -28,11 +28,11 @@ import org.jetbrains.annotations.Nullable;
  * 魔源附魔室的屏幕。
  *
  * <p>版面取自定稿设计图（{@code art/source-enchanting-room/}，坐标表见同目录 {@code 界面坐标.md}）：
- * 左栏一条竖向魔源条、紫框魔源罐槽与 DUMP；中部 2 行 × 4 列红格 → 输入2（暗橙）reagent → 右向进度箭头 →
+ * 左栏一条竖向魔源条、额外槽（黄框）魔源输入槽与 DUMP；中部 2 行 × 4 列红格 → 输入2（暗橙）reagent → 右向进度箭头 →
  * 蓝框输出；右栏绿框能量槽与右边缘能量条；底部玩家背包。</p>
  *
- * <p>槽底全部手工摆放（{@code dynamicSlots} 保持关闭）：Mek 自动摆放只认 {@code SlotType} 里的几种配色，
- * 画不出紫框罐槽，所以统一走 {@link GuiTextureSlot} / {@link GuiSlot}。</p>
+ * <p>槽底全部手工摆放（{@code dynamicSlots} 保持关闭）：锁定框与幽灵罐等覆盖层需要与槽位坐标精确对应，
+ * 所以统一走 {@link GuiTextureSlot} / {@link GuiSlot}。</p>
  */
 public class SourceEnchantingRoomScreen
         extends GuiMekanismTile<SourceEnchantingRoomTile, SourceEnchantingRoomContainer> {
@@ -115,7 +115,7 @@ public class SourceEnchantingRoomScreen
         this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
     }
 
-    /** 8 个红格 + reagent 槽（锁定开启暗橙框、关闭红框）+ 产物 + 紫框罐槽 + 能量槽，坐标全部取 BE 里的常量。 */
+    /** 8 个红格 + reagent 槽（锁定开启暗橙框、关闭红框）+ 产物 + 额外槽魔源输入槽 + 能量槽，坐标全部取 BE 里的常量。 */
     private void addMachineSlots() {
         for (int y : SourceEnchantingRoomTile.RED_SLOT_YS) {
             for (int x : SourceEnchantingRoomTile.RED_SLOT_XS) {
@@ -125,7 +125,7 @@ public class SourceEnchantingRoomScreen
         addReagentSlot(SourceEnchantingRoomTile.SLOT_REAGENT_X, SourceEnchantingRoomTile.SLOT_REAGENT_Y);
         addSlotWidget(SlotType.OUTPUT, null,
                 SourceEnchantingRoomTile.SLOT_OUTPUT_X, SourceEnchantingRoomTile.SLOT_OUTPUT_Y);
-        addSlotWidget(SlotType.NORMAL, null,
+        addSlotWidget(SlotType.EXTRA, null,
                 SourceEnchantingRoomTile.SLOT_JAR_X, SourceEnchantingRoomTile.SLOT_JAR_Y);
         addSlotWidget(SlotType.POWER, SlotOverlay.POWER,
                 SourceEnchantingRoomTile.SLOT_ENERGY_X, SourceEnchantingRoomTile.SLOT_ENERGY_Y);
