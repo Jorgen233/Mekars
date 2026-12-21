@@ -13,6 +13,7 @@ import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
 import com.jorgen233.mekars.machine.source.SourceJarTransferBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
+import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.api.Action;
@@ -75,6 +76,9 @@ import java.util.function.Supplier;
  *
  * <p>强制堆叠：红格与黄格的容量由堆叠档位（1 / 4 / 16 / 64）决定，按档位强制放宽而不是取物品原版上限；
  * 蓝格容量固定 64。堆叠只表示同一套合法摆放能连续重复完成多少次，不会把一个格里的多件拆成多个基座。</p>
+ *
+ * <p>亚刻：每单元每 tick 从 {@code SlotOps.perSlot} 领一份额度，不跨 tick 结转；速度卡把单次耗时
+ * 压到 1 tick 以下时可连续推进并结算多次，由电量和材料封顶。</p>
  *
  * <p>锁定：开关默认开启；开启时黄格非空即该单元锁定，锁定期间该列红格拒绝自动化插入
  * （玩家不受影响），界面画一圈倒角框并标注「已锁定」。黄格取走即解锁。关闭开关会解除
@@ -179,6 +183,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     private int activeSlotCount = MAX_ACTIVE_SLOTS;
     /** 强制堆叠档位：红格与黄格的槽位上限等于它的容量；蓝格产物槽固定为 64。 */
     private EnchantStackMode stackMode = EnchantStackMode.ONE;
+    /** 本 tick 是否有单元真正完成了一次配方（tick 末尾统一标脏一次）。 */
+    private boolean finishedThisTick;
     /** 每个单元当前匹配到的配方（运行期缓存，不持久化）。 */
     private final EnchantingApparatusRecipe[] unitRecipe = new EnchantingApparatusRecipe[16];
     /**
@@ -504,6 +510,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         int newFlags = 0;
         boolean running = false;
         lastUsage = 0L;
+        finishedThisTick = false;
         for (int unit = 0; unit < unitCount(); unit++) {
             int unitFlags = tickUnit(unit);
             newFlags |= unitFlags & (FLAG_NO_ENERGY | FLAG_MISSING_SOURCE | FLAG_OUTPUT_BLOCKED);
@@ -511,6 +518,10 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
                 newFlags |= FLAG_RUNNING;
                 running = true;
             }
+        }
+        if (finishedThisTick) {
+            // 亚刻下可能一 tick 完成多份：统一在这里标脏一次
+            setChanged();
         }
         if (newFlags != flags) {
             flags = newFlags;
@@ -558,27 +569,64 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             // 红石条件不满足：整机暂停，进度保留（红石警告由界面侧判定）
             return 0;
         }
-        if (!canOutput(unitOutputSlots.get(unit), result)) {
-            return FLAG_OUTPUT_BLOCKED;
-        }
-        if (source < Math.max(0, recipe.sourceCost())) {
-            return FLAG_MISSING_SOURCE;
-        }
+        // 亚刻：每单元每 tick 独立领一份额度，用完即弃，不跨 tick 积累。
+        // 档位为 1 时每格只有 1 件，完成一份后必需格变空，循环自然只跑一次。
         long perTick = Math.max(1L, energyContainer.getEnergyPerTick());
-        long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-        if (drained < perTick) {
-            // 抽不满就回滚，绝不凭空涨进度
-            energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
-            return FLAG_NO_ENERGY;
+        int budget = SlotOps.perSlot(this, Config.enchantProcessTicks);
+        int unitFlags = 0;
+        boolean ran = false;
+        for (int step = 0; step < budget; step++) {
+            if (isUnitDirty(unit)) {
+                recipe = resolveRecipe(unit);
+                if (recipe == null) {
+                    if (unitProgress[unit] != 0) {
+                        unitProgress[unit] = 0;
+                        setChanged();
+                    }
+                    break;
+                }
+                result = unitResult[unit];
+                if (result == null || result.isEmpty()) {
+                    if (unitProgress[unit] != 0) {
+                        unitProgress[unit] = 0;
+                        setChanged();
+                    }
+                    break;
+                }
+            }
+            if (!canOutput(unitOutputSlots.get(unit), result)) {
+                unitFlags |= FLAG_OUTPUT_BLOCKED;
+                break;
+            }
+            int sourceCost = Math.max(0, recipe.sourceCost());
+            if (source < sourceCost) {
+                unitFlags |= FLAG_MISSING_SOURCE;
+                break;
+            }
+            long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
+            if (drained < perTick) {
+                // 抽不满就回滚，绝不凭空涨进度
+                energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
+                unitFlags |= FLAG_NO_ENERGY;
+                break;
+            }
+            lastUsage += drained;
+            unitProgress[unit]++;
+            ran = true;
+            // 进度不逐 tick setChanged：完成时统一标一次就够，否则每 tick 都会把区块标脏
+            if (unitProgress[unit] >= getProcessTicks()) {
+                int occupiedBefore = occupiedPedestals(unit);
+                finishRecipe(unit, recipe, result);
+                unitProgress[unit] = 0;
+                // 每个实际占用的红格都扣了 1 件：只要有格子空出来，占用格局就变了，当前配方不再成立。
+                // 没空出来时物品与组件都没变（只少了数量），缓存仍是同一配方，可直接继续吃本 tick 的剩余额度。
+                if (reagentSlot.getStack().isEmpty() || occupiedPedestals(unit) != occupiedBefore) {
+                    break;
+                }
+                dirtyMask &= ~(1 << unit);
+            }
         }
-        lastUsage += perTick;
-        unitProgress[unit]++;
-        // 进度不逐 tick setChanged：完成时与内容变化时各标一次就够，否则每 tick 都会把区块标脏
-        if (unitProgress[unit] >= getProcessTicks()) {
-            finishRecipe(unit, recipe, result);
-            unitProgress[unit] = 0;
-        }
-        return FLAG_RUNNING;
+        return ran ? FLAG_RUNNING | unitFlags : unitFlags;
     }
 
     /**
@@ -612,6 +660,18 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 该单元是否需要重新解析配方。 */
     private boolean isUnitDirty(int unit) {
         return unit >= 0 && unit < 32 && (dirtyMask & (1 << unit)) != 0;
+    }
+
+    /** 该单元当前激活前缀里非空红格的数量（一个格只算一个基座条目）。 */
+    private int occupiedPedestals(int unit) {
+        int occupied = 0;
+        List<BasicInventorySlot> slots = unitRedSlots.get(unit);
+        for (int index = 0; index < activeSlotCount && index < slots.size(); index++) {
+            if (!slots.get(index).getStack().isEmpty()) {
+                occupied++;
+            }
+        }
+        return occupied;
     }
 
     /**
@@ -666,7 +726,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         }
         writeOutput(unitOutputSlots.get(unit), result);
         source = Math.max(0, source - Math.max(0, recipe.sourceCost()));
-        setChanged();
+        finishedThisTick = true;
     }
 
     /** 把产物写进输出槽；输出槽谓词拒绝插入时用 unchecked 兜底，避免「已扣料扣源但产物丢失」。 */
