@@ -3,8 +3,8 @@ package com.jorgen233.mekars.machine.drygmy;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
-import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
@@ -175,13 +175,11 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     private List<OutputInventorySlot> outputSlots;
     /** 魔源槽。 */
     private SourceSlot sourceSlot;
+    /** 魔源缓存（整机共享，不含罐容量模式）。 */
+    private SourceCache sourceCache;
     /** 能量槽。 */
     private EnergyInventorySlot energySlot;
 
-    /** 魔源缓存（整机共享）。 */
-    private int source;
-    /** 界面同步用的魔源上限（服务端每 tick 刷新，客户端只读）。 */
-    private int syncedCapacity = -1;
     /** 各槽进度（tick）。 */
     private int[] progress;
     /** 单槽一次结算所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
@@ -344,7 +342,12 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
             }
         }
         outputSlots = List.copyOf(outputs);
-        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
+        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y,
+                ContainerSlotType.EXTRA, this::onJarRemoved));
+        sourceCache = new SourceCache(sourceSlot, false,
+                () -> (long) Math.max(1, Config.drygmySourceCapacity) * getProcesses(),
+                () -> level != null && level.isClientSide,
+                this::setChanged);
         energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener, SLOT_ENERGY_X, SLOT_ENERGY_Y));
         return builder.build();
     }
@@ -369,22 +372,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         boolean changed = false;
         energySlot.fillContainer();
         // 魔源输入槽：创造源罐锁满缓存，其余物品逐 tick 折算
-        int capacity = computeSourceCapacity();
-        int fed = sourceSlot.feed(source, capacity, level.getGameTime());
-        if (fed != SourceSlot.NOTHING_FED) {
-            source = fed;
-            changed = true;
-        }
-        // 创造源罐被取走后上限回落，溢出部分直接截断
-        if (source > capacity) {
-            source = capacity;
-            changed = true;
-        }
-        // 上限随魔源槽变化，推给客户端供魔源条显示
-        if (capacity != syncedCapacity) {
-            syncedCapacity = capacity;
-            changed = true;
-        }
+        sourceCache.tick(level.getGameTime());
 
         int newFlags = 0;
         boolean running = false;
@@ -423,7 +411,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
                 if (!profile.isRunnable()) {
                     continue;
                 }
-                if (source >= sourcePerCycle) {
+                if (sourceCache.getSource() >= sourcePerCycle) {
                     settle(serverLevel, i, profile);
                     running = true;
                     changed = true;
@@ -463,7 +451,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
                     slotBudget--;
                     spent = true;
                     if (progress[i] >= getProcessTicks()) {
-                        if (source >= sourcePerCycle) {
+                        if (sourceCache.getSource() >= sourcePerCycle) {
                             settle(serverLevel, i, profile);
                         } else {
                             // 进度已满，只差魔源：停在满进度等源，下一步不吃电
@@ -527,7 +515,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
                 insertIntoOutputs(stack);
             }
         }
-        source = Math.max(0, source - Math.max(0, Config.drygmySourcePerCycle));
+        sourceCache.consume(Config.drygmySourcePerCycle);
         progress[index] = 0;
         setChanged();
     }
@@ -646,8 +634,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
             container.track(SyncableInt.create(() -> getProgress(index), value -> progress[index] = value));
         }
         container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
-        container.track(SyncableInt.create(() -> syncedCapacity, value -> syncedCapacity = value));
-        container.track(SyncableInt.create(this::getSource, this::setSource));
+        sourceCache.addContainerTrackers(container);
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
         container.track(SyncableInt.create(this::getEmptyJarMask, value -> emptyJarMask = value));
         container.track(SyncableInt.create(() -> lootNbt ? 1 : 0, value -> lootNbt = value != 0));
@@ -664,31 +651,13 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
 
     @Override
     public int getSource() {
-        return source;
+        return sourceCache.getSource();
     }
 
-    /**
-     * 整机魔源上限：槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}，否则为配置的单槽额度 × 槽数。
-     *
-     * <p>客户端读同步值，因为槽内容只在服务端。</p>
-     */
+    /** 整机魔源上限：槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}，否则为配置的单槽额度 × 槽数。 */
     @Override
     public int getSourceCapacity() {
-        if (level != null && level.isClientSide) {
-            return Math.max(1, syncedCapacity);
-        }
-        return computeSourceCapacity();
-    }
-
-    /** 没有创造源罐时的普通魔源上限。 */
-    private int baseSourceCapacity() {
-        return Math.max(1, Config.drygmySourceCapacity) * getProcesses();
-    }
-
-    /** 服务端实际魔源上限：创造源罐把上限锁到 {@code Integer.MAX_VALUE}。 */
-    private int computeSourceCapacity() {
-        ItemStack stack = sourceSlot == null ? ItemStack.EMPTY : sourceSlot.getStack();
-        return CreativeSourceJar.lockedCapacity(stack, baseSourceCapacity());
+        return sourceCache.getCapacity();
     }
 
     @Override
@@ -711,34 +680,15 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         return 0;
     }
 
-    /**
-     * 写入魔源缓存（服务端越界自动夹紧）。
-     *
-     * <p>客户端只当镜像：容器同步下来的值不夹紧，避免上限还没到、余量先被压小的时序问题。</p>
-     */
+    /** 写入魔源缓存（服务端越界自动夹紧，客户端只做镜像）。 */
     @Override
     public void setSource(int value) {
-        if (level != null && level.isClientSide) {
-            source = Math.max(0, value);
-            return;
-        }
-        int clamped = Mth.clamp(value, 0, getSourceCapacity());
-        if (clamped != source) {
-            source = clamped;
-            setChanged();
-        }
+        sourceCache.setSource(value);
     }
 
     @Override
     public int receiveSource(int amount, boolean simulate) {
-        if (amount <= 0) {
-            return 0;
-        }
-        int accepted = Math.min(Math.min(amount, getMaxReceive()), getSourceCapacity() - source);
-        if (!simulate && accepted > 0) {
-            setSource(source + accepted);
-        }
-        return Math.max(0, accepted);
+        return sourceCache.receive(amount, getMaxReceive(), simulate);
     }
 
     @Override
@@ -748,7 +698,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
 
     @Override
     public boolean canAcceptSource(int amount) {
-        return getSourceCapacity() - source >= amount;
+        return sourceCache.getCapacity() - sourceCache.getSource() >= amount;
     }
 
     @Override
@@ -758,8 +708,12 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
 
     @Override
     public void dump() {
-        setSource(0);
-        setChanged();
+        sourceCache.dump();
+    }
+
+    /** 魔源槽里的源罐被拿走/换掉：交给缓存控制器统一处理。 */
+    private void onJarRemoved(ItemStack removed) {
+        sourceCache.handleJarRemoved(removed);
     }
 
     // ------------------------------------------------------------------
@@ -770,7 +724,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     @Override
     public IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
         return new DrygmyUpgradeData(provider, redstone, getControlType(), energyContainer, progress.clone(),
-                energySlot, List.copyOf(jarSlots), List.copyOf(outputSlots), getComponents(), source, lootNbt);
+                energySlot, List.copyOf(jarSlots), List.copyOf(outputSlots), getComponents(), sourceCache.getSource(), lootNbt);
     }
 
     @Override
@@ -828,7 +782,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
 
     @Override
     protected void writeItemState(CompoundTag tag) {
-        tag.putInt(NBT_SOURCE, source);
+        tag.putInt(NBT_SOURCE, sourceCache.getSource());
         tag.putIntArray(NBT_PROGRESS, progress);
         tag.putBoolean(NBT_LOOT_NBT, lootNbt);
     }

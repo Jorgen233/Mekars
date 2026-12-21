@@ -7,8 +7,8 @@ import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MachineItemState;
 import com.jorgen233.mekars.machine.SideConfigPersistence;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
-import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
@@ -156,13 +156,11 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     private FactoryInputInventorySlot[] inputs;
     private FixedOutputSlot[] outputs;
     private SourceSlot sourceSlot;
+    /** 魔源缓存（不含罐容量模式）。 */
+    private SourceCache sourceCache;
     /** 基座槽：整机共享一组，赋值点同样只在 {@link #getInitialInventory}。 */
     private List<BasicInventorySlot> pedestalSlots;
 
-    /** 魔源缓存。 */
-    private int source;
-    /** 界面同步用的魔源上限（服务端每 tick 刷新，客户端只读）。 */
-    private int syncedCapacity = -1;
     /** 单次加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
     private final ProcessTicks processTicks = new ProcessTicks(Config.imbuementProcessTicks);
     /** 本 tick 从哪一槽开始发额度（每 tick 轮转一格）。 */
@@ -302,7 +300,13 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             processInfoSlots[i] = new ProcessInfo(i, inputSlot, outputSlot, null);
         }
         // 魔源输入槽：只收魔源材料，自动化只允许手动
-        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
+        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y,
+                ContainerSlotType.EXTRA, this::onJarRemoved));
+        sourceCache = new SourceCache(sourceSlot, false,
+                () -> (long) Math.max(1, Config.imbuementSourceCapacity)
+                        * (tier == null ? 1 : Math.max(1, tier.processes)),
+                () -> level != null && level.isClientSide,
+                this::setChanged);
         // 基座槽：整机一组，按配方只启用前 N 格；自动化一律拒绝
         List<BasicInventorySlot> pedestals = new ArrayList<>(PEDESTAL_MAX);
         for (int i = 0; i < PEDESTAL_MAX; i++) {
@@ -610,22 +614,12 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     /** 基座共用一条魔源，魔源槽的进料放在基类的「副燃料」钩子里。 */
     @Override
     protected void handleSecondaryFuel() {
-        int capacity = computeSourceCapacity();
-        int fed = sourceSlot.feed(source, capacity, level.getGameTime());
-        if (fed != SourceSlot.NOTHING_FED) {
-            source = fed;
-            setChanged();
-        }
-        // 创造源罐被取走后上限回落，溢出部分直接截断
-        if (source > capacity) {
-            source = capacity;
-            setChanged();
-        }
-        // 上限随魔源槽变化，推给客户端供魔源条显示
-        if (capacity != syncedCapacity) {
-            syncedCapacity = capacity;
-            setChanged();
-        }
+        sourceCache.tick(level.getGameTime());
+    }
+
+    /** 魔源槽里的源罐被拿走/换掉：交给缓存控制器统一处理。 */
+    private void onJarRemoved(ItemStack removed) {
+        sourceCache.handleJarRemoved(removed);
     }
 
     /** 并行槽逐个推进一次；每个真正运行的槽各扣一次单槽耗电。 */
@@ -647,7 +641,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             if (!pedestalsOk) {
                 newFlags |= FLAG_MISSING_PEDESTALS;
             }
-            boolean sourceOk = source >= recipe.source();
+            boolean sourceOk = sourceCache.getSource() >= recipe.source();
             // 红石条件未满足时整机暂停：不推进进度、不耗电，已有进度保留
             boolean redstoneOk = canFunction();
             // 本 tick 的亚刻额度：Mek 的 operationsPerTick 是**每槽**的量，每个槽各领一份、互不抢占。
@@ -691,7 +685,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
                         // 每轮都要重判：输入还在、基座仍齐、魔源够、输出收得下——少判一样就会刷物品
                         int slotBudget = perSlotOps;
                         while (slotBudget > 0 && progress[i] < getProcessTicks()
-                                && source >= recipe.source()
+                                && sourceCache.getSource() >= recipe.source()
                                 && recipe.input().test(inputs[i].getStack())
                                 && outputs[i].canAccept(recipe.output())) {
                             if (energyContainer.getEnergy() < perTick) {
@@ -744,7 +738,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         if (!result.isEmpty()) {
             outputs[process].accept(result);
         }
-        source = Math.max(0, source - Math.max(0, recipe.source()));
+        sourceCache.consume(recipe.source());
         progress[process] = 0;
         setChanged();
     }
@@ -795,8 +789,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableInt.create(() -> syncedCapacity, value -> syncedCapacity = value));
-        container.track(SyncableInt.create(this::getSource, this::setSource));
+        sourceCache.addContainerTrackers(container);
         container.track(SyncableInt.create(this::getPedestalCount, value -> pedestalCount = value));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
         container.track(SyncableInt.create(this::getSelectedIndex, value -> selectedIndex = value));
@@ -840,7 +833,8 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             pedestals.add(slot.getStack().copy());
         }
         return new ImbuementFactoryUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress, energy,
-                inputSlots, outputSlots, isSorting(), getComponents(), pedestals, selectedRecipeId, source);
+                inputSlots, outputSlots, isSorting(), getComponents(), pedestals, selectedRecipeId,
+                sourceCache.getSource());
     }
 
     @Override
@@ -867,35 +861,16 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
 
     @Override
     public int getSource() {
-        return source;
+        return sourceCache.getSource();
     }
 
     /**
-     * 魔源缓存上限。
-     *
-     * <p>槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}；否则沿用 Mek 工厂的做法：
-     * 单机容量 × 并行槽数 → 基础 30,000 / 高级 50,000 / 精英 70,000 / 终极 90,000
-     * （单方块灌注机仍是配置里的单机值）。客户端读同步值，因为槽内容只在服务端。</p>
+     * 魔源缓存上限：槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}；否则为
+     * 单机容量 × 并行槽数（基础 30,000 / 高级 50,000 / 精英 70,000 / 终极 90,000）。
      */
     @Override
     public int getSourceCapacity() {
-        if (level != null && level.isClientSide) {
-            return Math.max(1, syncedCapacity);
-        }
-        return computeSourceCapacity();
-    }
-
-    /** 没有创造源罐时的普通魔源上限。 */
-    private int baseSourceCapacity() {
-        int base = Math.max(1, Config.imbuementSourceCapacity);
-        int processes = tier == null ? 1 : Math.max(1, tier.processes);
-        return base * processes;
-    }
-
-    /** 服务端实际魔源上限：创造源罐把上限锁到 {@code Integer.MAX_VALUE}。 */
-    private int computeSourceCapacity() {
-        ItemStack stack = sourceSlot == null ? ItemStack.EMPTY : sourceSlot.getStack();
-        return CreativeSourceJar.lockedCapacity(stack, baseSourceCapacity());
+        return sourceCache.getCapacity();
     }
 
     @Override
@@ -914,32 +889,20 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         return SourceFaces.allows(this, side) ? new SidedSourceCap(this, this, side) : null;
     }
 
-    /**
-     * 写入魔源缓存（服务端越界自动夹紧）。
-     *
-     * <p>客户端只当镜像：容器同步下来的值不夹紧，避免上限还没到、余量先被压小的时序问题。</p>
-     */
+    /** 写入魔源缓存（服务端越界自动夹紧，客户端只做镜像）。 */
     @Override
     public void setSource(int value) {
-        if (level != null && level.isClientSide) {
-            source = Math.max(0, value);
-            return;
-        }
-        int clamped = Mth.clamp(value, 0, getSourceCapacity());
-        if (clamped != source) {
-            source = clamped;
-            setChanged();
-        }
+        sourceCache.setSource(value);
     }
 
     @Override
     public void setMaxSource(int value) {
-        setSource(Math.min(source, Math.max(0, value)));
+        sourceCache.setSource(Math.min(sourceCache.getSource(), Math.max(0, value)));
     }
 
     @Override
     public boolean canAcceptSource(int amount) {
-        return amount > 0 && source < getSourceCapacity();
+        return amount > 0 && sourceCache.getSource() < sourceCache.getCapacity();
     }
 
     @Override
@@ -969,18 +932,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
 
     @Override
     public int receiveSource(int amount, boolean simulate) {
-        if (amount <= 0 || !canReceive()) {
-            return 0;
-        }
-        int accepted = Math.min(Math.min(amount, getMaxReceive()), getSourceCapacity() - source);
-        if (accepted <= 0) {
-            return 0;
-        }
-        if (!simulate) {
-            source += accepted;
-            setChanged();
-        }
-        return accepted;
+        return sourceCache.receive(amount, getMaxReceive(), simulate);
     }
 
     @Override
@@ -990,8 +942,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
 
     @Override
     public void dump() {
-        setSource(0);
-        setChanged();
+        sourceCache.dump();
     }
 
     // ------------------------------------------------------------------
@@ -1041,7 +992,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
      * <p>并行槽进度由 Mek 的工厂基类存在方块 NBT 里、不进物品，拆下即丢——与 Mek 自家工厂一致。</p>
      */
     private void writeItemState(CompoundTag tag) {
-        tag.putInt(NBT_SOURCE, source);
+        tag.putInt(NBT_SOURCE, sourceCache.getSource());
         tag.putString(NBT_SELECTED, selectedRecipeId);
     }
 

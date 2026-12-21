@@ -7,16 +7,13 @@ import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
-import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
-import com.jorgen233.mekars.machine.source.SourceJarContents;
-import com.jorgen233.mekars.machine.source.SourceJarTransferBudget;
 import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
-import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -165,9 +162,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 全部 reagent 槽（按单元顺序）。 */
     private List<IInventorySlot> reagentSlots;
     /** 魔源罐槽：只允许玩家手动放取。 */
-    private BasicInventorySlot jarSlot;
-    /** 魔源罐与本机器之间的每 tick 搬运额度。 */
-    private final SourceJarTransferBudget jarTransferBudget = new SourceJarTransferBudget();
+    private SourceSlot jarSlot;
+    /** 魔源缓存（含罐容量模式）。 */
+    private SourceCache sourceCache;
     /** 绿框能量槽。 */
     private EnergyInventorySlot energySlot;
 
@@ -201,10 +198,6 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 上次采用的配方索引代际；{@code /reload} 换代时把所有单元标脏。 */
     private int appliedRecipeGeneration = -1;
 
-    /** 整机共享的魔源缓存。 */
-    private int source;
-    /** 界面同步用的魔源上限（服务端每 tick 刷新，客户端只读）。 */
-    private int syncedCapacity = -1;
     /** 聚合后的状态位。 */
     private int flags;
     /** 上一 tick 的实际耗电（界面能量页签读它）。 */
@@ -343,6 +336,10 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         unitProgress = progress;
         jarSlot = builder.addSlot(SourceSlot.jarOnly(listenerForJar(listener),
                 jarSlotX(), jarSlotY(), this::onJarRemoved));
+        sourceCache = new SourceCache(jarSlot, true,
+                () -> (long) Config.enchantSourcePerUnit * unitCount(),
+                () -> level != null && level.isClientSide,
+                this::setChanged);
         energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener,
                 energySlotX(), energySlotY()));
         return builder.build();
@@ -489,14 +486,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         refreshProcessTicks();
         // 电力槽：把物品里的电灌进机器缓存
         energySlot.fillContainer();
-        // 罐槽：把罐里的魔源倒进整机缓存
-        tickSourceJar();
-        // 上限随罐槽变化，推给客户端供魔源条显示
-        int capacity = computeCapacity();
-        if (capacity != syncedCapacity) {
-            syncedCapacity = capacity;
-            setChanged();
-        }
+        // 罐槽：把罐里的魔源倒进整机缓存，并把上限同步给客户端
+        sourceCache.tick(level.getGameTime());
         // 配方索引只在 RecipeManager 换过之后重建；代际变了就把所有单元标脏重新匹配
         ApparatusRecipes.ensure(level.getRecipeManager());
         int recipeGeneration = ApparatusRecipes.generation();
@@ -597,7 +588,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
                 break;
             }
             int sourceCost = Math.max(0, recipe.sourceCost());
-            if (source < sourceCost) {
+            if (sourceCache.getSource() < sourceCost) {
                 unitFlags |= FLAG_MISSING_SOURCE;
                 break;
             }
@@ -710,7 +701,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         }
         SlotOps.consumeOne(unitReagentSlots.get(unit));
         unitOutputSlots.get(unit).accept(result);
-        source = Math.max(0, source - Math.max(0, recipe.sourceCost()));
+        sourceCache.consume(recipe.sourceCost());
         finishedThisTick = true;
     }
 
@@ -1047,8 +1038,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             outputs.add(unitOutputSlots.get(unit).getStack().copy());
         }
         return new EnchantUpgradeData(provider, redstone, getControlType(), energyContainer, unitProgress.clone(),
-                energySlot, List.of(), List.of(), false, getComponents(), source, lockedMask, lockEnabled, activeSlotCount,
-                getStackMode(), pedestals, reagents, outputs,
+                energySlot, List.of(), List.of(), false, getComponents(), sourceCache.getSource(), lockedMask, lockEnabled,
+                activeSlotCount, getStackMode(), pedestals, reagents, outputs,
                 jarSlot == null ? ItemStack.EMPTY : jarSlot.getStack().copy());
     }
 
@@ -1092,7 +1083,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         }
         // 来源通常已满足不变量；这里防御性保证搬入内容不会落在未激活格里而不可见。
         ensureActiveSlotsCoverContents();
-        setSource(data.source);
+        sourceCache.setSource(data.source);
         processTicks.invalidate();
         refreshLockDependentState();
         dirtyMask = -1;
@@ -1105,54 +1096,27 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
 
     @Override
     public int getSource() {
-        return source;
+        return sourceCache.getSource();
     }
 
     /**
      * 魔源缓存上限：每单元 {@code Config.enchantSourcePerUnit}，整机按单元数放大，再加罐槽里那只罐的容量；
      * 创造源罐直接把上限锁到 {@code Integer.MAX_VALUE}。
-     *
-     * <p>客户端读同步值：机器槽的内容不在客户端方块实体里，界面只能靠服务端每 tick 推过来的值画魔源条。</p>
      */
     @Override
     public int getSourceCapacity() {
-        if (level != null && level.isClientSide) {
-            return Math.max(1, syncedCapacity);
-        }
-        return computeCapacity();
+        return sourceCache.getCapacity();
     }
 
-    /** 服务端实际容量：创造源罐锁到 {@code Integer.MAX_VALUE}，否则为基础容量 + 罐容量。 */
-    private int computeCapacity() {
-        ItemStack jar = jarStack();
-        long total = (long) Config.enchantSourcePerUnit * unitCount() + jarCapacity(jar);
-        return CreativeSourceJar.lockedCapacity(jar, total);
-    }
-
-    /**
-     * 写入魔源缓存（服务端越界自动夹紧）。
-     *
-     * <p>客户端只当镜像：容器同步下来的值不夹紧，避免上限还没到、余量先被压小的时序问题。</p>
-     */
+    /** 写入魔源缓存（服务端越界自动夹紧，客户端只做镜像）。 */
     public void setSource(int value) {
-        if (level != null && level.isClientSide) {
-            source = Math.max(0, value);
-            return;
-        }
-        int clamped = Mth.clamp(value, 0, getSourceCapacity());
-        if (clamped != source) {
-            source = clamped;
-            setChanged();
-        }
+        sourceCache.setSource(value);
     }
 
     /** 界面上的 DUMP 按钮：把魔源缓存清零。 */
     @Override
     public void dump() {
-        if (source != 0) {
-            source = 0;
-            setChanged();
-        }
+        sourceCache.dump();
     }
 
     // ---- ISourceCap：纯消费方，只收不放 ----
@@ -1165,12 +1129,12 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     @Override
     public void setMaxSource(int value) {
         // 容量由配置与罐槽决定，不交给调用方改写
-        setSource(Math.min(source, Math.max(0, value)));
+        sourceCache.setSource(Math.min(sourceCache.getSource(), Math.max(0, value)));
     }
 
     @Override
     public boolean canAcceptSource(int amount) {
-        return amount > 0 && source < getSourceCapacity();
+        return amount > 0 && sourceCache.getSource() < sourceCache.getCapacity();
     }
 
     @Override
@@ -1200,18 +1164,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
 
     @Override
     public int receiveSource(int amount, boolean simulate) {
-        if (amount <= 0) {
-            return 0;
-        }
-        int accepted = Math.min(Math.min(amount, getMaxReceive()), getSourceCapacity() - source);
-        if (accepted <= 0) {
-            return 0;
-        }
-        if (!simulate) {
-            source += accepted;
-            setChanged();
-        }
-        return accepted;
+        return sourceCache.receive(amount, getMaxReceive(), simulate);
     }
 
     @Override
@@ -1227,19 +1180,6 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
 
     // ---- 罐槽 ----
 
-    /** 罐槽当前内容（槽子还没建好时给空栈）。 */
-    private ItemStack jarStack() {
-        return jarSlot == null ? ItemStack.EMPTY : jarSlot.getStack();
-    }
-
-    /** 某只非创造罐能提供的额外容量；创造罐的无限容量由上层的锁满规则单独处理。 */
-    private static int jarCapacity(ItemStack stack) {
-        if (stack.isEmpty() || CreativeSourceJar.is(stack)) {
-            return 0;
-        }
-        return Math.max(0, SourceJarTier.capacityOf(stack));
-    }
-
     /**
      * 罐子内容变化：只把改动转给机器本身。
      *
@@ -1250,77 +1190,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         return base::onContentsChanged;
     }
 
-    /**
-     * 罐子被拿走或换成别的罐时调用。
-     *
-     * <p>拿走（槽里变空）：缓存溢出的部分装回被拿走的那只罐子，装不下的丢弃；
-     * 换罐（罐换罐）：按定稿规则不做溢出检测，直接截断到新上限。</p>
-     *
-     * @param removed 原来那只罐子的物品实例（拿走时就是玩家手里那一个）
-     */
+    /** 罐子被拿走或换成别的罐时调用，具体规则由共享的魔源缓存处理。 */
     private void onJarRemoved(ItemStack removed) {
-        if (removed.isEmpty()) {
-            return;
-        }
-        ItemStack now = jarStack();
-        int capacityAfter = computeCapacity();
-        if (now.isEmpty() && !CreativeSourceJar.is(removed)) {
-            int overflow = source - capacityAfter;
-            if (overflow > 0) {
-                int stored = SourceJarContents.get(removed);
-                int moved = Math.min(overflow, Math.max(0, jarCapacity(removed) - stored));
-                if (moved > 0) {
-                    SourceJarContents.set(removed, stored + moved);
-                    source -= moved;
-                }
-            }
-        }
-        setSource(source);
-        setChanged();
-    }
-
-    /**
-     * 每 tick 把罐子里的魔源倒进机器缓存，每 tick 最多
-     * {@value SourceJarTransferBudget#PER_TICK} 点，直到罐子空或缓存满。
-     *
-     * <p>创造罐直接锁满，不需要搬运。</p>
-     */
-    private void tickSourceJar() {
-        ItemStack jar = jarStack();
-        if (jar.isEmpty()) {
-            return;
-        }
-        if (CreativeSourceJar.is(jar)) {
-            if (source != Integer.MAX_VALUE) {
-                source = Integer.MAX_VALUE;
-                setChanged();
-            }
-            return;
-        }
-        int space = getSourceCapacity() - source;
-        if (space <= 0) {
-            return;
-        }
-        int stored = SourceJarContents.get(jar);
-        if (stored <= 0) {
-            return;
-        }
-        int moved = Math.min(stored, space);
-        moved = jarTransferBudget.take(moved, level.getGameTime());
-        if (moved <= 0) {
-            return;
-        }
-        if (moved >= stored) {
-            SourceJarContents.clear(jar);
-        } else {
-            SourceJarContents.set(jar, stored - moved);
-        }
-        source += moved;
-        // 就地改了罐子的数据组件，通知一次让界面与容器同步跟上
-        if (jarSlot != null) {
-            jarSlot.onContentsChanged();
-        }
-        setChanged();
+        sourceCache.handleJarRemoved(removed);
     }
 
     // ------------------------------------------------------------------
@@ -1330,8 +1202,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.track(SyncableInt.create(() -> syncedCapacity, value -> syncedCapacity = value));
-        container.track(SyncableInt.create(this::getSource, this::setSource));
+        sourceCache.addContainerTrackers(container);
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
         container.track(SyncableInt.create(() -> lockEnabled ? 1 : 0, value -> {
@@ -1435,7 +1306,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 魔源、进度与锁定位图同时进方块存档与物品组件，拆下再放下不丢。 */
     @Override
     protected void writeItemState(CompoundTag tag) {
-        tag.putInt(NBT_SOURCE, source);
+        tag.putInt(NBT_SOURCE, sourceCache.getSource());
         tag.putIntArray(NBT_PROGRESS, unitProgress == null ? new int[0] : unitProgress);
         tag.putInt(NBT_LOCKED, lockedMask);
         tag.putBoolean(NBT_LOCK_ENABLED, lockEnabled);

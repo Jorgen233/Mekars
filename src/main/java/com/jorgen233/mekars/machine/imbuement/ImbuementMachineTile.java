@@ -4,8 +4,8 @@ import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
-import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
@@ -135,6 +135,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     private FixedOutputSlot outputSlot;
     /** 魔源输入槽（宝石 / 宝石块 / 源罐）。 */
     private SourceSlot sourceSlot;
+    /** 魔源缓存（不含罐容量模式）。 */
+    private SourceCache sourceCache;
     /** 电力槽：只接受自身带能量、能往外放电的物品。 */
     private EnergyInventorySlot energySlot;
     /**
@@ -147,10 +149,6 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
      */
     private List<BasicInventorySlot> pedestalSlots;
 
-    /** 魔源缓存。 */
-    private int source;
-    /** 界面同步用的魔源上限（服务端每 tick 刷新，客户端只读）。 */
-    private int syncedCapacity = -1;
     /** 加工进度（tick）。 */
     private int progress;
     /** 单次加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
@@ -238,7 +236,12 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
-        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
+        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y,
+                ContainerSlotType.EXTRA, this::onJarRemoved));
+        sourceCache = new SourceCache(sourceSlot, false,
+                () -> Math.max(1, Config.imbuementSourceCapacity),
+                () -> level != null && level.isClientSide,
+                this::setChanged);
         inputSlot = builder.addSlot(InputInventorySlot.at(this::isValidInput, listener, SLOT_INPUT_X, SLOT_INPUT_Y));
         List<BasicInventorySlot> pedestals = new ArrayList<>(PEDESTAL_MAX);
         for (int i = 0; i < PEDESTAL_MAX; i++) {
@@ -442,22 +445,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         // 电力槽：把物品里的电灌进机器缓存
         energySlot.fillContainer();
         // 魔源输入槽：源罐逐 tick 抽干、宝石 / 宝石块整件折算；创造源罐锁满缓存
-        int capacity = computeSourceCapacity();
-        int fed = sourceSlot.feed(source, capacity, level.getGameTime());
-        if (fed != SourceSlot.NOTHING_FED) {
-            source = fed;
-            changed = true;
-        }
-        // 创造源罐被取走后上限回落，溢出部分直接截断
-        if (source > capacity) {
-            source = capacity;
-            changed = true;
-        }
-        // 上限随魔源槽变化，推给客户端供魔源条显示
-        if (capacity != syncedCapacity) {
-            syncedCapacity = capacity;
-            changed = true;
-        }
+        sourceCache.tick(level.getGameTime());
 
         if (recipe == null) {
             newFlags |= FLAG_NO_RECIPE;
@@ -469,7 +457,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
             boolean inputOk = recipe.input().test(inputSlot.getStack());
             boolean pedestalsOk = pedestalsMatch(recipe);
             boolean outputOk = outputSlot.canAccept(recipe.output());
-            boolean sourceOk = source >= recipe.source();
+            boolean sourceOk = sourceCache.getSource() >= recipe.source();
             if (!inputOk) {
                 newFlags |= FLAG_MISSING_INPUT;
             }
@@ -498,7 +486,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
                     int budget = outOfEnergy ? 0 : SlotOps.perSlot(this, Config.imbuementProcessTicks);
                     while (budget > 0 && progress < getProcessTicks()
                             && recipe.input().test(inputSlot.getStack())
-                            && source >= recipe.source() && outputSlot.canAccept(recipe.output())) {
+                            && sourceCache.getSource() >= recipe.source() && outputSlot.canAccept(recipe.output())) {
                         // 推进一格扣一格的电：抽不满就回滚并中断，绝不凭空涨进度
                         long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
                         if (drained < perTick) {
@@ -553,7 +541,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         if (!result.isEmpty()) {
             outputSlot.accept(result);
         }
-        source = Math.max(0, source - Math.max(0, recipe.source()));
+        sourceCache.consume(recipe.source());
         progress = 0;
         setChanged();
     }
@@ -617,8 +605,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         container.track(SyncableInt.create(this::getProgress, value -> progress = value));
         // 能耗由服务端算，必须同步给客户端，否则能量页签永远读到 0
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
-        container.track(SyncableInt.create(() -> syncedCapacity, value -> syncedCapacity = value));
-        container.track(SyncableInt.create(this::getSource, this::setSource));
+        sourceCache.addContainerTrackers(container);
         container.track(SyncableInt.create(this::getPedestalCount, value -> pedestalCount = value));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
         container.track(SyncableInt.create(this::getSelectedIndex, value -> selectedIndex = value));
@@ -644,7 +631,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
             pedestals.add(slot.getStack().copy());
         }
         return new ImbuementFactoryUpgradeData(provider, redstone, getControlType(), energyContainer, new int[]{progress}, energySlot,
-                List.of(inputSlot), List.of(outputSlot), false, getComponents(), pedestals, selectedRecipeId, source);
+                List.of(inputSlot), List.of(outputSlot), false, getComponents(), pedestals, selectedRecipeId,
+                sourceCache.getSource());
     }
 
     // ------------------------------------------------------------------
@@ -653,31 +641,13 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     @Override
     public int getSource() {
-        return source;
+        return sourceCache.getSource();
     }
 
-    /**
-     * 魔源缓存上限：槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}，否则为配置的单机值。
-     *
-     * <p>客户端读同步值：机器槽的内容不在客户端方块实体里，界面只能靠服务端每 tick 推过来的值画魔源条。</p>
-     */
+    /** 魔源缓存上限：槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}，否则为配置的单机值。 */
     @Override
     public int getSourceCapacity() {
-        if (level != null && level.isClientSide) {
-            return Math.max(1, syncedCapacity);
-        }
-        return computeSourceCapacity();
-    }
-
-    /** 没有创造源罐时的普通魔源上限。 */
-    private int baseSourceCapacity() {
-        return Math.max(1, Config.imbuementSourceCapacity);
-    }
-
-    /** 服务端实际魔源上限：创造源罐把上限锁到 {@code Integer.MAX_VALUE}。 */
-    private int computeSourceCapacity() {
-        ItemStack stack = sourceSlot == null ? ItemStack.EMPTY : sourceSlot.getStack();
-        return CreativeSourceJar.lockedCapacity(stack, baseSourceCapacity());
+        return sourceCache.getCapacity();
     }
 
     /**
@@ -697,33 +667,21 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         return getSourceCapacity();
     }
 
-    /**
-     * 写入魔源缓存（服务端越界自动夹紧）。
-     *
-     * <p>客户端只当镜像：容器同步下来的值不夹紧，避免上限还没到、余量先被压小的时序问题。</p>
-     */
+    /** 写入魔源缓存（服务端越界自动夹紧，客户端只做镜像）。 */
     @Override
     public void setSource(int value) {
-        if (level != null && level.isClientSide) {
-            source = Math.max(0, value);
-            return;
-        }
-        int clamped = Mth.clamp(value, 0, getSourceCapacity());
-        if (clamped != source) {
-            source = clamped;
-            setChanged();
-        }
+        sourceCache.setSource(value);
     }
 
     @Override
     public void setMaxSource(int value) {
         // 只夹紧当前值，不改容量
-        setSource(Math.min(source, Math.max(0, value)));
+        sourceCache.setSource(Math.min(sourceCache.getSource(), Math.max(0, value)));
     }
 
     @Override
     public boolean canAcceptSource(int amount) {
-        return amount > 0 && source < getSourceCapacity();
+        return amount > 0 && sourceCache.getSource() < sourceCache.getCapacity();
     }
 
     @Override
@@ -754,18 +712,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     @Override
     public int receiveSource(int amount, boolean simulate) {
-        if (amount <= 0 || !canReceive()) {
-            return 0;
-        }
-        int accepted = Math.min(Math.min(amount, getMaxReceive()), getSourceCapacity() - source);
-        if (accepted <= 0) {
-            return 0;
-        }
-        if (!simulate) {
-            source += accepted;
-            setChanged();
-        }
-        return accepted;
+        return sourceCache.receive(amount, getMaxReceive(), simulate);
     }
 
     @Override
@@ -776,8 +723,12 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     /** 界面的 DUMP 按钮：把魔源缓存直接清零。 */
     @Override
     public void dump() {
-        setSource(0);
-        setChanged();
+        sourceCache.dump();
+    }
+
+    /** 魔源槽里的源罐被拿走/换掉：交给缓存控制器统一处理。 */
+    private void onJarRemoved(ItemStack removed) {
+        sourceCache.handleJarRemoved(removed);
     }
 
     // ------------------------------------------------------------------
@@ -804,7 +755,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
      */
     @Override
     protected void writeItemState(CompoundTag tag) {
-        tag.putInt(NBT_SOURCE, source);
+        tag.putInt(NBT_SOURCE, sourceCache.getSource());
         tag.putInt(NBT_PROGRESS, progress);
         tag.putString(NBT_SELECTED, selectedRecipeId);
     }

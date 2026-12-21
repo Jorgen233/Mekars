@@ -3,8 +3,8 @@ package com.jorgen233.mekars.machine.drygmy;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
-import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
@@ -161,6 +161,8 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
 
     /** 魔源槽（宝石 / 宝石块 / 富集宝石 / 源罐，逐 tick 自动折算）。 */
     private SourceSlot sourceSlot;
+    /** 魔源缓存（不含罐容量模式）。 */
+    private SourceCache sourceCache;
     /** 生物罐输入槽。 */
     private BasicInventorySlot jarSlot;
     /** 输出格，共享战利品缓存。 */
@@ -168,10 +170,6 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     /** 能量槽。 */
     private EnergyInventorySlot energySlot;
 
-    /** 魔源缓存。 */
-    private int source;
-    /** 界面同步用的魔源上限（服务端每 tick 刷新，客户端只读）。 */
-    private int syncedCapacity = -1;
     /** 加工进度（tick）。 */
     private int progress;
     /** 单次结算所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
@@ -266,7 +264,12 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
-        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
+        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y,
+                ContainerSlotType.EXTRA, this::onJarRemoved));
+        sourceCache = new SourceCache(sourceSlot, false,
+                () -> Math.max(1, Config.drygmySourceCapacity),
+                () -> level != null && level.isClientSide,
+                this::setChanged);
         jarSlot = builder.addSlot(DrygmyJarSlot.create(listener, SLOT_INPUT_X, SLOT_INPUT_Y));
         List<OutputInventorySlot> outputs = new ArrayList<>(OUTPUT_SLOT_COUNT);
         for (int row = 0; row < OUTPUT_YS.length; row++) {
@@ -297,22 +300,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
         boolean changed = false;
         energySlot.fillContainer();
         // 魔源输入槽：创造源罐锁满缓存，其余物品逐 tick 折算
-        int capacity = computeSourceCapacity();
-        int fed = sourceSlot.feed(source, capacity, level.getGameTime());
-        if (fed != SourceSlot.NOTHING_FED) {
-            source = fed;
-            changed = true;
-        }
-        // 创造源罐被取走后上限回落，溢出部分直接截断
-        if (source > capacity) {
-            source = capacity;
-            changed = true;
-        }
-        // 上限随魔源槽变化，推给客户端供魔源条显示
-        if (capacity != syncedCapacity) {
-            syncedCapacity = capacity;
-            changed = true;
-        }
+        sourceCache.tick(level.getGameTime());
 
         int newFlags = 0;
         boolean running = false;
@@ -331,7 +319,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
 
             // 上一 tick 停在「进度已满、只差魔源」的槽先补这次结算：结算本身不再吃额度、不吃电
             if (progress >= getProcessTicks()) {
-                if (source >= sourcePerCycle) {
+                if (sourceCache.getSource() >= sourcePerCycle) {
                     settle(serverLevel, jar);
                     running = true;
                     changed = true;
@@ -354,7 +342,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
                 running = true;
                 changed = true;
                 if (progress >= getProcessTicks()) {
-                    if (source >= sourcePerCycle) {
+                    if (sourceCache.getSource() >= sourcePerCycle) {
                         settle(serverLevel, jar);
                     } else {
                         // 进度已满，只差魔源：停在满进度等源，下一步不吃电
@@ -416,7 +404,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
             }
             insertIntoOutputs(stack);
         }
-        source = Math.max(0, source - Math.max(0, Config.drygmySourcePerCycle));
+        sourceCache.consume(Config.drygmySourcePerCycle);
         progress = 0;
         setChanged();
     }
@@ -543,8 +531,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
         super.addContainerTrackers(container);
         container.track(SyncableInt.create(this::getProgress, value -> progress = value));
         container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
-        container.track(SyncableInt.create(() -> syncedCapacity, value -> syncedCapacity = value));
-        container.track(SyncableInt.create(this::getSource, this::setSource));
+        sourceCache.addContainerTrackers(container);
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
         container.track(SyncableInt.create(() -> emptyJar ? 1 : 0, value -> emptyJar = value != 0));
         container.track(SyncableInt.create(() -> lootNbt ? 1 : 0, value -> lootNbt = value != 0));
@@ -562,31 +549,13 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
 
     @Override
     public int getSource() {
-        return source;
+        return sourceCache.getSource();
     }
 
-    /**
-     * 魔源缓存上限：槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}，否则为配置的单槽值。
-     *
-     * <p>客户端读同步值：机器槽的内容不在客户端方块实体里，界面只能靠服务端每 tick 推过来的值画魔源条。</p>
-     */
+    /** 魔源缓存上限：槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}，否则为配置的单槽值。 */
     @Override
     public int getSourceCapacity() {
-        if (level != null && level.isClientSide) {
-            return Math.max(1, syncedCapacity);
-        }
-        return computeSourceCapacity();
-    }
-
-    /** 没有创造源罐时的普通魔源上限。 */
-    private int baseSourceCapacity() {
-        return Math.max(1, Config.drygmySourceCapacity);
-    }
-
-    /** 服务端实际魔源上限：创造源罐把上限锁到 {@code Integer.MAX_VALUE}。 */
-    private int computeSourceCapacity() {
-        ItemStack stack = sourceSlot == null ? ItemStack.EMPTY : sourceSlot.getStack();
-        return CreativeSourceJar.lockedCapacity(stack, baseSourceCapacity());
+        return sourceCache.getCapacity();
     }
 
     @Override
@@ -610,34 +579,15 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
         return 0;
     }
 
-    /**
-     * 写入魔源缓存（服务端越界自动夹紧）。
-     *
-     * <p>客户端只当镜像：容器同步下来的值不夹紧，避免上限还没到、余量先被压小的时序问题。</p>
-     */
+    /** 写入魔源缓存（服务端越界自动夹紧，客户端只做镜像）。 */
     @Override
     public void setSource(int value) {
-        if (level != null && level.isClientSide) {
-            source = Math.max(0, value);
-            return;
-        }
-        int clamped = Mth.clamp(value, 0, getSourceCapacity());
-        if (clamped != source) {
-            source = clamped;
-            setChanged();
-        }
+        sourceCache.setSource(value);
     }
 
     @Override
     public int receiveSource(int amount, boolean simulate) {
-        if (amount <= 0) {
-            return 0;
-        }
-        int accepted = Math.min(Math.min(amount, getMaxReceive()), getSourceCapacity() - source);
-        if (!simulate && accepted > 0) {
-            setSource(source + accepted);
-        }
-        return Math.max(0, accepted);
+        return sourceCache.receive(amount, getMaxReceive(), simulate);
     }
 
     @Override
@@ -647,7 +597,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
 
     @Override
     public boolean canAcceptSource(int amount) {
-        return getSourceCapacity() - source >= amount;
+        return sourceCache.getCapacity() - sourceCache.getSource() >= amount;
     }
 
     @Override
@@ -657,8 +607,12 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
 
     @Override
     public void dump() {
-        setSource(0);
-        setChanged();
+        sourceCache.dump();
+    }
+
+    /** 魔源槽里的源罐被拿走/换掉：交给缓存控制器统一处理。 */
+    private void onJarRemoved(ItemStack removed) {
+        sourceCache.handleJarRemoved(removed);
     }
 
     // ------------------------------------------------------------------
@@ -669,7 +623,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     @Override
     public IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
         return new DrygmyUpgradeData(provider, redstone, getControlType(), energyContainer, new int[]{progress},
-                energySlot, List.of(jarSlot), List.copyOf(outputSlots), getComponents(), source, lootNbt);
+                energySlot, List.of(jarSlot), List.copyOf(outputSlots), getComponents(), sourceCache.getSource(), lootNbt);
     }
 
     @Override
@@ -731,7 +685,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     /** 魔源 / 进度 / NBT 开关同时写进方块存档与物品组件（{@code mekars:machine_state}）。 */
     @Override
     protected void writeItemState(CompoundTag tag) {
-        tag.putInt(NBT_SOURCE, source);
+        tag.putInt(NBT_SOURCE, sourceCache.getSource());
         tag.putInt(NBT_PROGRESS, progress);
         tag.putBoolean(NBT_LOOT_NBT, lootNbt);
     }

@@ -53,6 +53,9 @@ public final class SourceSlot extends BasicInventorySlot {
     /** 魔源罐与本机器之间的每 tick 搬运额度。 */
     private final SourceJarTransferBudget jarTransferBudget = new SourceJarTransferBudget();
 
+    /** 是否仅收源罐的槽（附魔室）；影响源罐抽空后是移除组件还是写 0。 */
+    private final boolean jarOnly;
+
     /** 源罐被拿走 / 换掉时的回调；为 null 表示该机器不关心离槽事件。 */
     @Nullable
     private final Consumer<ItemStack> onJarRemoved;
@@ -89,6 +92,7 @@ public final class SourceSlot extends BasicInventorySlot {
                 (stack, automationType) -> jarOnly ? automationType == AutomationType.MANUAL : isSourceItem(stack),
                 jarOnly ? SourceSlot::isEnchantingRoomJar : SourceSlot::isSourceItem,
                 listener, x, y);
+        this.jarOnly = jarOnly;
         this.onJarRemoved = onJarRemoved;
         this.jarDetector = jarOnly ? SourceSlot::isEnchantingRoomJar : SourceSlot::isSourceContainer;
     }
@@ -169,7 +173,17 @@ public final class SourceSlot extends BasicInventorySlot {
                 return NOTHING_FED;
             }
             // 抽空后空罐仍留在槽里，由玩家自己取回
-            setJarAmount(jarAmount - moved);
+            if (moved >= jarAmount) {
+                if (jarOnly) {
+                    // 附魔室的罐槽沿用「抽空即移除存量组件」，空罐物品保持干净
+                    SourceJarContents.clear(stack);
+                    onContentsChanged();
+                } else {
+                    setJarAmount(0);
+                }
+            } else {
+                setJarAmount(jarAmount - moved);
+            }
             return current + moved;
         }
         int value = getConversionValue(stack);
