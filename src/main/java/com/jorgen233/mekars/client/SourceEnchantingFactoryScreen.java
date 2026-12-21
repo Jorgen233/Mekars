@@ -63,6 +63,9 @@ public class SourceEnchantingFactoryScreen
     /** 左侧栏单元锁定开关页签；一个开关控制本机全部单元。 */
     @Nullable
     private GuiEnchantLockTab lockTab;
+    /** 左侧栏强制堆叠档位页签；一个档位控制本机全部单元。 */
+    @Nullable
+    private GuiEnchantStackTab stackTab;
     /** 幽灵罐用的 Ars 源罐物品（客户端侧缓存）。 */
     @Nullable
     private ItemStack jarGhost;
@@ -94,6 +97,7 @@ public class SourceEnchantingFactoryScreen
         addRenderableWidget(new GuiDumpButton<>(this, tile, tile.dumpX(), SourceEnchantingFactoryTile.DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
         this.lockTab = addRenderableWidget(new GuiEnchantLockTab(this, tile));
+        this.stackTab = addRenderableWidget(new GuiEnchantStackTab(this, tile));
         addActiveSlotControls();
         // 每个单元一支下行箭头
         for (int unit = 0; unit < tile.getUnitCount(); unit++) {

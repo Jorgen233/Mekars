@@ -31,7 +31,6 @@ import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
-import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
@@ -70,9 +69,12 @@ import java.util.function.Supplier;
  * 工厂按等级把单元数放大到 3 / 5 / 7 / 9。</p>
  *
  * <p>一次加工的判定与 Ars 原版一致：红格里的非空物品作为一个<b>无序多重集</b>，必须与配方的
- * {@code pedestalItems} 一一对应（每格 1 件，0 基座的配方也支持），黄格物品必须通过配方的
- * {@code reagent}。结算走 {@code recipe.assemble(...)}，因此本模组那几条改写了 assemble 的
- * 附魔装置配方（魔源罐 / 中转器逐档升级）也能正确搬运内容。</p>
+ * {@code pedestalItems} 一一对应（每格只算一个基座条目，数量按 1 参与匹配，0 基座的配方也支持），
+ * 黄格物品必须通过配方的 {@code reagent}。结算走 {@code recipe.assemble(...)}，因此本模组那几条
+ * 改写了 assemble 的附魔装置配方（魔源罐 / 中转器逐档升级）也能正确搬运内容。</p>
+ *
+ * <p>强制堆叠：红格与黄格的容量由堆叠档位（1 / 4 / 16 / 64）决定，按档位强制放宽而不是取物品原版上限；
+ * 蓝格容量固定 64。堆叠只表示同一套合法摆放能连续重复完成多少次，不会把一个格里的多件拆成多个基座。</p>
  *
  * <p>锁定：开关默认开启；开启时黄格非空即该单元锁定，锁定期间该列红格拒绝自动化插入
  * （玩家不受影响），界面画一圈倒角框并标注「已锁定」。黄格取走即解锁。关闭开关会解除
@@ -118,6 +120,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     public static final String NBT_LOCK_ENABLED = "LockEnabled";
     /** NBT 键：整机共享的激活红格数量。 */
     public static final String NBT_ACTIVE_SLOTS = "ActiveSlots";
+    /** NBT 键：强制堆叠档位（红格与黄格容量 1 / 4 / 16 / 64；蓝格固定 64）。 */
+    public static final String NBT_STACK_LIMIT = "StackLimit";
     /** 整机共享的激活红格数量下限。 */
     public static final int MIN_ACTIVE_SLOTS = 0;
     /** 整机共享的激活红格数量上限，也是默认值。 */
@@ -147,7 +151,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 每个单元的黄格（reagent）。 */
     private List<BasicInventorySlot> unitReagentSlots;
     /** 每个单元的输出槽。 */
-    private List<OutputInventorySlot> unitOutputSlots;
+    private List<BasicInventorySlot> unitOutputSlots;
     /** 锁定开启时的输入槽清单：仅有红格。 */
     private List<IInventorySlot> lockedInputSlots;
     /** 锁定关闭时的输入槽清单：每单元红格后紧跟该单元的 reagent 槽。 */
@@ -173,6 +177,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     private boolean lockEnabled = true;
     /** 整机共享的激活红格数量：每个单元只使用索引小于该值的前缀红格。 */
     private int activeSlotCount = MAX_ACTIVE_SLOTS;
+    /** 强制堆叠档位：红格与黄格的槽位上限等于它的容量；蓝格产物槽固定为 64。 */
+    private EnchantStackMode stackMode = EnchantStackMode.ONE;
     /** 每个单元当前匹配到的配方（运行期缓存，不持久化）。 */
     private final EnchantingApparatusRecipe[] unitRecipe = new EnchantingApparatusRecipe[16];
     /**
@@ -305,7 +311,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         int[] progress = new int[units];
         List<List<BasicInventorySlot>> redsByUnit = new ArrayList<>(units);
         List<BasicInventorySlot> reagents = new ArrayList<>(units);
-        List<OutputInventorySlot> outputs = new ArrayList<>(units);
+        List<BasicInventorySlot> outputs = new ArrayList<>(units);
         for (int unit = 0; unit < units; unit++) {
             // 锁定位的谓词要捕获循环变量，先存一份 effectively-final 的副本
             final int unitIndex = unit;
@@ -314,17 +320,18 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
                 final int slotIndex = slot;
                 BasicInventorySlot red = builder.addSlot(EnchantSlots.input(listenerForContentChange(unit, listener),
                         redSlotX(unit, slot), redSlotY(unit, slot),
-                        () -> isUnitLocked(unitIndex), () -> isRedSlotActive(unitIndex, slotIndex)));
+                        () -> isUnitLocked(unitIndex), () -> isRedSlotActive(unitIndex, slotIndex),
+                        this::getStackLimit));
                 // 侧配置窗口按槽位类型给槽位上色：红格必须标成输入，否则会画成普通槽
                 red.setSlotType(ContainerSlotType.INPUT);
                 reds.add(red);
             }
             redsByUnit.add(List.copyOf(reds));
             BasicInventorySlot reagent = builder.addSlot(EnchantSlots.reagent(listenerForReagent(unit, listener),
-                    reagentSlotX(unit), reagentSlotY(unit)));
+                    reagentSlotX(unit), reagentSlotY(unit), this::getStackLimit));
             reagent.setSlotType(ContainerSlotType.EXTRA);
             reagents.add(reagent);
-            outputs.add(builder.addSlot(OutputInventorySlot.at(listener, outputSlotX(unit), outputSlotY(unit))));
+            outputs.add(builder.addSlot(EnchantSlots.output(listener, outputSlotX(unit), outputSlotY(unit))));
         }
         unitRedSlots = List.copyOf(redsByUnit);
         unitReagentSlots = List.copyOf(reagents);
@@ -585,8 +592,11 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             return unitRecipe[unit];
         }
         dirtyMask &= ~(1 << unit);
-        EnchantingApparatusRecipe recipe = ApparatusRecipes.find(level,
-                unitReagentSlots.get(unit).getStack(), pedestalStacks(unit));
+        ItemStack reagent = unitReagentSlots.get(unit).getStack();
+        // 配方匹配只看「哪个格子里有什么」，不看该格堆了多少件：数量一律按 1 交给配方。
+        // 一个格子里放 4 个纤维仍然只占 1 个基座格，不能顶 4 个基座格。
+        ItemStack matchReagent = reagent.isEmpty() ? reagent : reagent.copyWithCount(1);
+        EnchantingApparatusRecipe recipe = ApparatusRecipes.find(level, matchReagent, pedestalStacks(unit));
         unitRecipe[unit] = recipe;
         unitResult[unit] = recipe == null ? ItemStack.EMPTY : assemble(recipe, unit);
         return recipe;
@@ -604,14 +614,19 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         return unit >= 0 && unit < 32 && (dirtyMask & (1 << unit)) != 0;
     }
 
-    /** 该单元红格里的非空物品（匹配与结算都用这份）。 */
+    /**
+     * 该单元红格里的非空物品（匹配与结算都用这份）。
+     *
+     * <p>每格只贡献一件：数量强制为 1，堆叠只表示同一套摆放还能重复做几次，
+     * 不能把一个格里的多件拆成多个基座条目。</p>
+     */
     private List<ItemStack> pedestalStacks(int unit) {
         List<ItemStack> stacks = new ArrayList<>(RED_SLOT_COUNT);
         List<BasicInventorySlot> slots = unitRedSlots.get(unit);
         for (int index = 0; index < activeSlotCount && index < slots.size(); index++) {
             ItemStack stack = slots.get(index).getStack();
             if (!stack.isEmpty()) {
-                stacks.add(stack.copy());
+                stacks.add(stack.copyWithCount(1));
             }
         }
         return stacks;
@@ -619,8 +634,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
 
     /** 用当前槽位内容拼出 Ars 的配方输入并结算产物（走 recipe.assemble，兼容自定义组装）。 */
     private ItemStack assemble(EnchantingApparatusRecipe recipe, int unit) {
+        ItemStack reagent = unitReagentSlots.get(unit).getStack();
         ApparatusRecipeInput input = new ApparatusRecipeInput(
-                unitReagentSlots.get(unit).getStack().copy(), pedestalStacks(unit), null);
+                reagent.isEmpty() ? reagent : reagent.copyWithCount(1), pedestalStacks(unit), null);
         HolderLookup.Provider registries = level == null ? null : level.registryAccess();
         if (registries == null) {
             return ItemStack.EMPTY;
@@ -662,24 +678,24 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         ItemStack current = slot.getStack();
         ItemStack merged = current.isEmpty() ? remainder.copy() : current.copy();
         if (!current.isEmpty()) {
-            merged.setCount(Math.min(merged.getMaxStackSize(), current.getCount() + remainder.getCount()));
+            merged.setCount(Math.min(slot.getLimit(result), current.getCount() + remainder.getCount()));
         }
         slot.setStackUnchecked(merged);
     }
 
-    /** 输出槽能否收下产物（空格，或同物品且未超上限）。 */
+    /** 输出槽能否收下产物（空格，或同物品且未超槽位上限 64）。 */
     private static boolean canOutput(BasicInventorySlot slot, ItemStack result) {
         if (result.isEmpty()) {
             return false;
         }
         ItemStack current = slot.getStack();
         if (current.isEmpty()) {
-            return result.getCount() <= result.getMaxStackSize();
+            return result.getCount() <= slot.getLimit(result);
         }
         if (!ItemStack.isSameItemSameComponents(current, result)) {
             return false;
         }
-        return current.getCount() + result.getCount() <= current.getMaxStackSize();
+        return current.getCount() + result.getCount() <= slot.getLimit(result);
     }
 
     /** 按已装速度卡重算单次耗时，已推进的进度按比例换算。 */
@@ -823,7 +839,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
                 }
                 ItemStack refund = stack.copy();
                 slot.setStackUnchecked(ItemStack.EMPTY);
-                player.getInventory().placeItemBackInInventory(refund);
+                refundStackToPlayer(refund, player);
             }
         }
     }
@@ -890,6 +906,85 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     }
 
     // ------------------------------------------------------------------
+    // 强制堆叠档位
+    // ------------------------------------------------------------------
+
+    /** 当前堆叠档位（界面页签按它选帧）。 */
+    public EnchantStackMode getStackMode() {
+        EnchantStackMode mode = stackMode;
+        return mode == null ? EnchantStackMode.ONE : mode;
+    }
+
+    /** 当前堆叠上限：红格与黄格的槽位容量用它；蓝格产物槽固定 64。 */
+    public int getStackLimit() {
+        EnchantStackMode mode = stackMode;
+        return mode == null ? 1 : mode.limit();
+    }
+
+    /**
+     * 切换整机堆叠档位（服务端调用）。
+     *
+     * <p>升档直接生效；降档先把所有红格 / 黄格超出新上限的部分退回操作玩家，
+     * 背包放不下则掉落。蓝格产物槽容量固定为 64，不参与降档退料。
+     * 每个退回小份不超过物品自己的原版最大堆叠数，避免把 64 件不可堆叠装备当成一件塞进背包。
+     * 加工进度与当前配方保留。</p>
+     */
+    public void setStackMode(@Nullable EnchantStackMode mode, ServerPlayer player) {
+        if (mode == null || mode == getStackMode()) {
+            return;
+        }
+        if (mode.limit() < getStackLimit()) {
+            refundExcessItems(mode.limit(), player);
+        }
+        stackMode = mode;
+        setChanged();
+    }
+
+    /** 把堆叠上限降到 {@code newLimit} 时，退还红格与黄格里的超额物品（产物槽固定 64，不受影响）。 */
+    private void refundExcessItems(int newLimit, ServerPlayer player) {
+        if (unitRedSlots != null) {
+            for (List<BasicInventorySlot> slots : unitRedSlots) {
+                for (BasicInventorySlot slot : slots) {
+                    refundSlotExcess(slot, newLimit, player);
+                }
+            }
+        }
+        if (unitReagentSlots != null) {
+            for (BasicInventorySlot slot : unitReagentSlots) {
+                refundSlotExcess(slot, newLimit, player);
+            }
+        }
+    }
+
+    private static void refundSlotExcess(BasicInventorySlot slot, int newLimit, ServerPlayer player) {
+        ItemStack stack = slot.getStack();
+        if (stack.isEmpty() || stack.getCount() <= newLimit) {
+            return;
+        }
+        int excess = stack.getCount() - newLimit;
+        // 先缩槽再退料：setStackUnchecked 不经过插入谓词，扣减必定生效
+        slot.setStackUnchecked(stack.copyWithCount(newLimit));
+        refundStackToPlayer(stack.copyWithCount(excess), player);
+    }
+
+    /**
+     * 把一堆物品退回玩家；超过物品原版最大堆叠数的部分拆成小份再退，
+     * 避免 64 件不可堆叠装备被当成一份塞进背包或掉落。
+     */
+    private static void refundStackToPlayer(ItemStack stack, ServerPlayer player) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        int remaining = stack.getCount();
+        int chunk = Math.max(1, stack.getMaxStackSize());
+        while (remaining > 0) {
+            int amount = Math.min(remaining, chunk);
+            player.getInventory().placeItemBackInInventory(stack.copyWithCount(amount));
+            remaining -= amount;
+        }
+    }
+
+    // ------------------------------------------------------------------
     // 界面读取
     // ------------------------------------------------------------------
 
@@ -937,7 +1032,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         }
         return new EnchantUpgradeData(provider, redstone, getControlType(), energyContainer, unitProgress.clone(),
                 energySlot, List.of(), List.of(), false, getComponents(), source, lockedMask, lockEnabled, activeSlotCount,
-                pedestals, reagents, outputs, jarSlot == null ? ItemStack.EMPTY : jarSlot.getStack().copy());
+                getStackMode(), pedestals, reagents, outputs,
+                jarSlot == null ? ItemStack.EMPTY : jarSlot.getStack().copy());
     }
 
     @Override
@@ -956,6 +1052,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         lockEnabled = data.lockEnabled;
         activeSlotCount = lockEnabled ? MAX_ACTIVE_SLOTS
                 : Mth.clamp(data.activeSlotCount, MIN_ACTIVE_SLOTS, MAX_ACTIVE_SLOTS);
+        // 先采用来源档位，再搬入可能超过原版堆叠上限的物品
+        stackMode = data.stackMode == null ? EnchantStackMode.ONE : data.stackMode;
         lockedMask = 0;
         // 单元内容按角色搬：单机 1 单元 → 工厂时进第 0 单元，其余单元空着；反过来的多单元内容按单元顺序对齐
         int units = unitCount();
@@ -1246,6 +1344,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             refreshReagentSlotTypes();
         }));
         container.track(SyncableInt.create(this::getActiveSlotCount, value -> activeSlotCount = value));
+        container.track(SyncableInt.create(this::getStackLimit,
+                value -> stackMode = EnchantStackMode.fromLimit(value)));
         container.track(SyncableInt.create(this::getLockedMask, value -> lockedMask = value));
         container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
         for (int unit = 0; unit < unitCount(); unit++) {
@@ -1264,7 +1364,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     // ------------------------------------------------------------------
 
     /**
-     * 取配置卡：在 Mek 的侧配置 / 弹出 / 红石 / 频率等数据之外补上附魔机器自己的两个设置。
+     * 取配置卡：在 Mek 的侧配置 / 弹出 / 红石 / 频率等数据之外补上附魔机器自己的三个设置。
      * 物品、进度、魔源和派生锁定标记不属于配置，不写入卡中。
      */
     @Override
@@ -1272,41 +1372,51 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         CompoundTag data = super.getConfigurationData(provider, player);
         data.putBoolean(NBT_LOCK_ENABLED, lockEnabled);
         data.putInt(NBT_ACTIVE_SLOTS, activeSlotCount);
+        data.putInt(NBT_STACK_LIMIT, getStackLimit());
         return data;
     }
 
     /**
-     * 用配置卡：先让 Mek 写回原有设置，再应用卡里的锁定开关和激活数量。
+     * 用配置卡：先让 Mek 写回原有设置，再应用卡里的锁定开关、激活数量与堆叠档位。
      *
-     * <p>缺少自定义字段的旧卡不改这两个设置。新数量小于目标当前可用数量时，先把新停用格里
-     * 的物品退回操作玩家，再写入设置；与手动调少使用同一条退料路径。</p>
+     * <p>缺少自定义字段的旧卡不改对应设置。新数量小于目标当前可用数量时，先把新停用格里
+     * 的物品退回操作玩家；堆叠档位降低时，再把红格与黄格超出新上限的部分退回玩家。</p>
      */
     @Override
     public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
         super.setConfigurationData(provider, player, data);
         boolean hasLock = data.contains(NBT_LOCK_ENABLED, Tag.TAG_BYTE);
         boolean hasCount = data.contains(NBT_ACTIVE_SLOTS, Tag.TAG_INT);
-        if ((!hasLock && !hasCount) || !(player instanceof ServerPlayer serverPlayer)) {
+        boolean hasStack = data.contains(NBT_STACK_LIMIT, Tag.TAG_INT);
+        if ((!hasLock && !hasCount && !hasStack) || !(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
         boolean desiredLock = hasLock ? data.getBoolean(NBT_LOCK_ENABLED) : lockEnabled;
         int desiredCount = hasCount
                 ? Mth.clamp(data.getInt(NBT_ACTIVE_SLOTS), MIN_ACTIVE_SLOTS, MAX_ACTIVE_SLOTS)
                 : activeSlotCount;
-        applyConfigurationSettings(desiredLock, desiredCount, serverPlayer);
+        EnchantStackMode desiredStack = hasStack
+                ? EnchantStackMode.fromLimit(data.getInt(NBT_STACK_LIMIT))
+                : getStackMode();
+        applyConfigurationSettings(desiredLock, desiredCount, desiredStack, serverPlayer);
     }
 
-    /** 原子应用卡里的两个设置：先退回新停用格物品，再写开关与数量并刷新派生状态。 */
-    private void applyConfigurationSettings(boolean desiredLock, int desiredCount, ServerPlayer player) {
+    /** 应用卡里的三个设置：先退回新停用格物品，再按新档位退回超额，最后写设置并刷新派生状态。 */
+    private void applyConfigurationSettings(boolean desiredLock, int desiredCount,
+                                            EnchantStackMode desiredStack, ServerPlayer player) {
         int targetCount = desiredLock ? MAX_ACTIVE_SLOTS
                 : Mth.clamp(desiredCount, MIN_ACTIVE_SLOTS, MAX_ACTIVE_SLOTS);
         if (targetCount < activeSlotCount) {
             returnSlotsFrom(targetCount, player);
         }
+        if (desiredStack.limit() < getStackLimit()) {
+            refundExcessItems(desiredStack.limit(), player);
+        }
         boolean countChanged = activeSlotCount != targetCount;
         boolean enabledNow = desiredLock && !lockEnabled;
         lockEnabled = desiredLock;
         activeSlotCount = targetCount;
+        stackMode = desiredStack;
         if (countChanged || enabledNow) {
             dirtyMask = -1;
         }
@@ -1335,6 +1445,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         tag.putInt(NBT_LOCKED, lockedMask);
         tag.putBoolean(NBT_LOCK_ENABLED, lockEnabled);
         tag.putInt(NBT_ACTIVE_SLOTS, activeSlotCount);
+        tag.putInt(NBT_STACK_LIMIT, getStackLimit());
     }
 
     @Override
@@ -1345,6 +1456,10 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         activeSlotCount = tag.contains(NBT_ACTIVE_SLOTS)
                 ? Mth.clamp(tag.getInt(NBT_ACTIVE_SLOTS), MIN_ACTIVE_SLOTS, MAX_ACTIVE_SLOTS)
                 : MAX_ACTIVE_SLOTS;
+        // 旧数据没有堆叠档位字段，按 1 档处理；槽位内容已在 super 读档时按 unchecked 装回
+        stackMode = tag.contains(NBT_STACK_LIMIT, Tag.TAG_INT)
+                ? EnchantStackMode.fromLimit(tag.getInt(NBT_STACK_LIMIT))
+                : EnchantStackMode.ONE;
         ensureActiveSlotsCoverContents();
         lockedMask = computeLockedMask();
         int[] saved = tag.getIntArray(NBT_PROGRESS);

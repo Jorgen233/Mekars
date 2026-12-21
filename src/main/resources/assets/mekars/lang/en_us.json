@@ -196,6 +196,8 @@
   "mekars.enchant.tab.lock.off": "Off",
   "mekars.enchant.tab.lock.on_hint": "Lock: On",
   "mekars.enchant.tab.lock.off_hint": "Lock: Off",
+  "mekars.enchant.tab.stack": "Input Stack Limit",
+  "mekars.enchant.tab.stack.hint": "Input Stack Limit",
   "mekars.enchant.active_slots": "Active Slots",
   "block.mekars.source_enchanting_room": "Source Enchanting Room",
   "block.mekars.basic_source_enchanting_factory": "Basic Source Enchanting Factory",

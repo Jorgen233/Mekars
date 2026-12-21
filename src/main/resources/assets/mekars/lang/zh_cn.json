@@ -196,6 +196,8 @@
   "mekars.enchant.tab.lock.off": "关",
   "mekars.enchant.tab.lock.on_hint": "锁定：开",
   "mekars.enchant.tab.lock.off_hint": "锁定：关",
+  "mekars.enchant.tab.stack": "输入堆叠上限",
+  "mekars.enchant.tab.stack.hint": "输入堆叠上限",
   "mekars.enchant.active_slots": "激活槽位",
   "block.mekars.source_enchanting_room": "魔源附魔室",
   "block.mekars.basic_source_enchanting_factory": "基础魔源附魔工厂",

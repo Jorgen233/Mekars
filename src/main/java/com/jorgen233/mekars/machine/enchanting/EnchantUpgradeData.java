@@ -34,6 +34,8 @@ public class EnchantUpgradeData extends MachineUpgradeData {
     public final boolean lockEnabled;
     /** 整机共享的激活红格数量；升级后由目标机器沿用。 */
     public final int activeSlotCount;
+    /** 整机强制堆叠档位；升级后由目标机器沿用。 */
+    public final EnchantStackMode stackMode;
     /** 每单元 8 个红格的物品，按「单元 → 格」顺序拍平，长度 = 单元数 × 8。 */
     public final List<ItemStack> pedestals;
     /** 每单元黄格的物品，长度 = 单元数。 */
@@ -47,7 +49,7 @@ public class EnchantUpgradeData extends MachineUpgradeData {
                               IEnergyContainer energyContainer, int[] progress, EnergyInventorySlot energySlot,
                               List<IInventorySlot> inputSlots, List<IInventorySlot> outputSlots, boolean sorting,
                               List<ITileComponent> components, int source, int lockedMask, boolean lockEnabled,
-                              int activeSlotCount,
+                              int activeSlotCount, EnchantStackMode stackMode,
                               List<ItemStack> pedestals, List<ItemStack> reagents, List<ItemStack> outputs,
                               ItemStack jar) {
         super(provider, redstone, controlType, energyContainer, progress, energySlot,
@@ -56,6 +58,7 @@ public class EnchantUpgradeData extends MachineUpgradeData {
         this.lockedMask = lockedMask;
         this.lockEnabled = lockEnabled;
         this.activeSlotCount = activeSlotCount;
+        this.stackMode = stackMode == null ? EnchantStackMode.ONE : stackMode;
         this.pedestals = copyOf(pedestals);
         this.reagents = copyOf(reagents);
         this.outputs = copyOf(outputs);

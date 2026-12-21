@@ -78,6 +78,9 @@ public class SourceEnchantingRoomScreen
     /** 左侧栏单元锁定开关页签。 */
     @Nullable
     private GuiEnchantLockTab lockTab;
+    /** 左侧栏强制堆叠档位页签。 */
+    @Nullable
+    private GuiEnchantStackTab stackTab;
 
     public SourceEnchantingRoomScreen(SourceEnchantingRoomContainer container, Inventory inventory, Component title) {
         super(container, inventory, title);
@@ -100,6 +103,7 @@ public class SourceEnchantingRoomScreen
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
         this.lockTab = addRenderableWidget(new GuiEnchantLockTab(this, tile));
+        this.stackTab = addRenderableWidget(new GuiEnchantStackTab(this, tile));
         addActiveSlotControls();
         addRenderableWidget(new GuiProgress(() -> tile.getScaledProgress(0), ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
         // 停机原因：右侧警告页签（含红石控制条件）
