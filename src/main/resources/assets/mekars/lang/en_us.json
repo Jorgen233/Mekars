@@ -212,7 +212,6 @@
   "mekars.description.source_enchanting_room": "A device that enchants items using Source.",
   "description.mekars.source_enchanting_room": "A device that enchants items using Source.",
   "mekars.enchant.locked": "Locked",
-  "mekars.enchant.jar_hint": "Insert a source jar to raise capacity, or source gems and similar items to convert directly",
   "mekars.status.enchant.no_energy": "Not enough energy",
   "mekars.status.enchant.missing_source": "Not enough Source",
   "mekars.status.enchant.output_blocked": "Output blocked",

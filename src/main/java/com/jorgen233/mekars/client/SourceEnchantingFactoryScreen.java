@@ -16,12 +16,8 @@ import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.warning.IWarningTracker;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  * 每个单元一整列——4 行 × 2 列红格 → 输入2（暗橙）中心格 → 竖向箭头 → 蓝格，列距 48；左上绿框能量槽、
  * 右边缘竖直能量条、左下额外槽魔源输入槽、底部横向魔源条 + DUMP；底部玩家背包。</p>
  *
- * <p>槽底一律自己画（{@code dynamicSlots = false}），与单方块机器一致：只有这样锁定框与幽灵罐
+ * <p>槽底一律自己画（{@code dynamicSlots = false}），与单方块机器一致：只有这样锁定框
  * 才能作为前景绘制、不吃掉槽位的鼠标点击。</p>
  */
 public class SourceEnchantingFactoryScreen
@@ -48,9 +44,6 @@ public class SourceEnchantingFactoryScreen
     private static final int SLOT = 18;
     /** 快捷栏相对背包首行的偏移。 */
     private static final int HOTBAR_OFFSET = 58;
-    /** 幽灵罐蒙层：z 必须比物品渲染的 150 高（方块类物品不吃 alpha）。 */
-    private static final int GHOST_VEIL_Z = 200;
-    private static final int GHOST_VEIL = 0x99606060;
     /** 12px 高按钮行，相对原锁定标注整体上移 2px；底边与 y=170 的魔源条之间留 1px。 */
     private static final int ACTIVE_SLOT_CONTROL_Y = SourceEnchantingFactoryTile.LOCK_LABEL_Y - 4;
 
@@ -66,10 +59,6 @@ public class SourceEnchantingFactoryScreen
     /** 左侧栏强制堆叠档位页签；一个档位控制本机全部单元。 */
     @Nullable
     private GuiEnchantStackTab stackTab;
-    /** 幽灵罐用的 Ars 源罐物品（客户端侧缓存）。 */
-    @Nullable
-    private ItemStack jarGhost;
-
     public SourceEnchantingFactoryScreen(SourceEnchantingFactoryContainer container, Inventory inventory,
                                          Component title) {
         super(container, inventory, title);
@@ -188,7 +177,7 @@ public class SourceEnchantingFactoryScreen
                 }
             }
         }
-        // 锁定框与幽灵罐直接画在前景里：做成控件会吃掉覆盖区域的鼠标点击，槽位就点不动了
+        // 锁定框直接画在前景里：做成控件会吃掉覆盖区域的鼠标点击，槽位就点不动了
         for (int unit = 0; unit < tile.getUnitCount(); unit++) {
             if (tile.isUnitLocked(unit)) {
                 GuiEnchantLockFrame.render(graphics, font,
@@ -197,53 +186,7 @@ public class SourceEnchantingFactoryScreen
                         SourceEnchantingFactoryTile.LOCK_LABEL_Y);
             }
         }
-        renderJarGhost(graphics);
         super.drawForegroundText(graphics, mouseX, mouseY);
-    }
-
-    /** 罐槽空着时画一只半透明的 Ars 源罐，提示这里可以放罐子。 */
-    private void renderJarGhost(GuiGraphics graphics) {
-        int x = SourceEnchantingFactoryTile.SLOT_JAR_X_FACTORY;
-        int y = SourceEnchantingFactoryTile.SLOT_JAR_Y_FACTORY;
-        if (!slotStack(x, y).isEmpty()) {
-            return;
-        }
-        ItemStack ghost = jarGhost();
-        if (ghost.isEmpty()) {
-            return;
-        }
-        graphics.renderItem(ghost, x, y);
-        // 蒙层对齐槽底（槽底画在物品坐标左上各 1px 处），否则会整体偏 (1,1)
-        graphics.fill(x - 1, y - 1, x + SLOT - 1, y + SLOT - 1, GHOST_VEIL_Z, GHOST_VEIL);
-    }
-
-    private ItemStack jarGhost() {
-        if (jarGhost == null) {
-            jarGhost = new ItemStack(BuiltInRegistries.ITEM.get(
-                    ResourceLocation.fromNamespaceAndPath("ars_nouveau", "source_jar")));
-        }
-        return jarGhost;
-    }
-
-    /** 按槽位坐标取菜单里的实际物品（找不到返回空栈）。 */
-    private ItemStack slotStack(int x, int y) {
-        for (Slot slot : menu.slots) {
-            if (slot.x == x && slot.y == y) {
-                return slot.getItem();
-            }
-        }
-        return ItemStack.EMPTY;
-    }
-
-    /** 罐槽空着且鼠标停在上面时给出提示。 */
-    @Override
-    protected void renderTooltip(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
-        super.renderTooltip(graphics, mouseX, mouseY);
-        int x = SourceEnchantingFactoryTile.SLOT_JAR_X_FACTORY;
-        int y = SourceEnchantingFactoryTile.SLOT_JAR_Y_FACTORY;
-        if (slotStack(x, y).isEmpty() && isHovering(x, y, SLOT, SLOT, mouseX, mouseY)) {
-            graphics.renderTooltip(font, Component.translatable("mekars.enchant.jar_hint"), mouseX, mouseY);
-        }
     }
 
     /** 警告页签由本类自己挂，不重复添加 Mek 自动生成的（否则同一屏两条红石警告）。 */

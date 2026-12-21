@@ -212,7 +212,6 @@
   "mekars.description.source_enchanting_room": "一台使用魔源进行物品附魔的设备。",
   "description.mekars.source_enchanting_room": "一台使用魔源进行物品附魔的设备。",
   "mekars.enchant.locked": "已锁定",
-  "mekars.enchant.jar_hint": "放入魔源罐提高缓存，或放入魔源宝石等物品直接转化",
   "mekars.status.enchant.no_energy": "能量不足",
   "mekars.status.enchant.missing_source": "魔源不足",
   "mekars.status.enchant.output_blocked": "输出被占用",

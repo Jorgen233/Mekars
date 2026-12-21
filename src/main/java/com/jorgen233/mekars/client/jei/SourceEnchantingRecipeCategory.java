@@ -2,6 +2,7 @@ package com.jorgen233.mekars.client.jei;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.SourceFormat;
+import com.jorgen233.mekars.machine.source.SourceItems;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.GuiUtils.TilingDirection;
@@ -33,7 +34,8 @@ import java.util.List;
  *
  * <p>版面（见 {@code art/source-enchanting-jei/}）：中心沿用机器界面的 4 列 × 2 行基座 →
  * 中心格（输入2，中心物品 / 催化剂）→ 右向箭头 → 蓝格（产物）；左侧竖向魔源条（**只有配方需要魔源时才画**，
- * 数量靠悬停显示）、右侧贴着能量条正中的不可交互电力槽、右边缘竖向能量条；
+ * 数量靠悬停显示）与黄色魔源槽（同样只在配方消耗魔源时绘制，与灌注页左侧同位置，轮询展示可折算物品与源罐）、
+ * 右侧贴着能量条正中的不可交互电力槽、右边缘竖向能量条；
  * 右下角写明这条配方的来源类别（附魔装置 / 附魔 / 魔法盔甲升级）。</p>
  *
  * <p>三种配方共用一个页签：普通装置配方、附魔书（左下写「附魔：锋利 III」，否则所有附魔书长得一样）、
@@ -62,6 +64,9 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     private static final int BAR_Y = 20;
     private static final int BAR_WIDTH = 4;
     private static final int BAR_HEIGHT = 52;
+    /** 左侧魔源槽（与灌注页同坐标、同黄色额外槽底）。 */
+    private static final int SOURCE_SLOT_X = 17;
+    private static final int SOURCE_SLOT_Y = 35;
     /** 右边缘竖向能量条。 */
     private static final int ENERGY_BAR_X = 164;
     private static final int ENERGY_BAR_Y = 16;
@@ -105,6 +110,8 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/output.png");
     private static final ResourceLocation SLOT_INPUT_2 =
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/input_2.png");
+    private static final ResourceLocation SLOT_EXTRA =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/extra.png");
     private static final ResourceLocation SLOT_POWER =
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/power.png");
     private static final ResourceLocation SLOT_OVERLAY_POWER =
@@ -117,6 +124,7 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     private final IDrawable inputSlot;
     private final IDrawable outputSlot;
     private final IDrawable input2Slot;
+    private final IDrawable extraSlot;
     private final IDrawable powerSlot;
     @Nullable
     private TextureAtlasSprite manaSprite;
@@ -126,6 +134,7 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
         this.inputSlot = slotDrawable(helper, SLOT_INPUT);
         this.outputSlot = slotDrawable(helper, SLOT_OUTPUT);
         this.input2Slot = slotDrawable(helper, SLOT_INPUT_2);
+        this.extraSlot = slotDrawable(helper, SLOT_EXTRA);
         this.powerSlot = slotDrawable(helper, SLOT_POWER);
     }
 
@@ -174,6 +183,16 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     @Override
     public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceEnchantingJeiRecipe recipe,
                           @NotNull IFocusGroup focuses) {
+        // 魔源槽：与灌注页左侧一致，把标签里所有能注入魔源的物品都塞进去，JEI 自动轮询展示；
+        // 配方不消耗魔源时不绘制该槽
+        if (recipe.sourceCost() > 0) {
+            List<ItemStack> sourceItems = SourceItems.representatives();
+            if (!sourceItems.isEmpty()) {
+                builder.addSlot(RecipeIngredientRole.CATALYST, SOURCE_SLOT_X, SOURCE_SLOT_Y)
+                        .setBackground(extraSlot, SLOT_OFFSET, SLOT_OFFSET)
+                        .addItemStacks(sourceItems);
+            }
+        }
         // 基座：固定画满 8 个槽位（没配方的位置也留空槽底，和机器界面一致），物品无序。
         // 角色用 INPUT：基座物品会被机器消耗，也是 AE2 样板编码唯一认的输入角色
         List<List<ItemStack>> pedestals = recipe.pedestals();
