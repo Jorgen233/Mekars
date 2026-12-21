@@ -725,12 +725,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
 
     /** 完成一次灌注：主输入 −1、扣魔源、产物入该槽的输出槽，基座物品原样保留。 */
     private void finishRecipe(int process, SelectedImbuement recipe) {
-        ItemStack input = inputs[process].getStack();
-        if (!input.isEmpty()) {
-            ItemStack remaining = input.copy();
-            remaining.shrink(1);
-            inputs[process].setStackUnchecked(remaining);
-        }
+        SlotOps.consumeOne(inputs[process]);
         ItemStack result = recipe.output().copy();
         if (!result.isEmpty()) {
             outputs[process].accept(result);

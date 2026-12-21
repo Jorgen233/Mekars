@@ -534,13 +534,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     /** 完成一次灌注：主输入 -1、扣魔源、产物入输出槽，基座物品原样保留。 */
     private void finishRecipe(SelectedImbuement recipe) {
-        ItemStack input = inputSlot.getStack();
-        if (!input.isEmpty()) {
-            ItemStack remaining = input.copy();
-            remaining.shrink(1);
-            // 用 unchecked 写入：扣料必须真正生效，否则会变成"料没少、产物一直出"
-            inputSlot.setStackUnchecked(remaining);
-        }
+        SlotOps.consumeOne(inputSlot);
         ItemStack result = recipe.output().copy();
         if (!result.isEmpty()) {
             outputSlot.accept(result);

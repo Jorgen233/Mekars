@@ -1,7 +1,9 @@
 package com.jorgen233.mekars.machine.tick;
 
+import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.tile.interfaces.IUpgradeTile;
 import mekanism.common.util.MekanismUtils;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 亚刻（sub-tick）额度——**每槽**口径，直接取 Mek 的 {@link MekanismUtils#getOperationsPerTick}。
@@ -40,5 +42,20 @@ public final class SlotOps {
      */
     public static int perSlot(IUpgradeTile tile, int baseTicks) {
         return Math.max(1, MekanismUtils.getOperationsPerTick(tile, Math.max(1, baseTicks), 1));
+    }
+
+    /**
+     * 从槽里消耗 1 件物品（输入扣料用）。
+     *
+     * <p>用 unchecked 写入：扣料必须真正生效，否则会变成「料没少、产物一直出」。</p>
+     */
+    public static void consumeOne(BasicInventorySlot slot) {
+        ItemStack stack = slot.getStack();
+        if (stack.isEmpty()) {
+            return;
+        }
+        ItemStack remaining = stack.copy();
+        remaining.shrink(1);
+        slot.setStackUnchecked(remaining);
     }
 }

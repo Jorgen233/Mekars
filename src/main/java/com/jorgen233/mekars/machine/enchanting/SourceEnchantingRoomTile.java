@@ -709,22 +709,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     private void finishRecipe(int unit, EnchantingApparatusRecipe recipe, ItemStack result) {
         List<BasicInventorySlot> slots = unitRedSlots.get(unit);
         for (int index = 0; index < activeSlotCount && index < slots.size(); index++) {
-            BasicInventorySlot slot = slots.get(index);
-            ItemStack stack = slot.getStack();
-            if (!stack.isEmpty()) {
-                ItemStack remaining = stack.copy();
-                remaining.shrink(1);
-                // 用 unchecked 写入：扣料必须真正生效，否则会变成"料没少、产物一直出"
-                slot.setStackUnchecked(remaining);
-            }
+            SlotOps.consumeOne(slots.get(index));
         }
-        BasicInventorySlot reagentSlot = unitReagentSlots.get(unit);
-        ItemStack reagent = reagentSlot.getStack();
-        if (!reagent.isEmpty()) {
-            ItemStack remaining = reagent.copy();
-            remaining.shrink(1);
-            reagentSlot.setStackUnchecked(remaining);
-        }
+        SlotOps.consumeOne(unitReagentSlots.get(unit));
         unitOutputSlots.get(unit).accept(result);
         source = Math.max(0, source - Math.max(0, recipe.sourceCost()));
         finishedThisTick = true;
