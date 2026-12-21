@@ -211,7 +211,7 @@ public final class MekarsDocumentation {
     // 灌注机与灌注工厂（「合成与自动化」分类）
     // ------------------------------------------------------------------
 
-    /** 魔源灌注机：介绍 + 电力与魔源 + 选择配方 + 两张合成配方。 */
+    /** 魔源灌注机：介绍 + 选择配方 + 两张合成配方。 */
     private static DocEntry addImbuementEntry() {
         Item item = ModBlocks.IMBUEMENT_MACHINE.asItem();
         DocEntry entry = Documentation.addPage(
@@ -221,7 +221,6 @@ public final class MekarsDocumentation {
                                 Component.translatable("mekars.doc.imbuement.intro"),
                                 Component.translatable(item.getDescriptionId()),
                                 new ItemStack(item))
-                        .withTextPage(Component.translatable("mekars.doc.imbuement.power"))
                         .withTextPage(Component.translatable("mekars.doc.imbuement.selection"))
                         // 工作台版：配方 id 与物品 id 相同
                         .withCraftingPages(item)
@@ -345,7 +344,7 @@ public final class MekarsDocumentation {
     // ------------------------------------------------------------------
 
     /**
-     * 魔源附魔室：介绍 + 电力与魔源 + 两张合成配方。
+     * 魔源附魔室：介绍 + 自动化与锁定 + 两张合成配方。
      *
      * <p>格子名单独成键、当参数传给译文，中英文都能自由排词序。**不要加颜色**：宝典的正文渲染会把样式
      * 统一成正文黑色（实测带样式的子组件也显示为黑字），拼样式只是白费。</p>
@@ -362,7 +361,6 @@ public final class MekarsDocumentation {
                                         Component.translatable("mekars.doc.enchanting.slot.output")),
                                 Component.translatable(item.getDescriptionId()),
                                 new ItemStack(item))
-                        .withTextPage(Component.translatable("mekars.doc.enchanting.power"))
                         .withTextPage(Component.translatable("mekars.doc.enchanting.automation"))
                         // 工作台版：配方 id 与物品 id 相同
                         .withCraftingPages(item)
