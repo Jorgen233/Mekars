@@ -326,7 +326,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             }
             redsByUnit.add(List.copyOf(reds));
             BasicInventorySlot reagent = builder.addSlot(EnchantSlots.reagent(listenerForReagent(unit, listener),
-                    reagentSlotX(unit), reagentSlotY(unit), this::getStackLimit));
+                    reagentSlotX(unit), reagentSlotY(unit), () -> isUnitLocked(unitIndex), this::getStackLimit));
             // 容器槽位类型没有独立的输入2枚举；与 Mek 化学灌注器一致，输入2 槽同样标成 INPUT
             reagent.setSlotType(ContainerSlotType.INPUT);
             reagents.add(reagent);

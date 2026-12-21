@@ -38,11 +38,14 @@ public final class EnchantSlots {
     }
 
     /**
-     * reagent 槽：上限随堆叠档位，插入不限来源（未满时自动化也可放入），取出只允许玩家。
-     * 锁定开启时挂在「输入2」通道，关闭时挂在「输入」通道，槽位谓词本身不区分通道。
+     * reagent 槽：上限随堆叠档位，取出只允许玩家。玩家随时可放；自动化在该单元未锁定时才可插入
+     * （与红格一样，锁定期间只对手动放开）。锁定开启时挂在「输入2」通道，关闭时挂在「输入」通道。
+     *
+     * @param locked 该单元是否已锁定（按单元读，每帧现算）
      */
-    public static BasicInventorySlot reagent(IContentsListener listener, int x, int y, IntSupplier limit) {
-        return new ReagentSlot(listener, x, y, limit);
+    public static BasicInventorySlot reagent(IContentsListener listener, int x, int y,
+                                             BooleanSupplier locked, IntSupplier limit) {
+        return new ReagentSlot(listener, x, y, locked, limit);
     }
 
     /**
@@ -72,12 +75,12 @@ public final class EnchantSlots {
 
     private static class ReagentSlot extends LimitedStackSlot {
 
-        private ReagentSlot(IContentsListener listener, int x, int y, IntSupplier limit) {
+        private ReagentSlot(IContentsListener listener, int x, int y, BooleanSupplier locked, IntSupplier limit) {
             super(
                     // 抽出：只允许玩家
                     (stack, automation) -> automation == AutomationType.MANUAL,
-                    // 插入：玩家与自动化都可以（满后自然插不进来）
-                    (stack, automation) -> !stack.isEmpty(),
+                    // 插入：玩家随时可以；自动化在该列锁定时一律拒绝
+                    (stack, automation) -> automation == AutomationType.MANUAL || !locked.getAsBoolean(),
                     stack -> !stack.isEmpty(),
                     limit, listener, x, y);
         }
