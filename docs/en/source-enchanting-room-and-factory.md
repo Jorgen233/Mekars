@@ -12,11 +12,6 @@ Go to [Source Enchanting Factory](#source-enchanting-factory)
 - With the default configuration the machine takes **400 game ticks (20 seconds)** to finish one enchanting operation (about twice as long as Ars Nouveau). It uses 80 FE per game tick.
 - Some recipes need source; when there is not enough source, the machine will not craft the corresponding enchanting recipe.
 
-### Special Mechanics
-
-- Apart from the output slots, every slot in the Source Enchanting Room has a capacity of **1**.
-- Unlike the other machines, the Source Enchanting Room **does not accept** items such as Source Gems that can be turned into source directly; source can only be supplied through a **Source Jar**, a **relay** or another means.
-
 #### Source Buffer Stacking
 
 - Some recipes need far more source than the machine's source buffer holds (the Ultimate relay upgrade this mod provides, for example). Put a source jar of any tier into the machine's **source jar slot** and the machine's source buffer cap grows by the capacity of the jar you put in.
@@ -39,6 +34,11 @@ Turn it on or off with the lock tab in the bottom-left corner of the GUI. It is 
 
 - The machine no longer locks the unit when an item is placed in the center slot; instead, a button to set the number of active pedestal slots appears.
 - With locking off, the **center slot** moves from the *Extra* channel into the *Input* channel (its border changes from yellow to red); the *Extra* face in the side configuration stops working until the machine's locking mechanic is turned back on.
+
+#### Stacking
+
+- Use the tab in the bottom-left corner to set the machine's input stack limit to **1** / **4** / **16** / **64**
+- The stacking mechanism **ignores** the original item stack limit; both *Ender Pearl* and *Totem of Undying* can be stacked up to 64
 
 ### Screenshots
 
