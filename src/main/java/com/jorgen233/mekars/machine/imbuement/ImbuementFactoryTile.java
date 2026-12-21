@@ -7,6 +7,7 @@ import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MachineItemState;
 import com.jorgen233.mekars.machine.SideConfigPersistence;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
+import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
@@ -160,6 +161,8 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
 
     /** 魔源缓存。 */
     private int source;
+    /** 界面同步用的魔源上限（服务端每 tick 刷新，客户端只读）。 */
+    private int syncedCapacity = -1;
     /** 单次加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
     private final ProcessTicks processTicks = new ProcessTicks(Config.imbuementProcessTicks);
     /** 本 tick 从哪一槽开始发额度（每 tick 轮转一格）。 */
@@ -607,9 +610,20 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     /** 基座共用一条魔源，魔源槽的进料放在基类的「副燃料」钩子里。 */
     @Override
     protected void handleSecondaryFuel() {
-        int fed = sourceSlot.feed(source, getSourceCapacity(), level.getGameTime());
+        int capacity = computeSourceCapacity();
+        int fed = sourceSlot.feed(source, capacity, level.getGameTime());
         if (fed != SourceInputSlot.NOTHING_FED) {
             source = fed;
+            setChanged();
+        }
+        // 创造源罐被取走后上限回落，溢出部分直接截断
+        if (source > capacity) {
+            source = capacity;
+            setChanged();
+        }
+        // 上限随魔源槽变化，推给客户端供魔源条显示
+        if (capacity != syncedCapacity) {
+            syncedCapacity = capacity;
             setChanged();
         }
     }
@@ -781,6 +795,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
+        container.track(SyncableInt.create(() -> syncedCapacity, value -> syncedCapacity = value));
         container.track(SyncableInt.create(this::getSource, this::setSource));
         container.track(SyncableInt.create(this::getPedestalCount, value -> pedestalCount = value));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
@@ -858,14 +873,29 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     /**
      * 魔源缓存上限。
      *
-     * <p>沿用 Mek 工厂的做法：单机容量 × 并行槽数 → 基础 30,000 / 高级 50,000 / 精英 70,000 / 终极 90,000
-     * （单方块灌注机仍是配置里的单机值）。客户端从方块属性拿得到档位，算出来与服务端一致，不需要额外同步。</p>
+     * <p>槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}；否则沿用 Mek 工厂的做法：
+     * 单机容量 × 并行槽数 → 基础 30,000 / 高级 50,000 / 精英 70,000 / 终极 90,000
+     * （单方块灌注机仍是配置里的单机值）。客户端读同步值，因为槽内容只在服务端。</p>
      */
     @Override
     public int getSourceCapacity() {
+        if (level != null && level.isClientSide) {
+            return Math.max(1, syncedCapacity);
+        }
+        return computeSourceCapacity();
+    }
+
+    /** 没有创造源罐时的普通魔源上限。 */
+    private int baseSourceCapacity() {
         int base = Math.max(1, Config.imbuementSourceCapacity);
         int processes = tier == null ? 1 : Math.max(1, tier.processes);
         return base * processes;
+    }
+
+    /** 服务端实际魔源上限：创造源罐把上限锁到 {@code Integer.MAX_VALUE}。 */
+    private int computeSourceCapacity() {
+        ItemStack stack = sourceSlot == null ? ItemStack.EMPTY : sourceSlot.getStack();
+        return CreativeSourceJar.lockedCapacity(stack, baseSourceCapacity());
     }
 
     @Override
@@ -884,8 +914,17 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         return SourceFaces.allows(this, side) ? new SidedSourceCap(this, this, side) : null;
     }
 
+    /**
+     * 写入魔源缓存（服务端越界自动夹紧）。
+     *
+     * <p>客户端只当镜像：容器同步下来的值不夹紧，避免上限还没到、余量先被压小的时序问题。</p>
+     */
     @Override
     public void setSource(int value) {
+        if (level != null && level.isClientSide) {
+            source = Math.max(0, value);
+            return;
+        }
         int clamped = Mth.clamp(value, 0, getSourceCapacity());
         if (clamped != source) {
             source = clamped;

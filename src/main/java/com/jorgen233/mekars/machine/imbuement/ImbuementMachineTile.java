@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
+import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
@@ -148,6 +149,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
     /** 魔源缓存。 */
     private int source;
+    /** 界面同步用的魔源上限（服务端每 tick 刷新，客户端只读）。 */
+    private int syncedCapacity = -1;
     /** 加工进度（tick）。 */
     private int progress;
     /** 单次加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
@@ -438,10 +441,21 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
 
         // 电力槽：把物品里的电灌进机器缓存
         energySlot.fillContainer();
-        // 魔源输入槽：源罐逐 tick 抽干、宝石 / 宝石块整件折算
-        int fed = sourceSlot.feed(source, getSourceCapacity(), level.getGameTime());
+        // 魔源输入槽：源罐逐 tick 抽干、宝石 / 宝石块整件折算；创造源罐锁满缓存
+        int capacity = computeSourceCapacity();
+        int fed = sourceSlot.feed(source, capacity, level.getGameTime());
         if (fed != SourceInputSlot.NOTHING_FED) {
             source = fed;
+            changed = true;
+        }
+        // 创造源罐被取走后上限回落，溢出部分直接截断
+        if (source > capacity) {
+            source = capacity;
+            changed = true;
+        }
+        // 上限随魔源槽变化，推给客户端供魔源条显示
+        if (capacity != syncedCapacity) {
+            syncedCapacity = capacity;
             changed = true;
         }
 
@@ -603,6 +617,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         container.track(SyncableInt.create(this::getProgress, value -> progress = value));
         // 能耗由服务端算，必须同步给客户端，否则能量页签永远读到 0
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
+        container.track(SyncableInt.create(() -> syncedCapacity, value -> syncedCapacity = value));
         container.track(SyncableInt.create(this::getSource, this::setSource));
         container.track(SyncableInt.create(this::getPedestalCount, value -> pedestalCount = value));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
@@ -641,9 +656,28 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         return source;
     }
 
+    /**
+     * 魔源缓存上限：槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}，否则为配置的单机值。
+     *
+     * <p>客户端读同步值：机器槽的内容不在客户端方块实体里，界面只能靠服务端每 tick 推过来的值画魔源条。</p>
+     */
     @Override
     public int getSourceCapacity() {
+        if (level != null && level.isClientSide) {
+            return Math.max(1, syncedCapacity);
+        }
+        return computeSourceCapacity();
+    }
+
+    /** 没有创造源罐时的普通魔源上限。 */
+    private int baseSourceCapacity() {
         return Math.max(1, Config.imbuementSourceCapacity);
+    }
+
+    /** 服务端实际魔源上限：创造源罐把上限锁到 {@code Integer.MAX_VALUE}。 */
+    private int computeSourceCapacity() {
+        ItemStack stack = sourceSlot == null ? ItemStack.EMPTY : sourceSlot.getStack();
+        return CreativeSourceJar.lockedCapacity(stack, baseSourceCapacity());
     }
 
     /**
@@ -663,8 +697,17 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         return getSourceCapacity();
     }
 
+    /**
+     * 写入魔源缓存（服务端越界自动夹紧）。
+     *
+     * <p>客户端只当镜像：容器同步下来的值不夹紧，避免上限还没到、余量先被压小的时序问题。</p>
+     */
     @Override
     public void setSource(int value) {
+        if (level != null && level.isClientSide) {
+            source = Math.max(0, value);
+            return;
+        }
         int clamped = Mth.clamp(value, 0, getSourceCapacity());
         if (clamped != source) {
             source = clamped;
