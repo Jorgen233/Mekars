@@ -3,6 +3,7 @@ package com.jorgen233.mekars.machine.imbuement;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
@@ -29,7 +30,6 @@ import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
-import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.tile.component.TileComponentEjector;
@@ -131,7 +131,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     private MachineEnergyContainer<ImbuementMachineTile> energyContainer;
 
     private InputInventorySlot inputSlot;
-    private OutputInventorySlot outputSlot;
+    private FixedOutputSlot outputSlot;
     /** 魔源输入槽（宝石 / 宝石块 / 源罐）。 */
     private SourceInputSlot sourceSlot;
     /** 电力槽：只接受自身带能量、能往外放电的物品。 */
@@ -245,7 +245,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
             pedestals.add(slot);
         }
         pedestalSlots = List.copyOf(pedestals);
-        outputSlot = builder.addSlot(OutputInventorySlot.at(listener, SLOT_OUTPUT_X, SLOT_OUTPUT_Y));
+        outputSlot = builder.addSlot(FixedOutputSlot.at(listener, SLOT_OUTPUT_X, SLOT_OUTPUT_Y));
         energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener, SLOT_ENERGY_X, SLOT_ENERGY_Y));
         return builder.build();
     }
@@ -454,7 +454,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         } else {
             boolean inputOk = recipe.input().test(inputSlot.getStack());
             boolean pedestalsOk = pedestalsMatch(recipe);
-            boolean outputOk = canOutput(recipe.output());
+            boolean outputOk = outputSlot.canAccept(recipe.output());
             boolean sourceOk = source >= recipe.source();
             if (!inputOk) {
                 newFlags |= FLAG_MISSING_INPUT;
@@ -484,7 +484,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
                     int budget = outOfEnergy ? 0 : SlotOps.perSlot(this, Config.imbuementProcessTicks);
                     while (budget > 0 && progress < getProcessTicks()
                             && recipe.input().test(inputSlot.getStack())
-                            && source >= recipe.source() && canOutput(recipe.output())) {
+                            && source >= recipe.source() && outputSlot.canAccept(recipe.output())) {
                         // 推进一格扣一格的电：抽不满就回滚并中断，绝不凭空涨进度
                         long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
                         if (drained < perTick) {
@@ -543,50 +543,16 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         }
         ItemStack result = recipe.output().copy();
         if (!result.isEmpty()) {
-            writeOutput(result);
+            outputSlot.accept(result);
         }
         source = Math.max(0, source - Math.max(0, recipe.source()));
         progress = 0;
         setChanged();
     }
 
-    /**
-     * 把产物写进输出槽。
-     *
-     * <p>优先走 {@code insertItem}（正常的输出槽语义）；若输出槽的谓词拒绝插入，
-     * 再用 {@code setStackUnchecked} 兜底，避免"已扣料扣源但产物丢失"。</p>
-     */
-    private void writeOutput(ItemStack result) {
-        ItemStack remainder = outputSlot.insertItem(result, Action.EXECUTE, AutomationType.INTERNAL);
-        if (remainder.isEmpty()) {
-            return;
-        }
-        ItemStack current = outputSlot.getStack();
-        ItemStack merged = current.isEmpty() ? remainder.copy() : current.copy();
-        if (!current.isEmpty()) {
-            merged.setCount(Math.min(merged.getMaxStackSize(), current.getCount() + remainder.getCount()));
-        }
-        outputSlot.setStackUnchecked(merged);
-    }
-
     /** 基座槽里的物品是否与配方的基座原料一一对应（不消耗，但必须齐备）。 */
     private boolean pedestalsMatch(SelectedImbuement recipe) {
         return ImbuementPedestalRules.match(recipe, pedestalSlots);
-    }
-
-    /** 输出槽能否收下产物（空格，或同物品且未超上限）。 */
-    private boolean canOutput(ItemStack result) {
-        if (result.isEmpty()) {
-            return false;
-        }
-        ItemStack current = outputSlot.getStack();
-        if (current.isEmpty()) {
-            return true;
-        }
-        if (!ItemStack.isSameItemSameComponents(current, result)) {
-            return false;
-        }
-        return current.getCount() + result.getCount() <= current.getMaxStackSize();
     }
 
     // ------------------------------------------------------------------

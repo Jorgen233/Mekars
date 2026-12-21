@@ -6,6 +6,7 @@ import com.jorgen233.mekars.client.sound.MekarsMachineSound;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MachineItemState;
 import com.jorgen233.mekars.machine.SideConfigPersistence;
+import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceInputSlot;
@@ -33,7 +34,6 @@ import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.FactoryInputInventorySlot;
 import mekanism.common.inventory.slot.InputInventorySlot;
-import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
@@ -153,7 +153,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
      * （构造时要用它建侧配置），另声明一个同名字段会把它遮蔽掉，基类的那个就一直为 null。</p>
      */
     private FactoryInputInventorySlot[] inputs;
-    private OutputInventorySlot[] outputs;
+    private FixedOutputSlot[] outputs;
     private SourceInputSlot sourceSlot;
     /** 基座槽：整机共享一组，赋值点同样只在 {@link #getInitialInventory}。 */
     private List<BasicInventorySlot> pedestalSlots;
@@ -288,11 +288,11 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     protected void addSlots(InventorySlotHelper builder, IContentsListener listener, IContentsListener updateSortingListener) {
         int processes = tier.processes;
         inputs = new FactoryInputInventorySlot[processes];
-        outputs = new OutputInventorySlot[processes];
+        outputs = new FixedOutputSlot[processes];
         processInfoSlots = new ProcessInfo[processes];
         for (int i = 0; i < processes; i++) {
             int x = columnX(tier, i);
-            OutputInventorySlot outputSlot = builder.addSlot(OutputInventorySlot.at(updateSortingListener, x, SLOT_OUTPUT_Y));
+            FixedOutputSlot outputSlot = builder.addSlot(FixedOutputSlot.at(updateSortingListener, x, SLOT_OUTPUT_Y));
             FactoryInputInventorySlot inputSlot = builder.addSlot(FactoryInputInventorySlot.create(this, i, outputSlot, updateSortingListener, x, SLOT_INPUT_Y));
             inputs[i] = inputSlot;
             outputs[i] = outputSlot;
@@ -418,7 +418,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         if (recipe == null) {
             return outputSlot.isEmpty();
         }
-        return canOutput(process, recipe.output());
+        return outputs[process].canAccept(recipe.output());
     }
 
     // ------------------------------------------------------------------
@@ -642,7 +642,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             boolean hasWork = false;
             if (redstoneOk && pedestalsOk && sourceOk) {
                 for (int i = 0; i < progress.length; i++) {
-                    if (recipe.input().test(inputs[i].getStack()) && canOutput(i, recipe.output())) {
+                    if (recipe.input().test(inputs[i].getStack()) && outputs[i].canAccept(recipe.output())) {
                         hasWork = true;
                         break;
                     }
@@ -659,7 +659,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
                 int i = Math.floorMod(rotation + n, progress.length);
                 boolean running = false;
                 boolean inputOk = recipe.input().test(inputs[i].getStack());
-                boolean outputOk = canOutput(i, recipe.output());
+                boolean outputOk = outputs[i].canAccept(recipe.output());
                 if (!inputOk) {
                     newFlags |= FLAG_MISSING_INPUT;
                 }
@@ -679,7 +679,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
                         while (slotBudget > 0 && progress[i] < getProcessTicks()
                                 && source >= recipe.source()
                                 && recipe.input().test(inputs[i].getStack())
-                                && canOutput(i, recipe.output())) {
+                                && outputs[i].canAccept(recipe.output())) {
                             if (energyContainer.getEnergy() < perTick) {
                                 outOfEnergy = true;
                                 break;
@@ -733,34 +733,11 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         }
         ItemStack result = recipe.output().copy();
         if (!result.isEmpty()) {
-            ItemStack remainder = outputs[process].insertItem(result, Action.EXECUTE, AutomationType.INTERNAL);
-            if (!remainder.isEmpty()) {
-                ItemStack current = outputs[process].getStack();
-                ItemStack merged = current.isEmpty() ? remainder.copy() : current.copy();
-                if (!current.isEmpty()) {
-                    merged.setCount(Math.min(merged.getMaxStackSize(), current.getCount() + remainder.getCount()));
-                }
-                outputs[process].setStackUnchecked(merged);
-            }
+            outputs[process].accept(result);
         }
         source = Math.max(0, source - Math.max(0, recipe.source()));
         progress[process] = 0;
         setChanged();
-    }
-
-    /** 该槽的输出槽能否收下产物（空格，或同物品且未超上限）。 */
-    private boolean canOutput(int process, ItemStack result) {
-        if (result.isEmpty()) {
-            return false;
-        }
-        ItemStack current = outputs[process].getStack();
-        if (current.isEmpty()) {
-            return true;
-        }
-        if (!ItemStack.isSameItemSameComponents(current, result)) {
-            return false;
-        }
-        return current.getCount() + result.getCount() <= current.getMaxStackSize();
     }
 
     // ------------------------------------------------------------------
