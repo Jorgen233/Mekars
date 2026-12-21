@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * 魔源附魔工厂的屏幕：四档共用本类，坐标全部由 {@link SourceEnchantingFactoryTile} 按等级给出。
  *
  * <p>版面（{@code art/source-enchanting-factory/}，坐标表见同目录 {@code 界面坐标-工厂.md}）：
- * 每个单元一整列——4 行 × 2 列红格 → 黄格 → 竖向箭头 → 蓝格，列距 48；左上绿框能量槽、
+ * 每个单元一整列——4 行 × 2 列红格 → 输入2（暗橙）中心格 → 竖向箭头 → 蓝格，列距 48；左上绿框能量槽、
  * 右边缘竖直能量条、左下魔源罐槽、底部横向魔源条 + DUMP；底部玩家背包。</p>
  *
  * <p>槽底一律自己画（{@code dynamicSlots = false}），与单方块机器一致：只有这样锁定框与幽灵罐
@@ -43,7 +43,7 @@ public class SourceEnchantingFactoryScreen
     private static final int GRID_COLS = 2;
     /** 竖向箭头在列内的 x 偏移（列宽 36、箭头宽 8，居中为 14，按版面定稿左移 1px）。 */
     private static final int ARROW_OFFSET_X = 13;
-    /** 黄格 / 蓝格在列内的 x 偏移（槽宽 18 → 水平居中）。 */
+    /** 中心格 / 蓝格在列内的 x 偏移（槽宽 18 → 水平居中）。 */
     private static final int SLOT_OFFSET_X = 9;
     private static final int SLOT = 18;
     /** 快捷栏相对背包首行的偏移。 */
@@ -114,7 +114,7 @@ public class SourceEnchantingFactoryScreen
         this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
     }
 
-    /** 每列的 8 红格 + reagent 槽（锁定开启黄框、关闭红框）+ 蓝格，外加罐槽与能量槽。 */
+    /** 每列的 8 红格 + reagent 槽（锁定开启暗橙框、关闭红框）+ 蓝格，外加罐槽与能量槽。 */
     private void addMachineSlots() {
         for (int unit = 0; unit < tile.getUnitCount(); unit++) {
             int columnX = SourceEnchantingFactoryTile.columnX(unit);
@@ -126,7 +126,7 @@ public class SourceEnchantingFactoryScreen
             }
             addRenderableWidget(new GuiEnchantReagentSlot(this, columnX + SLOT_OFFSET_X - 1,
                     SourceEnchantingFactoryTile.REAGENT_Y - 1,
-                    () -> tile.isLockEnabled() ? SlotType.EXTRA : SlotType.INPUT));
+                    () -> tile.isLockEnabled() ? SlotType.INPUT_2 : SlotType.INPUT));
             addSlotWidget(SlotType.OUTPUT, null, columnX + SLOT_OFFSET_X, SourceEnchantingFactoryTile.OUTPUT_Y);
         }
         addSlotWidget(SlotType.NORMAL, null,

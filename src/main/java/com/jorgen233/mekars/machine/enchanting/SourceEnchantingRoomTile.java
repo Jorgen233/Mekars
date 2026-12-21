@@ -60,9 +60,9 @@ import java.util.function.Supplier;
 /**
  * 魔源附魔室的方块实体：{@code mekars:source_enchanting_room}。
  *
- * <p>把 Ars 附魔装置的配方搬进一台 Mek 风格的电动机器：8 个红格当基座物品、1 个黄格当 reagent、
- * 1 个蓝格当产物，外带一个魔源罐槽与一条整机共享的魔源缓存。单方块机器只有 1 个单元，
- * 工厂按等级把单元数放大到 3 / 5 / 7 / 9。</p>
+ * <p>把 Ars 附魔装置的配方搬进一台 Mek 风格的电动机器：8 个红格当基座物品、1 个暗橙格（侧配置
+ * 「输入2」）当 reagent、1 个蓝格当产物，外带一个魔源罐槽与一条整机共享的魔源缓存。单方块机器
+ * 只有 1 个单元，工厂按等级把单元数放大到 3 / 5 / 7 / 9。</p>
  *
  * <p>一次加工的判定与 Ars 原版一致：红格里的非空物品作为一个<b>无序多重集</b>，必须与配方的
  * {@code pedestalItems} 一一对应（每格只算一个基座条目，数量按 1 参与匹配，0 基座的配方也支持），
@@ -75,10 +75,10 @@ import java.util.function.Supplier;
  * <p>亚刻：每单元每 tick 从 {@code SlotOps.perSlot} 领一份额度，不跨 tick 结转；速度卡把单次耗时
  * 压到 1 tick 以下时可连续推进并结算多次，由电量和材料封顶。</p>
  *
- * <p>锁定：开关默认开启；开启时黄格非空即该单元锁定，锁定期间该列红格拒绝自动化插入
- * （玩家不受影响），界面画一圈倒角框并标注「已锁定」。黄格取走即解锁。关闭开关会解除
- * 本机全部单元的锁定，但加工只看黄格是否有试剂；同时 reagent 槽并入物品输入通道，
- * 侧配置保留的「额外」通道在锁定关闭期间不再暴露该槽，重新开启后恢复。</p>
+ * <p>锁定：开关默认开启；开启时中心格非空即该单元锁定，锁定期间该列红格拒绝自动化插入
+ * （玩家不受影响），界面画一圈倒角框并标注「已锁定」。中心格取走即解锁。关闭开关会解除
+ * 本机全部单元的锁定，但加工只看中心格是否有试剂；同时 reagent 槽并入物品输入通道，
+ * 侧配置保留的「输入2」通道在锁定关闭期间不再暴露该槽，重新开启后恢复。</p>
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
@@ -96,7 +96,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     /** 红格总数。 */
     public static final int RED_SLOT_COUNT = RED_SLOT_XS.length * RED_SLOT_YS.length;
 
-    /** 黄框 reagent 槽。 */
+    /** 暗橙框 reagent 槽（侧配置「输入2」）。 */
     public static final int SLOT_REAGENT_X = 48;
     public static final int SLOT_REAGENT_Y = 69;
     /** 蓝框输出槽。 */
@@ -147,7 +147,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
 
     /** 每个单元的红格（行优先，每格 1 件）。 */
     private List<List<BasicInventorySlot>> unitRedSlots;
-    /** 每个单元的黄格（reagent）。 */
+    /** 每个单元的中心格（reagent，侧配置「输入2」）。 */
     private List<BasicInventorySlot> unitReagentSlots;
     /** 每个单元的输出槽。 */
     private List<FixedOutputSlot> unitOutputSlots;
@@ -213,7 +213,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         super(block, pos, state);
         // 槽位与能量容器在 super(...) 期间由 getInitial* 建好，侧配置只能写在这里。
         // 红格按输入、产物按输出（槽底红 / 蓝框与 IO 角色都按它来），reagent 槽同时登记到
-        // 输入与 EXTRA 两套槽位信息里，由 getSlots() 按锁定开关决定只从哪一边暴露。
+        // 输入与输入2 两套槽位信息里，由 getSlots() 按锁定开关决定只从哪一边暴露。
         List<IInventorySlot> baseInputs = new ArrayList<>();
         List<IInventorySlot> bothInputs = new ArrayList<>();
         for (int unit = 0; unit < unitRedSlots.size(); unit++) {
@@ -243,13 +243,12 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
                     this::currentInputOutputSlots);
             itemConfig.addSlotInfo(DataType.INPUT_OUTPUT, inputOutput);
             inputOutput.useDynamicSlots();
-            SwitchableSlotInfo extra = new SwitchableSlotInfo(true, false, reagentSlots,
-                    this::currentExtraSlots);
-            itemConfig.addSlotInfo(DataType.EXTRA, extra);
-            extra.useDynamicSlots();
+            SwitchableSlotInfo input2 = new SwitchableSlotInfo(true, false, reagentSlots,
+                    this::currentInput2Slots);
+            itemConfig.addSlotInfo(DataType.INPUT_2, input2);
+            input2.useDynamicSlots();
             itemConfig.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, List.of(energySlot)));
         }
-        refreshReagentSlotTypes();
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
         if (energy != null) {
@@ -326,7 +325,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             redsByUnit.add(List.copyOf(reds));
             BasicInventorySlot reagent = builder.addSlot(EnchantSlots.reagent(listenerForReagent(unit, listener),
                     reagentSlotX(unit), reagentSlotY(unit), this::getStackLimit));
-            reagent.setSlotType(ContainerSlotType.EXTRA);
+            // 容器槽位类型没有独立的输入2枚举；与 Mek 化学灌注器一致，输入2 槽同样标成 INPUT
+            reagent.setSlotType(ContainerSlotType.INPUT);
             reagents.add(reagent);
             outputs.add(builder.addSlot(EnchantSlots.output(listener, outputSlotX(unit), outputSlotY(unit))));
         }
@@ -732,25 +732,13 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         return lockEnabled ? lockedInputOutputSlots : unlockedInputOutputSlots;
     }
 
-    /** 当前锁定状态下对外暴露的额外槽；关闭锁定时为空列表但通道选项仍保留。 */
-    private List<IInventorySlot> currentExtraSlots() {
+    /** 当前锁定状态下对外暴露的输入2槽；关闭锁定时为空列表但通道选项仍保留。 */
+    private List<IInventorySlot> currentInput2Slots() {
         return lockEnabled ? reagentSlots : List.of();
     }
 
-    /** 按锁定开关刷新 reagent 槽在 Mek 侧的容器槽位类型。 */
-    private void refreshReagentSlotTypes() {
-        if (unitReagentSlots == null) {
-            return;
-        }
-        ContainerSlotType type = lockEnabled ? ContainerSlotType.EXTRA : ContainerSlotType.INPUT;
-        for (BasicInventorySlot slot : unitReagentSlots) {
-            slot.setSlotType(type);
-        }
-    }
-
-    /** 锁定开关变化后的统一刷新：槽位类型与邻方物品能力缓存。 */
+    /** 锁定开关变化后的统一刷新：邻方物品能力缓存。 */
     private void refreshLockDependentState() {
-        refreshReagentSlotTypes();
         if (level != null && !level.isClientSide) {
             level.invalidateCapabilities(worldPosition);
         }
@@ -1205,10 +1193,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         sourceCache.addContainerTrackers(container);
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
-        container.track(SyncableInt.create(() -> lockEnabled ? 1 : 0, value -> {
-            lockEnabled = value != 0;
-            refreshReagentSlotTypes();
-        }));
+        container.track(SyncableInt.create(() -> lockEnabled ? 1 : 0, value -> lockEnabled = value != 0));
         container.track(SyncableInt.create(this::getActiveSlotCount, value -> activeSlotCount = value));
         container.track(SyncableInt.create(this::getStackLimit,
                 value -> stackMode = EnchantStackMode.fromLimit(value)));

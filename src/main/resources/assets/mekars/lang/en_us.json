@@ -164,7 +164,7 @@
   "mekars.page.source_enchanting_factories": "Source Enchanting Factories",
   "mekars.doc.enchanting.intro": "An enchanting machine that runs on power and source.\n\nIt folds in all three Enchanting Apparatus recipe families: armor upgrades, apparatus recipes, and enchantments. Put the pedestal items in the %s, the recipe's center item in the %s, give it enough power and source, and the machine goes to work. The result appears in the %s.",
   "mekars.doc.enchanting.slot.input": "pedestal slots",
-  "mekars.doc.enchanting.slot.extra": "center slot",
+  "mekars.doc.enchanting.slot.extra": "center slot (Input 2)",
   "mekars.doc.enchanting.slot.output": "output slot",
   "mekars.doc.enchanting.power": "Recipes that cost no source need power alone. Running out of power or source, or a blocked output, only pauses progress — materials are not wasted. Only a broken recipe (the pedestals no longer match) resets progress.\n\nIs a recipe's source cost above the machine's buffer? Put any tier of source jar inside to raise the cap (a creative source jar raises it to 2.1G).\n\nA dominion wand can point a relay at the machine to supply source; the receiving machine accepts that source regardless of its side configuration.",
   "mekars.doc.enchanting.automation": "The pedestal slots, the center slot and the output slot all automate the Mek way; the jar slot is manual only.\n\nLocking: when the center slot holds an item, that unit locks itself — no further automation into the pedestal slots (you can still move items in and out by hand). The lock tab on the left can turn off locking for the enchanting room; while it is off, you can manually adjust the number of active pedestal slots.",

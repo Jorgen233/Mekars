@@ -25,7 +25,7 @@ import java.util.function.IntSupplier;
 public final class EnchantSlots {
 
     /**
-     * 红格：上限随堆叠档位；黄格放好 reagent 之后整列锁定，锁定期间只允许玩家手动插入；
+     * 红格：上限随堆叠档位；中心格放好 reagent 之后整列锁定，锁定期间只允许玩家手动插入；
      * 取出始终只允许玩家（管道抽不走原料）。停用格对玩家和自动化都完全拒绝。
      *
      * @param locked 该列是否已锁定（按单元读，每帧现算）
@@ -39,7 +39,7 @@ public final class EnchantSlots {
 
     /**
      * reagent 槽：上限随堆叠档位，插入不限来源（未满时自动化也可放入），取出只允许玩家。
-     * 锁定开启时挂在「额外」通道，关闭时挂在「输入」通道，槽位谓词本身不区分通道。
+     * 锁定开启时挂在「输入2」通道，关闭时挂在「输入」通道，槽位谓词本身不区分通道。
      */
     public static BasicInventorySlot reagent(IContentsListener listener, int x, int y, IntSupplier limit) {
         return new ReagentSlot(listener, x, y, limit);

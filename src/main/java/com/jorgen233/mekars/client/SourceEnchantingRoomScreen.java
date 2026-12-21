@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  * 魔源附魔室的屏幕。
  *
  * <p>版面取自定稿设计图（{@code art/source-enchanting-room/}，坐标表见同目录 {@code 界面坐标.md}）：
- * 左栏一条竖向魔源条、紫框魔源罐槽与 DUMP；中部 2 行 × 4 列红格 → 黄框 reagent → 右向进度箭头 →
+ * 左栏一条竖向魔源条、紫框魔源罐槽与 DUMP；中部 2 行 × 4 列红格 → 输入2（暗橙）reagent → 右向进度箭头 →
  * 蓝框输出；右栏绿框能量槽与右边缘能量条；底部玩家背包。</p>
  *
  * <p>槽底全部手工摆放（{@code dynamicSlots} 保持关闭）：Mek 自动摆放只认 {@code SlotType} 里的几种配色，
@@ -115,7 +115,7 @@ public class SourceEnchantingRoomScreen
         this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
     }
 
-    /** 8 个红格 + reagent 槽（锁定开启黄框、关闭红框）+ 产物 + 紫框罐槽 + 能量槽，坐标全部取 BE 里的常量。 */
+    /** 8 个红格 + reagent 槽（锁定开启暗橙框、关闭红框）+ 产物 + 紫框罐槽 + 能量槽，坐标全部取 BE 里的常量。 */
     private void addMachineSlots() {
         for (int y : SourceEnchantingRoomTile.RED_SLOT_YS) {
             for (int x : SourceEnchantingRoomTile.RED_SLOT_XS) {
@@ -151,10 +151,10 @@ public class SourceEnchantingRoomScreen
         return widget;
     }
 
-    /** reagent 槽底：锁定开启时黄框额外槽，关闭时红框输入槽。 */
+    /** reagent 槽底：锁定开启时输入2（暗橙）槽，关闭时红框输入槽。 */
     private void addReagentSlot(int slotX, int slotY) {
         addRenderableWidget(new GuiEnchantReagentSlot(this, slotX - 1, slotY - 1,
-                () -> tile.isLockEnabled() ? SlotType.EXTRA : SlotType.INPUT));
+                () -> tile.isLockEnabled() ? SlotType.INPUT_2 : SlotType.INPUT));
     }
 
     /** 画玩家背包 3 行 + 快捷栏的槽底；坐标必须与容器的背包偏移一致。 */

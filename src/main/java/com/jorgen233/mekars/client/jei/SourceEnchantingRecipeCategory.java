@@ -32,14 +32,14 @@ import java.util.List;
  * 魔源附魔室的 JEI 配方页。
  *
  * <p>版面（见 {@code art/source-enchanting-jei/}）：中心沿用机器界面的 4 列 × 2 行基座 →
- * 黄格（中心物品 / 催化剂）→ 右向箭头 → 蓝格（产物）；左侧竖向魔源条（**只有配方需要魔源时才画**，
+ * 中心格（输入2，中心物品 / 催化剂）→ 右向箭头 → 蓝格（产物）；左侧竖向魔源条（**只有配方需要魔源时才画**，
  * 数量靠悬停显示）、右侧贴着能量条正中的不可交互电力槽、右边缘竖向能量条；
  * 右下角写明这条配方的来源类别（附魔装置 / 附魔 / 魔法盔甲升级）。</p>
  *
  * <p>三种配方共用一个页签：普通装置配方、附魔书（左下写「附魔：锋利 III」，否则所有附魔书长得一样）、
  * 盔甲升级（左右是同一件盔甲的两个阶，左上写阶数；玩家查哪件就收窄到哪件）。</p>
  *
- * <p>基座与黄格一律用 {@link RecipeIngredientRole#INPUT}：它们在附魔室里是**消耗品**，而且 AE2 的样板编码
+ * <p>基座与中心格一律用 {@link RecipeIngredientRole#INPUT}：它们在附魔室里是**消耗品**，而且 AE2 的样板编码
  * （{@code ae2jeiintegration} 的通用传输处理器）只读 {@code INPUT} / {@code OUTPUT} 两种角色，
  * 用 {@code CATALYST} 会让点「+」时样板输入为空。灌注页的基座保持 {@code CATALYST}：那台机器的基座不消耗，
  * 语义不同。</p>
@@ -73,7 +73,7 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     private static final int[] PEDESTAL_XS = {53, 71, 89, 107};
     private static final int[] PEDESTAL_YS = {16, 34};
 
-    /** 黄格（中心物品 / 催化剂）。 */
+    /** 中心格（输入2，中心物品 / 催化剂）。 */
     private static final int REAGENT_X = 48;
     private static final int REAGENT_Y = 56;
     /** 产物。 */
@@ -103,8 +103,8 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/input.png");
     private static final ResourceLocation SLOT_OUTPUT =
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/output.png");
-    private static final ResourceLocation SLOT_EXTRA =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/extra.png");
+    private static final ResourceLocation SLOT_INPUT_2 =
+            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/input_2.png");
     private static final ResourceLocation SLOT_POWER =
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/power.png");
     private static final ResourceLocation SLOT_OVERLAY_POWER =
@@ -116,7 +116,7 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     private final IDrawable icon;
     private final IDrawable inputSlot;
     private final IDrawable outputSlot;
-    private final IDrawable extraSlot;
+    private final IDrawable input2Slot;
     private final IDrawable powerSlot;
     @Nullable
     private TextureAtlasSprite manaSprite;
@@ -125,7 +125,7 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
         this.icon = helper.createDrawableItemStack(new ItemStack(ModBlocks.SOURCE_ENCHANTING_ROOM.get()));
         this.inputSlot = slotDrawable(helper, SLOT_INPUT);
         this.outputSlot = slotDrawable(helper, SLOT_OUTPUT);
-        this.extraSlot = slotDrawable(helper, SLOT_EXTRA);
+        this.input2Slot = slotDrawable(helper, SLOT_INPUT_2);
         this.powerSlot = slotDrawable(helper, SLOT_POWER);
     }
 
@@ -185,7 +185,7 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
                 slot.addItemStacks(pedestals.get(i));
             }
         }
-        // 黄格：普通配方是中心物品，附魔书是书，盔甲升级是「低一阶的那件盔甲」
+        // 中心格（输入2）：普通配方是中心物品，附魔书是书，盔甲升级是「低一阶的那件盔甲」
         List<ItemStack> reagent = recipe.reagent();
         List<ItemStack> outputs = recipe.outputs();
         int focused = focusedIndex(recipe, focuses);
@@ -195,9 +195,9 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
             outputs = List.of(recipe.outputs().get(focused));
         }
         if (!reagent.isEmpty()) {
-            // 黄格同样是消耗品：用 INPUT，AE2 样板编码才会把它一起编进样板
+            // 中心格同样是消耗品：用 INPUT，AE2 样板编码才会把它一起编进样板
             builder.addSlot(RecipeIngredientRole.INPUT, REAGENT_X, REAGENT_Y)
-                    .setBackground(extraSlot, SLOT_OFFSET, SLOT_OFFSET)
+                    .setBackground(input2Slot, SLOT_OFFSET, SLOT_OFFSET)
                     .addItemStacks(reagent);
         }
         if (!outputs.isEmpty()) {

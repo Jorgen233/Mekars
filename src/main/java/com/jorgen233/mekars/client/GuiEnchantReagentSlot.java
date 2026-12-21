@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.function.Supplier;
 
-/** 附魔室 / 工厂的 reagent 槽底：随锁定开关在额外（黄）与输入（红）之间切换。 */
+/** 附魔室 / 工厂的 reagent 槽底：随锁定开关在输入2（暗橙）与输入（红）之间切换。 */
 final class GuiEnchantReagentSlot extends GuiSlot {
 
     private final Supplier<SlotType> slotType;
