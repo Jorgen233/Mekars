@@ -7,6 +7,7 @@ import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
+import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceJarContents;
@@ -43,14 +44,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -1123,14 +1121,11 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         return computeCapacity();
     }
 
-    /** 服务端实际容量。 */
+    /** 服务端实际容量：创造源罐锁到 {@code Integer.MAX_VALUE}，否则为基础容量 + 罐容量。 */
     private int computeCapacity() {
         ItemStack jar = jarStack();
-        if (isCreativeJar(jar)) {
-            return Integer.MAX_VALUE;
-        }
         long total = (long) Config.enchantSourcePerUnit * unitCount() + jarCapacity(jar);
-        return (int) Math.min(Integer.MAX_VALUE, Math.max(1L, total));
+        return CreativeSourceJar.lockedCapacity(jar, total);
     }
 
     /**
@@ -1236,29 +1231,12 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         return jarSlot == null ? ItemStack.EMPTY : jarSlot.getStack();
     }
 
-    /** 创造源罐：把上限与余量锁死在 {@code Integer.MAX_VALUE}（物品在首次用到时才查注册表）。 */
-    @Nullable
-    private static Item creativeJarItem;
-
-    private static Item creativeJar() {
-        Item cached = creativeJarItem;
-        if (cached == null) {
-            creativeJarItem = cached = BuiltInRegistries.ITEM.get(
-                    ResourceLocation.fromNamespaceAndPath("ars_nouveau", "creative_source_jar"));
-        }
-        return cached;
-    }
-
-    private static boolean isCreativeJar(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(creativeJar());
-    }
-
-    /** 某只罐能提供的额外容量；创造罐按上限处理。 */
+    /** 某只非创造罐能提供的额外容量；创造罐的无限容量由上层的锁满规则单独处理。 */
     private static int jarCapacity(ItemStack stack) {
-        if (stack.isEmpty()) {
+        if (stack.isEmpty() || CreativeSourceJar.is(stack)) {
             return 0;
         }
-        return isCreativeJar(stack) ? Integer.MAX_VALUE : Math.max(0, SourceJarTier.capacityOf(stack));
+        return Math.max(0, SourceJarTier.capacityOf(stack));
     }
 
     /**
@@ -1284,9 +1262,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             return;
         }
         ItemStack now = jarStack();
-        int capacityAfter = jarCapacity(now)
-                + (int) Math.min(Integer.MAX_VALUE, (long) Config.enchantSourcePerUnit * unitCount());
-        if (now.isEmpty() && !isCreativeJar(removed)) {
+        int capacityAfter = computeCapacity();
+        if (now.isEmpty() && !CreativeSourceJar.is(removed)) {
             int overflow = source - capacityAfter;
             if (overflow > 0) {
                 int stored = SourceJarContents.get(removed);
@@ -1312,7 +1289,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         if (jar.isEmpty()) {
             return;
         }
-        if (isCreativeJar(jar)) {
+        if (CreativeSourceJar.is(jar)) {
             if (source != Integer.MAX_VALUE) {
                 source = Integer.MAX_VALUE;
                 setChanged();
