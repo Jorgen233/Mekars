@@ -1,7 +1,5 @@
 package com.jorgen233.mekars.machine.source;
 
-import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
-import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.MekArsMod;
 import mekanism.api.Action;
@@ -68,14 +66,14 @@ public class SourceInputSlot extends BasicInventorySlot {
 
     /** 槽里的物品能否提供魔源。 */
     public static boolean isSourceItem(ItemStack stack) {
-        return !stack.isEmpty() && (isCreativeSourceJar(stack) || getConversionValue(stack) > 0 || getJarAmount(stack) > 0);
+        return !stack.isEmpty() && (isCreativeSourceJar(stack) || getConversionValue(stack) > 0 || SourceJarContents.get(stack) > 0);
     }
 
     /**
      * 是不是创造魔源罐。
      *
      * <p>它是 Ars 的一个方块物品，身上<b>没有</b> {@code block_fill_contents} 组件（无限源在方块实体里），
-     * 所以既不会被 {@link #getJarAmount} 认出来、也不是魔源宝石。这里单独认它，并在 {@link #feed(int, int)}
+     * 所以既不会被 {@link SourceJarContents#get(ItemStack)} 认出来、也不是魔源宝石。这里单独认它，并在 {@link #feed(int, int, long)}
      * 里按「瞬时灌满、不消耗」处理。</p>
      */
     public static boolean isCreativeSourceJar(ItemStack stack) {
@@ -105,20 +103,12 @@ public class SourceInputSlot extends BasicInventorySlot {
         return 0;
     }
 
-    /** 物品作为魔源容器还能提供多少魔源（没有该数据组件就是 0）。 */
-    public static int getJarAmount(ItemStack stack) {
-        if (stack.isEmpty() || !stack.has(DataComponentRegistry.BLOCK_FILL_CONTENTS)) {
-            return 0;
-        }
-        return Math.max(0, BlockFillContents.get(stack));
-    }
-
     /** 把容器内的存量改写成 {@code amount}（就地改数据组件，物品本身保留）。 */
     public void setJarAmount(int amount) {
         if (current.isEmpty()) {
             return;
         }
-        current.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(Math.max(0, amount)));
+        SourceJarContents.set(current, amount);
         onContentsChanged();
     }
 
@@ -142,7 +132,7 @@ public class SourceInputSlot extends BasicInventorySlot {
             // 创造魔源罐：直接灌满缓存，罐子留在槽里
             return capacity;
         }
-        int jarAmount = getJarAmount(stack);
+        int jarAmount = SourceJarContents.get(stack);
         if (jarAmount > 0) {
             int moved = Math.min(jarAmount, capacity - current);
             moved = jarTransferBudget.take(moved, gameTime);

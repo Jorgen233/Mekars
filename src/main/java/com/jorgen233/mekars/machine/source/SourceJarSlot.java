@@ -1,7 +1,5 @@
 package com.jorgen233.mekars.machine.source;
 
-import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
-import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import mekanism.api.IContentsListener;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
@@ -46,14 +44,6 @@ public class SourceJarSlot extends BasicInventorySlot {
         return !stack.isEmpty() && stack.is(SourceItems.JARS);
     }
 
-    /** 罐里现有的魔源量（没有该数据组件就是 0）。 */
-    public static int getAmount(ItemStack stack) {
-        if (stack.isEmpty() || !stack.has(DataComponentRegistry.BLOCK_FILL_CONTENTS)) {
-            return 0;
-        }
-        return Math.max(0, BlockFillContents.get(stack));
-    }
-
     /**
      * 把机器的魔源灌进槽里的罐子。
      *
@@ -65,13 +55,13 @@ public class SourceJarSlot extends BasicInventorySlot {
         if (available <= 0 || isEmpty() || !isJar(current)) {
             return available;
         }
-        int amount = getAmount(current);
+        int amount = SourceJarContents.get(current);
         int moved = Math.min(available, SourceJarTier.capacityOf(current) - amount);
         moved = jarTransferBudget.take(moved, gameTime);
         if (moved <= 0) {
             return available;
         }
-        current.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(amount + moved));
+        SourceJarContents.set(current, amount + moved);
         onContentsChanged();
         return available - moved;
     }

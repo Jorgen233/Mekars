@@ -1,7 +1,7 @@
 package com.jorgen233.mekars.client;
 
 import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
-import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
+import com.jorgen233.mekars.machine.source.SourceJarContents;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.relay.MekarsRelayBlockGeoModel;
 import com.jorgen233.mekars.client.render.RenderSourcePipe;
@@ -117,7 +117,7 @@ public final class ClientSetup {
                         ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source"),
                         (stack, level, entity, seed) -> {
                             int capacity = tier.capacity();
-                            int amount = Math.min(Math.max(0, BlockFillContents.get(stack)), capacity);
+                            int amount = Math.min(SourceJarContents.get(stack), capacity);
                             return capacity <= 0 ? 0.0F : (float) amount / capacity;
                         });
             }

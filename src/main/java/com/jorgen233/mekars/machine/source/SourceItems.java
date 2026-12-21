@@ -1,7 +1,5 @@
 package com.jorgen233.mekars.machine.source;
 
-import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
-import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import net.minecraft.core.Holder;
@@ -74,7 +72,7 @@ public final class SourceItems {
         if (SourceInputSlot.getConversionValue(stack) > 0) {
             return stack;
         }
-        stack.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(SourceJarTier.capacityOf(stack)));
+        SourceJarContents.set(stack, SourceJarTier.capacityOf(stack));
         return stack;
     }
 

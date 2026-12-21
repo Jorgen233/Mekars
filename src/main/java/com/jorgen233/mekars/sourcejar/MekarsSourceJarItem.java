@@ -1,6 +1,6 @@
 package com.jorgen233.mekars.sourcejar;
 
-import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
+import com.jorgen233.mekars.machine.source.SourceJarContents;
 import mekanism.common.item.block.ItemBlockMekanism;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -41,7 +41,7 @@ public class MekarsSourceJarItem extends ItemBlockMekanism<MekarsSourceJarBlock>
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         int capacity = tier.capacity();
-        int amount = Math.min(Math.max(0, BlockFillContents.get(stack)), capacity);
+        int amount = Math.min(SourceJarContents.get(stack), capacity);
         int percent = capacity <= 0 ? 0 : amount * 100 / capacity;
         tooltip.add(Component.translatable("ars_nouveau.source_jar.fullness", percent));
     }

@@ -2,8 +2,7 @@ package com.jorgen233.mekars.recipe;
 
 import com.hollingsworth.arsnouveau.common.crafting.recipes.ApparatusRecipeInput;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusRecipe;
-import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
-import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
+import com.jorgen233.mekars.machine.source.SourceJarContents;
 import com.jorgen233.mekars.registry.ModRecipeSerializers;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import net.minecraft.core.HolderLookup;
@@ -47,9 +46,9 @@ public class SourceJarUpgradeRecipe extends EnchantingApparatusRecipe {
         }
         output.copyFrom(reagent, DataComponents.CUSTOM_NAME);
         int capacity = SourceJarTier.capacityOf(output);
-        int amount = Math.min(capacity, Math.max(0, BlockFillContents.get(reagent)));
+        int amount = Math.min(capacity, SourceJarContents.get(reagent));
         if (amount > 0) {
-            output.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(amount));
+            SourceJarContents.set(output, amount);
         }
         return output;
     }

@@ -3,15 +3,13 @@ package com.jorgen233.mekars.machine.enchanting;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.ApparatusRecipeInput;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusRecipe;
-import com.hollingsworth.arsnouveau.common.items.data.BlockFillContents;
-import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
-import com.jorgen233.mekars.machine.source.SourceJarSlot;
+import com.jorgen233.mekars.machine.source.SourceJarContents;
 import com.jorgen233.mekars.machine.source.SourceJarTransferBudget;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
@@ -1291,10 +1289,10 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         if (now.isEmpty() && !isCreativeJar(removed)) {
             int overflow = source - capacityAfter;
             if (overflow > 0) {
-                int stored = SourceJarSlot.getAmount(removed);
+                int stored = SourceJarContents.get(removed);
                 int moved = Math.min(overflow, Math.max(0, jarCapacity(removed) - stored));
                 if (moved > 0) {
-                    removed.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(stored + moved));
+                    SourceJarContents.set(removed, stored + moved);
                     source -= moved;
                 }
             }
@@ -1325,7 +1323,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         if (space <= 0) {
             return;
         }
-        int stored = SourceJarSlot.getAmount(jar);
+        int stored = SourceJarContents.get(jar);
         if (stored <= 0) {
             return;
         }
@@ -1335,9 +1333,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             return;
         }
         if (moved >= stored) {
-            jar.remove(DataComponentRegistry.BLOCK_FILL_CONTENTS);
+            SourceJarContents.clear(jar);
         } else {
-            jar.set(DataComponentRegistry.BLOCK_FILL_CONTENTS, new BlockFillContents(stored - moved));
+            SourceJarContents.set(jar, stored - moved);
         }
         source += moved;
         // 就地改了罐子的数据组件，通知一次让界面与容器同步跟上
