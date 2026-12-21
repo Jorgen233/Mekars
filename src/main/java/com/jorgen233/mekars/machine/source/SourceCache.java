@@ -117,16 +117,27 @@ public final class SourceCache {
     /**
      * 源罐被拿走或换成别的物品时调用。
      *
+     * <p>拿走创造源罐（换成非创造物品或空槽）时，直接把缓存清零，不论放入创造罐之前缓存里有多少魔源；
+     * 创造罐换创造罐不清空。</p>
+     *
      * <p>含罐容量模式下，拿走普通源罐且槽里变空时，把缓存超出新上限的部分装回那只罐子，
      * 装不下的丢弃，然后夹紧到新上限。</p>
      *
      * @param removed 原来那只罐子的物品实例（拿走时就是玩家手里那一个）
      */
     public void handleJarRemoved(ItemStack removed) {
-        if (removed.isEmpty() || !jarCapacityMode) {
+        if (removed.isEmpty()) {
             return;
         }
         ItemStack now = slot.getStack();
+        if (CreativeSourceJar.is(removed) && !CreativeSourceJar.is(now)) {
+            source = 0;
+            onChanged.run();
+            return;
+        }
+        if (!jarCapacityMode) {
+            return;
+        }
         int capacityAfter = computeCapacity();
         if (now.isEmpty() && !CreativeSourceJar.is(removed)) {
             int overflow = source - capacityAfter;
