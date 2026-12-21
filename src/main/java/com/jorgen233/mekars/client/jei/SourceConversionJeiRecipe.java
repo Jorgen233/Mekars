@@ -9,7 +9,7 @@ import java.util.List;
  * JEI「魔源提炼」/「物品转化为魔源」页的一条配方：一件或一组输入物品折算成多少魔源。
  *
  * <p>本模组没有配方表：魔源提炼页的折算值由 {@code ConverterSourceValues} 预先算好，
- * 物品转化为魔源页的折算值来自 {@code SourceInputSlot#getConversionValue}。这里带上输入物品、
+ * 物品转化为魔源页的折算值来自 {@code SourceSlot#getConversionValue}。这里带上输入物品、
  * 折算值和胜出渠道；渠道用于在魔源提炼页标出火山/菌丝来源，直转页固定用 {@code Channel.FIXED}。
  * 单条物品只有一件输入；同渠道、同魔源值至少两件的物品会放进同一个输入槽，
  * 只有一件的仍保持单条。</p>

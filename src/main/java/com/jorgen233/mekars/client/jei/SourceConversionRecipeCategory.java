@@ -35,7 +35,7 @@ import java.util.Locale;
  * （{@code gui/gauge/standard.png}）。折算值放在悬停 tooltip 里。</p>
  *
  * <p>「魔源提炼」用 {@link #TYPE}，收录魔源提炼机能加工的物品，按渠道显示来源并给同值物品分组；
- * 「物品转化为魔源」用 {@link #DIRECT_TYPE}，只列 {@code SourceInputSlot} 能整件折算的物品，
+ * 「物品转化为魔源」用 {@link #DIRECT_TYPE}，只列 {@code SourceSlot} 能整件折算的物品，
  * 没有来源和分组，箭头画满格表示直接转化无需加工。</p>
  */
 public class SourceConversionRecipeCategory implements IRecipeCategory<SourceConversionJeiRecipe> {

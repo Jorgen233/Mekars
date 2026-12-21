@@ -77,7 +77,7 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
     private int source;
 
     private BasicEnergyContainer energyContainer;
-    private SourceInputSlot sourceSlot;
+    private SourceSlot sourceSlot;
     private EnergyInventorySlot energySlot;
 
     /** 正面对外送电的目标缓存，朝向变化时置空重建。 */
@@ -110,7 +110,7 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         // 这里依赖 energyContainer：Mek 先建能量容器、后建物品槽
         InventorySlotHelper builder = InventorySlotHelper.forSide(facingSupplier);
-        sourceSlot = builder.addSlot(SourceInputSlot.at(listener, SOURCE_SLOT_X, SOURCE_SLOT_Y));
+        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SOURCE_SLOT_X, SOURCE_SLOT_Y));
         energySlot = builder.addSlot(EnergyInventorySlot.drain(energyContainer, listener, CHARGE_SLOT_X, CHARGE_SLOT_Y));
         return builder.build();
     }
@@ -192,7 +192,7 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
     }
 
     /**
-     * 从输入槽吸收魔源（罐逐 tick 抽干、宝石 / 宝石块整件折算，逻辑见 {@link SourceInputSlot#feed(int, int, long)}）。
+     * 从输入槽吸收魔源（罐逐 tick 抽干、宝石 / 宝石块整件折算，逻辑见 {@link SourceSlot#feed(int, int, long)}）。
      *
      * @return 是否真的发生了搬运（调用方据此标脏）
      */
@@ -201,7 +201,7 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
             return false;
         }
         int fed = sourceSlot.feed(source, getSourceCapacity(), level.getGameTime());
-        if (fed == SourceInputSlot.NOTHING_FED) {
+        if (fed == SourceSlot.NOTHING_FED) {
             return false;
         }
         source = fed;

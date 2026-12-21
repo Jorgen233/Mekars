@@ -21,7 +21,7 @@ public final class ModItems {
      * 富集魔源宝石：{@code mekars:enriched_source_gem}。
      *
      * <p>由 Mek 的富集配方（{@code mekanism:enriching}）从一枚魔源宝石富集而来，
-     * 折算 8 倍魔源（{@code SourceInputSlot#getConversionValue}）。</p>
+     * 折算 8 倍魔源（{@code SourceSlot#getConversionValue}）。</p>
      */
     public static final ItemRegistryObject<Item> ENRICHED_SOURCE_GEM = ITEMS.register("enriched_source_gem");
 

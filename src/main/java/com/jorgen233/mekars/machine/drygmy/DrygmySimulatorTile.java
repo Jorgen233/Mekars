@@ -6,7 +6,7 @@ import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
-import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
@@ -160,7 +160,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     private MachineEnergyContainer<DrygmySimulatorTile> energyContainer;
 
     /** 魔源槽（宝石 / 宝石块 / 富集宝石 / 源罐，逐 tick 自动折算）。 */
-    private SourceInputSlot sourceSlot;
+    private SourceSlot sourceSlot;
     /** 生物罐输入槽。 */
     private BasicInventorySlot jarSlot;
     /** 输出格，共享战利品缓存。 */
@@ -266,7 +266,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
-        sourceSlot = builder.addSlot(SourceInputSlot.at(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
+        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
         jarSlot = builder.addSlot(DrygmyJarSlot.create(listener, SLOT_INPUT_X, SLOT_INPUT_Y));
         List<OutputInventorySlot> outputs = new ArrayList<>(OUTPUT_SLOT_COUNT);
         for (int row = 0; row < OUTPUT_YS.length; row++) {
@@ -299,7 +299,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
         // 魔源输入槽：创造源罐锁满缓存，其余物品逐 tick 折算
         int capacity = computeSourceCapacity();
         int fed = sourceSlot.feed(source, capacity, level.getGameTime());
-        if (fed != SourceInputSlot.NOTHING_FED) {
+        if (fed != SourceSlot.NOTHING_FED) {
             source = fed;
             changed = true;
         }

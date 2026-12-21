@@ -6,7 +6,7 @@ import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
-import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
@@ -174,7 +174,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     /** 共享产物格（每槽 6 格，行优先连续排布）。 */
     private List<OutputInventorySlot> outputSlots;
     /** 魔源槽。 */
-    private SourceInputSlot sourceSlot;
+    private SourceSlot sourceSlot;
     /** 能量槽。 */
     private EnergyInventorySlot energySlot;
 
@@ -344,7 +344,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
             }
         }
         outputSlots = List.copyOf(outputs);
-        sourceSlot = builder.addSlot(SourceInputSlot.at(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
+        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
         energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener, SLOT_ENERGY_X, SLOT_ENERGY_Y));
         return builder.build();
     }
@@ -371,7 +371,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         // 魔源输入槽：创造源罐锁满缓存，其余物品逐 tick 折算
         int capacity = computeSourceCapacity();
         int fed = sourceSlot.feed(source, capacity, level.getGameTime());
-        if (fed != SourceInputSlot.NOTHING_FED) {
+        if (fed != SourceSlot.NOTHING_FED) {
             source = fed;
             changed = true;
         }

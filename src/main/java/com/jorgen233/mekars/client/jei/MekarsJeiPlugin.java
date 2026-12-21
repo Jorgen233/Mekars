@@ -18,7 +18,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 本模组的 JEI 接入：「魔源灌注」「魔源提炼」「魔源附魔室」与「物品转化为魔源」。
  *
- * <p>「物品转化为魔源」复用 {@link com.jorgen233.mekars.machine.source.SourceInputSlot} 的整件折算判定，
+ * <p>「物品转化为魔源」复用 {@link com.jorgen233.mekars.machine.source.SourceSlot} 的整件折算判定，
  * 列出三件可直接折算的物品；
  * 魔源发电机、灌注机、提炼机、德格米模拟仓以及灌注/提炼/模拟三族的四档工厂都是它的催化剂。
  * 魔源附魔室只接受魔源罐，不接受这些物品直接转化魔源，因此不挂。</p>

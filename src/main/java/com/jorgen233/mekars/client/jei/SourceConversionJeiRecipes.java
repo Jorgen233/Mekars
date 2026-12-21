@@ -3,7 +3,7 @@ package com.jorgen233.mekars.client.jei;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Channel;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Conversion;
-import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.source.SourceSlot;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -34,26 +34,26 @@ public final class SourceConversionJeiRecipes {
     }
 
     /**
-     * 「物品转化为魔源」页的数据源：所有能由 {@link SourceInputSlot} 整件折算成魔源的物品。
+     * 「物品转化为魔源」页的数据源：所有能由 {@link SourceSlot} 整件折算成魔源的物品。
      *
-     * <p>直接遍历物品注册表并用 {@link SourceInputSlot#getConversionValue} 判断，不硬编码物品列表；
+     * <p>直接遍历物品注册表并用 {@link SourceSlot#getConversionValue} 判断，不硬编码物品列表；
      * 以后新增可直接折算的物品会自动出现在这里。排序按折算值升序、同值按物品注册 id。</p>
      */
     public static List<SourceConversionJeiRecipe> collectDirect() {
         List<Item> items = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
-            if (SourceInputSlot.getConversionValue(new ItemStack(item)) > 0) {
+            if (SourceSlot.getConversionValue(new ItemStack(item)) > 0) {
                 items.add(item);
             }
         }
         items.sort(Comparator
-                .comparingInt((Item item) -> SourceInputSlot.getConversionValue(new ItemStack(item)))
+                .comparingInt((Item item) -> SourceSlot.getConversionValue(new ItemStack(item)))
                 .thenComparing(SourceConversionJeiRecipes::idString));
         List<SourceConversionJeiRecipe> recipes = new ArrayList<>(items.size());
         for (Item item : items) {
             ItemStack stack = new ItemStack(item);
             recipes.add(new SourceConversionJeiRecipe(List.of(stack),
-                    SourceInputSlot.getConversionValue(stack), Channel.FIXED));
+                    SourceSlot.getConversionValue(stack), Channel.FIXED));
         }
         return recipes;
     }

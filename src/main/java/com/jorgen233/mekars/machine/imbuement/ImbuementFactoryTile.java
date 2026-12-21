@@ -10,7 +10,7 @@ import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
-import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
@@ -155,7 +155,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
      */
     private FactoryInputInventorySlot[] inputs;
     private FixedOutputSlot[] outputs;
-    private SourceInputSlot sourceSlot;
+    private SourceSlot sourceSlot;
     /** 基座槽：整机共享一组，赋值点同样只在 {@link #getInitialInventory}。 */
     private List<BasicInventorySlot> pedestalSlots;
 
@@ -302,7 +302,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             processInfoSlots[i] = new ProcessInfo(i, inputSlot, outputSlot, null);
         }
         // 魔源输入槽：只收魔源材料，自动化只允许手动
-        sourceSlot = builder.addSlot(SourceInputSlot.at(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
+        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
         // 基座槽：整机一组，按配方只启用前 N 格；自动化一律拒绝
         List<BasicInventorySlot> pedestals = new ArrayList<>(PEDESTAL_MAX);
         for (int i = 0; i < PEDESTAL_MAX; i++) {
@@ -612,7 +612,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     protected void handleSecondaryFuel() {
         int capacity = computeSourceCapacity();
         int fed = sourceSlot.feed(source, capacity, level.getGameTime());
-        if (fed != SourceInputSlot.NOTHING_FED) {
+        if (fed != SourceSlot.NOTHING_FED) {
             source = fed;
             setChanged();
         }

@@ -19,7 +19,7 @@ import java.util.List;
  * <p>清单本身是数据包标签 {@code mekars:source_items}，不是写死的常量：往
  * {@code data/mekars/tags/item/source_items.json} 里加注册名即可，整合包也能覆盖。</p>
  *
- * <p>标签里的物品还必须在 {@link SourceInputSlot} 那边有折算方式，否则机器不会真的收：
+ * <p>标签里的物品还必须在 {@link SourceSlot} 那边有折算方式，否则机器不会真的收：
  * 魔源宝石 / 魔源宝石块 / 富集魔源宝石按注册名折算，容器类（如 Ars 的源罐）靠 {@code ars_nouveau:block_fill_contents}
  * 数据组件。配方查看器里容器会显示成装满的样子，这样玩家一眼看得出它是个容器。</p>
  */
@@ -69,7 +69,7 @@ public final class SourceItems {
     /** 单个物品的展示栈：宝石类原样，容器类补一个按自身容量的满罐填充量。 */
     private static ItemStack displayStack(Item item) {
         ItemStack stack = new ItemStack(item);
-        if (SourceInputSlot.getConversionValue(stack) > 0) {
+        if (SourceSlot.getConversionValue(stack) > 0) {
             return stack;
         }
         SourceJarContents.set(stack, SourceJarTier.capacityOf(stack));

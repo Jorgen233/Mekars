@@ -4,7 +4,7 @@ import com.hollingsworth.arsnouveau.common.datagen.BlockTagProvider;
 import com.hollingsworth.arsnouveau.common.datagen.ItemTagProvider;
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
 import com.hollingsworth.arsnouveau.setup.registry.ItemsRegistry;
-import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.source.SourceSlot;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
@@ -21,7 +21,7 @@ import java.util.Map;
  *
  * <p>火山、菌丝两套公式来自新生魔艺的魔源通道，但这里保持为纯函数：不读取任何方块实体、
  * 不改变火山/菌丝进度，只按物品自身属性计算。魔源宝石、宝石块、富集宝石仍走
- * {@link SourceInputSlot#getConversionValue}。</p>
+ * {@link SourceSlot#getConversionValue}。</p>
  *
  * <p>同一物品同时命中多条规则时取最大值；相等时按固定物品、火山、菌丝的先后顺序决定渠道。</p>
  */
@@ -55,7 +55,7 @@ public final class ConverterSourceValues {
         if (stack.isEmpty()) {
             return Conversion.EMPTY;
         }
-        int source = SourceInputSlot.getConversionValue(stack);
+        int source = SourceSlot.getConversionValue(stack);
         Channel channel = source > 0 ? Channel.FIXED : null;
         int volcanic = volcanicValue(stack);
         if (volcanic > source) {

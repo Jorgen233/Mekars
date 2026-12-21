@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 魔源罐输出槽：把机器缓存里的魔源灌进槽里的源罐。
  *
- * <p>与 {@link SourceInputSlot} 相反：那边把罐子里的魔源抽进机器，这边把机器的魔源灌进罐子。
+ * <p>与 {@link SourceSlot} 相反：那边把罐子里的魔源抽进机器，这边把机器的魔源灌进罐子。
  * 槽里放的是<b>物品本身</b>（不消耗），机器每 tick 就地改它的 {@code ars_nouveau:block_fill_contents}
  * 数据组件，每 tick 最多灌入 {@value SourceJarTransferBudget#PER_TICK} 点，装满后留在槽里等玩家取走。
  * 容量按槽里罐子的等级取（Ars 原版 10,000，本模组四档按 {@link SourceJarTier} 动态计算）。</p>

@@ -7,7 +7,7 @@ import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.CreativeSourceJar;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
-import com.jorgen233.mekars.machine.source.SourceInputSlot;
+import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
@@ -134,7 +134,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     private InputInventorySlot inputSlot;
     private FixedOutputSlot outputSlot;
     /** 魔源输入槽（宝石 / 宝石块 / 源罐）。 */
-    private SourceInputSlot sourceSlot;
+    private SourceSlot sourceSlot;
     /** 电力槽：只接受自身带能量、能往外放电的物品。 */
     private EnergyInventorySlot energySlot;
     /**
@@ -238,7 +238,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
-        sourceSlot = builder.addSlot(SourceInputSlot.at(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
+        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y, ContainerSlotType.EXTRA));
         inputSlot = builder.addSlot(InputInventorySlot.at(this::isValidInput, listener, SLOT_INPUT_X, SLOT_INPUT_Y));
         List<BasicInventorySlot> pedestals = new ArrayList<>(PEDESTAL_MAX);
         for (int i = 0; i < PEDESTAL_MAX; i++) {
@@ -444,7 +444,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         // 魔源输入槽：源罐逐 tick 抽干、宝石 / 宝石块整件折算；创造源罐锁满缓存
         int capacity = computeSourceCapacity();
         int fed = sourceSlot.feed(source, capacity, level.getGameTime());
-        if (fed != SourceInputSlot.NOTHING_FED) {
+        if (fed != SourceSlot.NOTHING_FED) {
             source = fed;
             changed = true;
         }

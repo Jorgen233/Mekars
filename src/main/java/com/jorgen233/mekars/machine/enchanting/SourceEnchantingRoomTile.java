@@ -12,6 +12,7 @@ import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceJarContents;
 import com.jorgen233.mekars.machine.source.SourceJarTransferBudget;
+import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
@@ -340,7 +341,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         unitReagentSlots = List.copyOf(reagents);
         unitOutputSlots = List.copyOf(outputs);
         unitProgress = progress;
-        jarSlot = builder.addSlot(EnchantSlots.jar(listenerForJar(listener),
+        jarSlot = builder.addSlot(SourceSlot.jarOnly(listenerForJar(listener),
                 jarSlotX(), jarSlotY(), this::onJarRemoved));
         energySlot = builder.addSlot(EnergyInventorySlot.fill(energyContainer, listener,
                 energySlotX(), energySlotY()));
