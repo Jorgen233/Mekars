@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.client.jei;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.client.SourceFormat;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Channel;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.GuiUtils.TilingDirection;
@@ -15,6 +16,7 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -238,12 +240,16 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
         return (System.currentTimeMillis() % ARROW_CYCLE_MS) / (float) ARROW_CYCLE_MS;
     }
 
-    /** 悬停魔源表时给出折算值。 */
+    /** 悬停魔源表时给出折算值：默认显示缩写，按住 SHIFT 显示精确整数。 */
     @Override
     public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull SourceConversionJeiRecipe recipe,
                            @NotNull IRecipeSlotsView slots, double mouseX, double mouseY) {
         if (recipe.source().signum() > 0 && isOver(mouseX, mouseY, GAUGE_X, GAUGE_Y, GAUGE_WIDTH + 2, GAUGE_HEIGHT + 2)) {
-            tooltip.add(Component.translatable("mekars.jei.source", recipe.source()));
+            if (Screen.hasShiftDown()) {
+                tooltip.add(Component.translatable("mekars.jei.source", recipe.source().toString()));
+            } else {
+                tooltip.add(Component.translatable("mekars.jei.source", SourceFormat.of(recipe.source())));
+            }
         }
     }
 
