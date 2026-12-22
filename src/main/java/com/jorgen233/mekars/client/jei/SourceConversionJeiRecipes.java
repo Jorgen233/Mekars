@@ -8,6 +8,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -17,7 +18,7 @@ import java.util.Map;
  * 「魔源提炼」页的数据源。
  *
  * <p>每次收集都先用 {@link ConverterSourceValues#buildTable()} 算好每个物品的最终结果。
- * 固定魔源物品每件一条，按魔源值升序、同值按注册 ID；火山、菌丝分别按最终魔源值归桶，
+ * 固定魔源物品每件一条，按真实魔源值升序、同值按注册 ID；火山、菌丝分别按真实魔源值归桶，
  * 桶内同类型物品排在一起，同类型再按物品注册 ID 排列。一个桶至少两件物品时合并成多候选
  * 输入槽，只有一件时退回普通单条。页面顺序为固定单条 → 火山桶 → 菌丝桶，同一渠道内分组和
  * 单条都按魔源值升序。</p>
@@ -36,24 +37,24 @@ public final class SourceConversionJeiRecipes {
     /**
      * 「物品转化为魔源」页的数据源：所有能由 {@link SourceSlot} 整件折算成魔源的物品。
      *
-     * <p>直接遍历物品注册表并用 {@link SourceSlot#getConversionValue} 判断，不硬编码物品列表；
-     * 以后新增可直接折算的物品会自动出现在这里。排序按折算值升序、同值按物品注册 id。</p>
+     * <p>直接遍历物品注册表并用 {@link SourceSlot#getConversionValueExact} 判断，不硬编码物品列表；
+     * 以后新增可直接折算的物品会自动出现在这里。排序按真实折算值升序、同值按物品注册 id。</p>
      */
     public static List<SourceConversionJeiRecipe> collectDirect() {
         List<Item> items = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
-            if (SourceSlot.getConversionValue(new ItemStack(item)) > 0) {
+            if (SourceSlot.getConversionValueExact(new ItemStack(item)).signum() > 0) {
                 items.add(item);
             }
         }
         items.sort(Comparator
-                .comparingInt((Item item) -> SourceSlot.getConversionValue(new ItemStack(item)))
+                .comparing((Item item) -> SourceSlot.getConversionValueExact(new ItemStack(item)))
                 .thenComparing(SourceConversionJeiRecipes::idString));
         List<SourceConversionJeiRecipe> recipes = new ArrayList<>(items.size());
         for (Item item : items) {
             ItemStack stack = new ItemStack(item);
             recipes.add(new SourceConversionJeiRecipe(List.of(stack),
-                    SourceSlot.getConversionValue(stack), Channel.FIXED));
+                    SourceSlot.getConversionValueExact(stack), Channel.FIXED));
         }
         return recipes;
     }
@@ -81,13 +82,13 @@ public final class SourceConversionJeiRecipes {
         items.sort(bySourceThenId(table));
         for (Item item : items) {
             Conversion conversion = table.get(item);
-            recipes.add(new SourceConversionJeiRecipe(List.of(new ItemStack(item)), conversion.source(), channel));
+            recipes.add(new SourceConversionJeiRecipe(List.of(new ItemStack(item)), conversion.trueSource(), channel));
         }
     }
 
     private static Comparator<Item> bySourceThenId(Map<Item, Conversion> table) {
         return Comparator
-                .comparingInt((Item item) -> table.get(item).source())
+                .comparing((Item item) -> table.get(item).trueSource())
                 .thenComparing(SourceConversionJeiRecipes::idString);
     }
 

@@ -242,7 +242,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     @Override
     public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull SourceConversionJeiRecipe recipe,
                            @NotNull IRecipeSlotsView slots, double mouseX, double mouseY) {
-        if (recipe.source() > 0 && isOver(mouseX, mouseY, GAUGE_X, GAUGE_Y, GAUGE_WIDTH + 2, GAUGE_HEIGHT + 2)) {
+        if (recipe.source().signum() > 0 && isOver(mouseX, mouseY, GAUGE_X, GAUGE_Y, GAUGE_WIDTH + 2, GAUGE_HEIGHT + 2)) {
             tooltip.add(Component.translatable("mekars.jei.source", recipe.source()));
         }
     }
