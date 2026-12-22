@@ -2,6 +2,7 @@ package com.jorgen233.mekars.machine.source;
 
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.machine.converter.ConverterSourceMath;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
@@ -12,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.math.BigInteger;
 import java.util.function.Consumer;
 
 /**
@@ -99,21 +101,30 @@ public final class SourceSlot extends BasicInventorySlot {
      * @return 0 表示不是这几种物品
      */
     public static int getConversionValue(ItemStack stack) {
+        return ConverterSourceMath.clampToInt(getConversionValueExact(stack));
+    }
+
+    /**
+     * 整件物品的精确魔源折算值，不经过 {@code int} 截断。
+     *
+     * @return 不是这几种物品时为 0
+     */
+    public static BigInteger getConversionValueExact(ItemStack stack) {
         if (stack.isEmpty()) {
-            return 0;
+            return BigInteger.ZERO;
         }
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        int perGem = Math.max(0, Config.sourcePerGem);
+        long perGem = Math.max(0, Config.sourcePerGem);
         if (SOURCE_GEM.equals(id)) {
-            return perGem;
+            return BigInteger.valueOf(perGem);
         }
         if (SOURCE_GEM_BLOCK.equals(id)) {
-            return perGem * 4;
+            return BigInteger.valueOf(perGem).multiply(BigInteger.valueOf(4));
         }
         if (ENRICHED_SOURCE_GEM.equals(id)) {
-            return perGem * 8;
+            return BigInteger.valueOf(perGem).multiply(BigInteger.valueOf(8));
         }
-        return 0;
+        return BigInteger.ZERO;
     }
 
     /** 把容器内的存量改写成 {@code amount}（就地改数据组件，物品本身保留）。 */

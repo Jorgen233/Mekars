@@ -13,6 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -37,15 +39,21 @@ public final class ConverterSourceValues {
     /**
      * 一件物品的最终转化结果。
      *
-     * @param source       最终魔源值；0 表示不可加工
+     * @param source       用于机器判断的魔源值，已夹紧到 {@code [0, Integer.MAX_VALUE]}；0 表示不可加工
+     * @param trueSource   未经夹紧的真实魔源值，用于 JEI 显示与配方统计
      * @param channel      胜出渠道；不可加工时为 {@code null}
      * @param hasRemainder 加工后是否会产生余料
      */
-    public record Conversion(int source, @Nullable Channel channel, boolean hasRemainder) {
+    public record Conversion(int source, BigInteger trueSource, @Nullable Channel channel, boolean hasRemainder) {
 
         /** 不可加工物品的固定结果。 */
-        public static final Conversion EMPTY = new Conversion(0, null, false);
+        public static final Conversion EMPTY = new Conversion(0, BigInteger.ZERO, null, false);
     }
+
+    private static final BigInteger TWO = BigInteger.valueOf(2);
+    private static final BigInteger THREE = BigInteger.valueOf(3);
+    private static final BigInteger ELEVEN = BigInteger.valueOf(11);
+    private static final BigInteger TWELVE = BigInteger.valueOf(12);
 
     private ConverterSourceValues() {
     }
@@ -55,20 +63,20 @@ public final class ConverterSourceValues {
         if (stack.isEmpty()) {
             return Conversion.EMPTY;
         }
-        int source = SourceSlot.getConversionValue(stack);
-        Channel channel = source > 0 ? Channel.FIXED : null;
-        int volcanic = volcanicValue(stack);
-        if (volcanic > source) {
+        BigInteger source = SourceSlot.getConversionValueExact(stack);
+        Channel channel = source.signum() > 0 ? Channel.FIXED : null;
+        BigInteger volcanic = volcanicValue(stack);
+        if (volcanic.compareTo(source) > 0) {
             source = volcanic;
             channel = Channel.VOLCANIC;
         }
-        int mycelial = mycelialValue(stack);
-        if (mycelial > source) {
+        BigInteger mycelial = mycelialValue(stack);
+        if (mycelial.compareTo(source) > 0) {
             source = mycelial;
             channel = Channel.MYCELIAL;
         }
         boolean hasRemainder = !stack.getCraftingRemainingItem().isEmpty();
-        return new Conversion(source, channel, hasRemainder);
+        return new Conversion(ConverterSourceMath.clampToInt(source), source, channel, hasRemainder);
     }
 
     /**
@@ -107,38 +115,51 @@ public final class ConverterSourceValues {
     }
 
     /** 火山魔源通道：燃烧值 ÷ 12，再叠加至高木与火焰精华的特殊值。 */
-    private static int volcanicValue(ItemStack stack) {
-        int value = 0;
+    private static BigInteger volcanicValue(ItemStack stack) {
+        BigInteger value = BigInteger.ZERO;
         int burn = stack.getBurnTime(RecipeType.SMELTING);
         if (burn > 0) {
-            value = burn / 12;
+            value = BigInteger.valueOf(burn).divide(TWELVE);
         }
         if (stack.getItem() == BlockRegistry.BLAZING_LOG.asItem()) {
-            value += 100;
+            value = value.add(BigInteger.valueOf(100));
         } else if (stack.is(ItemTagProvider.ARCHWOOD_LOG_TAG)) {
-            value += 50;
+            value = value.add(BigInteger.valueOf(50));
         }
         if (stack.getItem() == ItemsRegistry.FIRE_ESSENCE.get()) {
-            value = 2000;
+            value = BigInteger.valueOf(2000);
         }
         return value;
     }
 
     /** 菌丝魔源通道：营养与饱和度折算，魔法食物/魔法植物再叠乘。 */
-    private static int mycelialValue(ItemStack stack) {
+    private static BigInteger mycelialValue(ItemStack stack) {
         FoodProperties food = stack.getFoodProperties(null);
         if (food == null) {
-            return 0;
+            return BigInteger.ZERO;
         }
-        int value = 11 * food.nutrition();
-        value += (int) (30.0 * food.saturation() * 2.0);
+        BigInteger value = BigInteger.valueOf(food.nutrition()).multiply(ELEVEN);
+        value = value.add(saturationValue(food.saturation()));
         boolean magic = stack.is(ItemTagProvider.MAGIC_FOOD)
                 || stack.getItem() instanceof BlockItem blockItem
                 && blockItem.getBlock().defaultBlockState().is(BlockTagProvider.MAGIC_PLANTS);
         if (magic) {
-            value += 10;
-            value += (int) (value * 1.5F);
+            value = value.add(BigInteger.TEN);
+            // 原公式 value += (int) (value * 1.5F)，正数拆成 value + floor(value × 3 / 2)
+            value = value.add(value.multiply(THREE).divide(TWO));
         }
         return value;
+    }
+
+    /** 饱和度折算项：先按原公式算出 double，再转成精确整数，避免 {@code int} 截断。 */
+    private static BigInteger saturationValue(float saturation) {
+        double raw = 30.0D * saturation * 2.0D;
+        if (!Double.isFinite(raw)) {
+            return raw > 0 ? BigInteger.valueOf(Integer.MAX_VALUE) : BigInteger.ZERO;
+        }
+        if (raw <= 0.0D) {
+            return BigInteger.ZERO;
+        }
+        return BigDecimal.valueOf(raw).toBigInteger();
     }
 }

@@ -243,7 +243,7 @@ public class SourceConverterTile extends MekarsMachineTile
         int value = ConverterSourceCache.processValue(inputSlot.getStack());
         boolean hasInput = value > 0;
         int capacity = getSourceCapacity();
-        boolean spaceOk = hasInput && source + value <= capacity;
+        boolean spaceOk = hasInput && ConverterSourceMath.fits(source, value, capacity);
         if (hasInput && !spaceOk) {
             newFlags |= FLAG_SOURCE_FULL;
         }
@@ -258,7 +258,7 @@ public class SourceConverterTile extends MekarsMachineTile
             int budget = outOfEnergy ? 0 : SlotOps.perSlot(this, Config.converterProcessTicks);
             while (budget > 0 && progress < getProcessTicks()) {
                 int current = ConverterSourceCache.processValue(inputSlot.getStack());
-                if (current <= 0 || source + current > capacity) {
+                if (current <= 0 || !ConverterSourceMath.fits(source, current, capacity)) {
                     break;
                 }
                 // 推进一格扣一格的电：抽不满就回滚并中断，绝不凭空涨进度
@@ -327,7 +327,7 @@ public class SourceConverterTile extends MekarsMachineTile
             // 扣料也必须真正生效，否则会变成「料没少、魔源一直涨」。
             inputSlot.setStackUnchecked(ConverterSourceValues.afterConsumption(input));
         }
-        source = Math.min(getSourceCapacity(), source + Math.max(0, value));
+        source = ConverterSourceMath.addClamped(source, value, getSourceCapacity());
         progress = 0;
         setChanged();
     }

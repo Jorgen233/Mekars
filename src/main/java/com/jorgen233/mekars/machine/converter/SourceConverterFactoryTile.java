@@ -398,7 +398,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         }
         int[] lanes = lanes();
         int index = process < 0 || process >= lanes.length ? 0 : process;
-        return lanes[index] + value <= getLaneCapacity();
+        return ConverterSourceMath.fits(lanes[index], value, getLaneCapacity());
     }
 
     // ------------------------------------------------------------------
@@ -475,7 +475,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         if (redstoneOk) {
             for (int i = 0; i < progress.length; i++) {
                 int value = ConverterSourceCache.processValue(inputs[i].getStack());
-                if (value > 0 && lanes[i] + value <= capacity) {
+                if (ConverterSourceMath.fits(lanes[i], value, capacity)) {
                     hasWork = true;
                     break;
                 }
@@ -494,7 +494,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
             boolean running = false;
             int value = ConverterSourceCache.processValue(inputs[i].getStack());
             boolean inputOk = value > 0;
-            boolean spaceOk = inputOk && lanes[i] + value <= capacity;
+            boolean spaceOk = inputOk && ConverterSourceMath.fits(lanes[i], value, capacity);
             if (inputOk && !spaceOk) {
                 newFlags |= FLAG_SOURCE_FULL;
             }
@@ -504,7 +504,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
                 int slotBudget = perSlotOps;
                 while (slotBudget > 0 && progress[i] < getProcessTicks()) {
                     int current = ConverterSourceCache.processValue(inputs[i].getStack());
-                    if (current <= 0 || lanes[i] + current > capacity) {
+                    if (current <= 0 || !ConverterSourceMath.fits(lanes[i], current, capacity)) {
                         break;
                     }
                     long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
@@ -554,7 +554,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
             inputs[lane].setStackUnchecked(ConverterSourceValues.afterConsumption(input));
         }
         int[] lanes = lanes();
-        lanes[lane] = Math.min(getLaneCapacity(), lanes[lane] + Math.max(0, value));
+        lanes[lane] = ConverterSourceMath.addClamped(lanes[lane], value, getLaneCapacity());
         progress[lane] = 0;
         setChanged();
     }
