@@ -139,7 +139,7 @@ public class SourceConverterTile extends MekarsMachineTile
                 energy.setDataType(DataType.INPUT, side);
             }
         }
-        // 魔源：六面「输出 / 无」，默认全无、自动弹出默认关
+        // 魔源：六面「输出 / 无」，默认全输出、自动弹出默认关
         SourceFaces.setupOutput(configComponent);
         configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
             if (level != null) {

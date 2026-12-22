@@ -87,10 +87,10 @@ public final class SourceFaces {
     }
 
     /**
-     * 给「产魔源」的机器装好六面配置：只注册输出模式、打开自动弹出、六面默认「无」。
+     * 给「产魔源」的机器装好六面配置：只注册输出模式、打开自动弹出、六面默认「输出」。
      *
      * <p>自动弹出默认关（{@code ConfigInfo#ejecting} 的默认值），玩家在魔源页里自己打开；
-     * 面默认「无」意味着机器不会自己往某个方向推源，但仍可被 Ars 中继器抽走（中继器取能力不带方向）。</p>
+     * 面默认「输出」意味着六面都允许被按方向抽取，打开自动弹出后会向六个输出面推源。</p>
      */
     @Nullable
     public static ConfigInfo setupOutput(TileComponentConfig config) {
@@ -101,7 +101,7 @@ public final class SourceFaces {
         info.addSlotInfo(DataType.OUTPUT, OUTPUT_ONLY);
         info.setCanEject(true);
         for (RelativeSide side : RelativeSide.values()) {
-            info.setDataType(DataType.NONE, side);
+            info.setDataType(DataType.OUTPUT, side);
         }
         return info;
     }
