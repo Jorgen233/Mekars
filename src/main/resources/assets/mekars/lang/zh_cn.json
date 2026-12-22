@@ -97,6 +97,7 @@
   "mekars.gui.recipe_input": "主输入：%s",
   "mekars.gui.recipe_pedestals": "基座：%s",
   "mekars.gui.recipe_source": "魔源：%s",
+  "mekars.gui.missing_pedestal": "缺失",
   "mekars.gui.list_separator": "、",
   "mekars.jei.imbuement": "魔源灌注",
   "mekars.jei.source_conversion": "魔源提炼",

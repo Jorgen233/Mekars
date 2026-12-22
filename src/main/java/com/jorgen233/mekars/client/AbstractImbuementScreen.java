@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.machine.imbuement.IImbuementPedestals;
+import com.jorgen233.mekars.machine.imbuement.PedestalContainerSlot;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.slot.GuiSlot;
@@ -12,6 +13,7 @@ import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.inventory.warning.IWarningTracker;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.interfaces.ISideConfiguration;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -32,7 +34,8 @@ import java.util.List;
  *       槽位由机器在服务端建、界面只在客户端收起显示，所以要覆写
  *       {@link #findSlot} / {@link #isMouseOverSlot} 把隐藏下标也排除掉，
  *       否则容器里的槽位还在原位、鼠标扫过仍会高亮。</li>
- *   <li><b>基座格的幽灵物品</b>：当前配方的基座原料半透明地画在空格子里。</li>
+ *   <li><b>基座格的幽灵物品</b>：当前配方的基座原料以客户端容器槽的正常物品形式显示在空格子里，
+ *       再叠一层红色半透明蒙层。这样物品提示、JEI 查询与收藏都走原版槽位路径。</li>
  * </ol>
  *
  * <p>基座坐标不写在这里：由机器通过 {@link IImbuementPedestals#pedestalX(int)} /
@@ -49,19 +52,21 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
         CONTAINER extends MekanismTileContainer<TILE>> extends GuiMekanismTile<TILE, CONTAINER> {
 
     /**
-     * 基座占位图标上叠的蒙层：红色 + 55% 不透明度。
+     * 基座幽灵物品上叠的蒙层：红色 + 55% 不透明度。
      *
      * <p>用红色而不是中性灰是刻意的：这层蒙层只在「配方要这个基座物品、槽里还空着」时出现，
      * 也就是「当前配方缺哪一格」的直接提示，红色一眼就能扫出来。灰色会被误认为单纯的压暗效果。</p>
      */
     private static final int GHOST_VEIL = 0x8CFF3B30;
-    /** 蒙层的 z：物品图标由 {@code GuiGraphics#renderItem} 画在 z=150，蒙层必须压在它上面。 */
-    private static final int GHOST_VEIL_Z = 200;
+    /** 蒙层的 z：原版槽位渲染先抬 100，物品自身再抬 150（共 250），蒙层必须比 250 更高。 */
+    private static final int GHOST_VEIL_Z = 260;
     /** 快捷栏相对背包首行的 y 偏移（与 {@code MekanismTileContainer} 一致）。 */
     private static final int HOTBAR_OFFSET = 58;
 
     /** 基座格（按配方基座数量切换可见性）。 */
     private final List<GuiSlot> pedestalSlots = new ArrayList<>(IImbuementPedestals.PEDESTAL_MAX);
+    /** 与基座格一一对应的容器槽，用于写入客户端幽灵物品。 */
+    private final List<PedestalContainerSlot> pedestalContainerSlots = new ArrayList<>(IImbuementPedestals.PEDESTAL_MAX);
     /** 左侧栏「选择配方」页签；必须是字段，关窗时 Mek 会通过它把页签复活。 */
     @Nullable
     private GuiImbuementTab pickerTab;
@@ -109,9 +114,26 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
 
     /** 建基座槽底并登记引用，子类在自己的 {@code addGuiElements} 里调一次。 */
     protected void addPedestalSlots() {
+        // 改窗口分辨率或从配方查看器返回时整个界面会重建，先清掉上一轮的引用，
+        // 否则重复登记会让同步循环的后半段把幽灵当成「隐藏槽位」清空。
+        pedestalSlots.clear();
+        pedestalContainerSlots.clear();
         for (int i = 0; i < IImbuementPedestals.PEDESTAL_MAX; i++) {
-            pedestalSlots.add(addSlotWidget(SlotType.NORMAL, null, tile.pedestalX(i), tile.pedestalY(i)));
+            int x = tile.pedestalX(i);
+            int y = tile.pedestalY(i);
+            pedestalSlots.add(addSlotWidget(SlotType.NORMAL, null, x, y));
+            pedestalContainerSlots.add(findPedestalContainerSlot(x, y));
         }
+    }
+
+    /** 按坐标找回基座槽对应的容器槽（由 {@code PedestalSlot#createContainerSlot} 创建）。 */
+    private PedestalContainerSlot findPedestalContainerSlot(int x, int y) {
+        for (Slot slot : menu.slots) {
+            if (slot.x == x && slot.y == y && slot instanceof PedestalContainerSlot pedestal) {
+                return pedestal;
+            }
+        }
+        throw new IllegalStateException("Missing pedestal container slot at " + x + ", " + y);
     }
 
     /** 挂上「选择配方」页签并记进字段，子类在 {@code addGuiElements} 里调一次。 */
@@ -158,8 +180,40 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         updatePedestalSlots();
+        syncPedestalGhosts();
         super.render(graphics, mouseX, mouseY, partialTick);
-        renderGhosts(graphics);
+        renderGhostVeils(graphics);
+    }
+
+    /**
+     * 把当前配方的基座幽灵写进客户端容器槽。
+     *
+     * <p>隐藏的多余基座槽也必须显式清空：原版渲染循环会遍历所有激活的容器槽，
+     * 不会因为界面层收起了 {@link GuiSlot} 就跳过它。</p>
+     */
+    private void syncPedestalGhosts() {
+        int generation = tile.getCatalogGeneration();
+        int index = tile.getSelectedIndex();
+        List<ItemStack> ghosts = index < 0 || generation < 0
+                ? List.of()
+                : ClientImbuementData.pedestalGhosts(generation, index);
+        int count = Math.min(tile.getPedestalCount(), ghosts.size());
+        for (int i = 0; i < pedestalContainerSlots.size(); i++) {
+            pedestalContainerSlots.get(i).setClientGhost(i < count ? ghosts.get(i) : ItemStack.EMPTY);
+        }
+    }
+
+    /**
+     * 第二行缺失提示只对幽灵槽位追加，并且只影响本屏幕的物品提示。
+     */
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> lines = new ArrayList<>(super.getTooltipFromContainerItem(stack));
+        if (hoveredSlot instanceof PedestalContainerSlot pedestal && pedestal.isShowingGhost()) {
+            lines.add(Math.min(1, lines.size()),
+                    Component.translatable("mekars.gui.missing_pedestal").withStyle(ChatFormatting.RED));
+        }
+        return lines;
     }
 
     /**
@@ -214,49 +268,24 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
     }
 
     // ------------------------------------------------------------------
-    // 占位图标
+    // 占位蒙层
     // ------------------------------------------------------------------
 
-    private void renderGhosts(GuiGraphics graphics) {
-        int generation = tile.getCatalogGeneration();
-        int index = tile.getSelectedIndex();
-        if (index < 0 || generation < 0) {
-            return;
-        }
-        List<ItemStack> ghosts = ClientImbuementData.pedestalGhosts(generation, index);
-        int count = Math.min(tile.getPedestalCount(), ghosts.size());
-        for (int i = 0; i < count; i++) {
-            int x = tile.pedestalX(i);
-            int y = tile.pedestalY(i);
-            if (!slotStack(x, y).isEmpty()) {
+    /**
+     * 给显示幽灵物品的基座槽叠红色蒙层。
+     *
+     * <p>物品本体由原版槽位渲染画在 z=250（槽位 +100，物品 +150），蒙层用更高的 z 压在物品之上；
+     * 不能直接给物品渲染上 alpha：方块类物品（雪块、火把这类有 3D 模型的）走的是不透明渲染类型，
+     * shader 颜色里的 alpha 对它们无效。</p>
+     */
+    private void renderGhostVeils(GuiGraphics graphics) {
+        for (int i = 0; i < pedestalContainerSlots.size(); i++) {
+            if (!pedestalContainerSlots.get(i).isShowingGhost()) {
                 continue;
             }
-            renderGhost(graphics, ghosts.get(i), leftPos + x, topPos + y);
+            int x = leftPos + tile.pedestalX(i);
+            int y = topPos + tile.pedestalY(i);
+            graphics.fill(x, y, x + 16, y + 16, GHOST_VEIL_Z, GHOST_VEIL);
         }
-    }
-
-    /**
-     * 半透明地画一个占位物品（= 当前配方缺的基座物品）。
-     *
-     * <p>不能直接给物品渲染上 alpha：方块类物品（雪块、火把这类有 3D 模型的）走的是不透明渲染类型，
-     * shader 颜色里的 alpha 对它们无效。所以改成「正常画图标 + 叠一层红色蒙层」：
-     * 图标由 {@code renderItem} 画在 z=150 并自行 flush，蒙层必须用更高的 z 才能落在它上面。</p>
-     */
-    private void renderGhost(GuiGraphics graphics, ItemStack stack, int x, int y) {
-        if (stack.isEmpty()) {
-            return;
-        }
-        graphics.renderItem(stack, x, y);
-        graphics.fill(x, y, x + 16, y + 16, GHOST_VEIL_Z, GHOST_VEIL);
-    }
-
-    /** 按槽位坐标取菜单里的实际物品（找不到返回空栈）。 */
-    private ItemStack slotStack(int x, int y) {
-        for (Slot slot : menu.slots) {
-            if (slot.x == x && slot.y == y) {
-                return slot.getItem();
-            }
-        }
-        return ItemStack.EMPTY;
     }
 }

@@ -2,6 +2,7 @@ package com.jorgen233.mekars.machine.imbuement;
 
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
+import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import net.minecraft.world.item.ItemStack;
 
@@ -18,11 +19,26 @@ import java.util.function.Predicate;
  */
 public class PedestalSlot extends BasicInventorySlot {
 
+    private final int guiX;
+    private final int guiY;
+
     public PedestalSlot(Predicate<ItemStack> isValid, IContentsListener listener, int x, int y) {
         super(1,
                 (stack, automation) -> automation == AutomationType.MANUAL,
                 (stack, automation) -> automation == AutomationType.MANUAL,
                 isValid,
                 listener, x, y);
+        this.guiX = x;
+        this.guiY = y;
+    }
+
+    /**
+     * 返回带客户端幽灵展示能力的容器槽。
+     *
+     * <p>基座槽不挂 Mek 警告，因此警告回调传 null。</p>
+     */
+    @Override
+    public InventoryContainerSlot createContainerSlot() {
+        return new PedestalContainerSlot(this, guiX, guiY, getSlotType(), getSlotOverlay(), null, this::setStackUnchecked);
     }
 }

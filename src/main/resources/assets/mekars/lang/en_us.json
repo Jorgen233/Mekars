@@ -97,6 +97,7 @@
   "mekars.gui.recipe_input": "Input: %s",
   "mekars.gui.recipe_pedestals": "Pedestals: %s",
   "mekars.gui.recipe_source": "Source: %s",
+  "mekars.gui.missing_pedestal": "Missing",
   "mekars.gui.list_separator": ", ",
   "mekars.jei.imbuement": "Source Imbuement",
   "mekars.jei.source_conversion": "Source Refining",
