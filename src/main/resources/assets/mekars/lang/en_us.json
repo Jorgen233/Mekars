@@ -100,6 +100,7 @@
   "mekars.gui.missing_pedestal": "Missing",
   "mekars.gui.list_separator": ", ",
   "mekars.jei.imbuement": "Source Imbuement",
+  "mekars.jei.not_consumed": "Not consumed",
   "mekars.jei.source_conversion": "Source Refining",
   "mekars.jei.item_to_source": "Item to Source",
   "mekars.jei.enchanting_room": "Source Enchanting Room",

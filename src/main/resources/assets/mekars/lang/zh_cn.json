@@ -100,6 +100,7 @@
   "mekars.gui.missing_pedestal": "缺失",
   "mekars.gui.list_separator": "、",
   "mekars.jei.imbuement": "魔源灌注",
+  "mekars.jei.not_consumed": "不消耗",
   "mekars.jei.source_conversion": "魔源提炼",
   "mekars.jei.item_to_source": "物品转化为魔源",
   "mekars.jei.enchanting_room": "魔源附魔室",

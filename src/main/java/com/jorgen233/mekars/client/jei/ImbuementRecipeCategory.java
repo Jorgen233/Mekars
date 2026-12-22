@@ -201,7 +201,9 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
             }
             builder.addSlot(RecipeIngredientRole.CATALYST, PEDESTAL_X + i * PEDESTAL_STEP, PEDESTAL_Y)
                     .setBackground(normalSlot, SLOT_OFFSET, SLOT_OFFSET)
-                    .addItemStacks(stacks);
+                    .addItemStacks(stacks)
+                    .addRichTooltipCallback((view, tooltip) ->
+                            tooltip.add(Component.translatable("mekars.jei.not_consumed")));
         }
     }
 
