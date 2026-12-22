@@ -30,7 +30,7 @@ public enum SourceJarProgressProvider implements IBlockComponentProvider {
         if (!(accessor.getBlockEntity() instanceof MekarsSourceJarTile tile)) {
             return;
         }
-        tooltip.add(SourceJarBarElement.of(tile.getSource(), tile.getMaxSource()));
+        tooltip.add(SourceJarBarElement.of(tile.getSource(), tile.getMaxSource(), accessor.showDetails()));
     }
 
     @Override

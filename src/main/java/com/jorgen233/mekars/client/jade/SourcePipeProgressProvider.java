@@ -34,7 +34,8 @@ public enum SourcePipeProgressProvider implements IBlockComponentProvider {
         }
         tooltip.add(SourceJarBarElement.of(
                 data.getInt(SourcePipeServerData.SOURCE),
-                data.getInt(SourcePipeServerData.CAPACITY)));
+                data.getInt(SourcePipeServerData.CAPACITY),
+                accessor.showDetails()));
     }
 
     @Override

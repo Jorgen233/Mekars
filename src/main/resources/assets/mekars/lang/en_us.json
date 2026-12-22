@@ -44,6 +44,7 @@
   "mekars.jade.enchanting.recipes": "Active recipes: %s",
   "mekars.jade.imbuement.recipe": "Current recipe: %s",
   "mekars.jade.source_bar": "%s / %s Source",
+  "mekars.jade.source_bar_detail": "%s Source",
   "config.jade.plugin_mekars.source_jar": "Source Jar",
   "config.jade.plugin_mekars.source_relay": "Source Relay",
   "config.jade.plugin_mekars.source_machine": "Source Machines",

@@ -12,13 +12,14 @@ import snownee.jade.api.ui.Element;
  * Jade 面板里的魔源条适配器。
  *
  * <p>绘制逻辑全部委托给 {@link SourceBarRenderer}；本类只负责 Jade 元素尺寸与文本构造。
- * 条内文字为 {@code 当前量 / 上限 魔源}，数值统一走 {@link SourceFormat}（k / M / G，整数不补小数位），
- * 所以创造魔源罐那种 {@code Integer.MAX_VALUE} 的上限显示为 {@code 2.1G} 而不是一长串 k；
- * 余量夹在 {@code [0, 上限]} 内，上限至少为 1，避免除零和条溢出。</p>
+ * 条内文字普通状态为 {@code 当前量 / 上限 魔源}，走 {@link SourceFormat}（k / M / G，整数不补小数位）；
+ * Jade 显示详情状态只显示当前量的完整整数，不带上限；余量夹在 {@code [0, 上限]} 内，
+ * 上限至少为 1，避免除零和条溢出。</p>
  */
 public class SourceJarBarElement extends Element {
 
     private static final String TEXT_KEY = "mekars.jade.source_bar";
+    private static final String DETAIL_TEXT_KEY = "mekars.jade.source_bar_detail";
 
     private final Component text;
     private final float ratio;
@@ -28,15 +29,23 @@ public class SourceJarBarElement extends Element {
         this.ratio = Mth.clamp(ratio, 0.0F, 1.0F);
     }
 
+    /** 按当前量 / 上限构造一条缩写魔源条。 */
+    public static SourceJarBarElement of(int amount, int capacity) {
+        return of(amount, capacity, false);
+    }
+
     /**
      * 按当前量 / 上限构造一条魔源条，条内文字附带「魔源」标签。
+     *
+     * @param detailed {@code true} = 只显示当前量的完整整数（不显示上限）；{@code false} = 按 k / M / G 缩写
      */
-    public static SourceJarBarElement of(int amount, int capacity) {
+    public static SourceJarBarElement of(int amount, int capacity, boolean detailed) {
         int cap = Math.max(1, capacity);
         int value = Mth.clamp(amount, 0, cap);
-        return new SourceJarBarElement(
-                Component.translatable(TEXT_KEY, SourceFormat.of(value), SourceFormat.of(cap)),
-                (float) value / cap);
+        Component content = detailed
+                ? Component.translatable(DETAIL_TEXT_KEY, Integer.toString(value))
+                : Component.translatable(TEXT_KEY, SourceFormat.of(value), SourceFormat.of(cap));
+        return new SourceJarBarElement(content, (float) value / cap);
     }
 
     @Override

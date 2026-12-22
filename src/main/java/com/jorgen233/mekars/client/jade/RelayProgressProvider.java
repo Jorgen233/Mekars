@@ -40,7 +40,7 @@ public enum RelayProgressProvider implements IBlockComponentProvider {
         }
         // 分流型 / 折跃型是 Ars 的直通结构（同 tick 抽完即推），画条只会一直显示 0，所以只留速率
         if (relay.kind().showsBufferBar()) {
-            tooltip.add(SourceJarBarElement.of(machine.getSource(), machine.getMaxSource()));
+            tooltip.add(SourceJarBarElement.of(machine.getSource(), machine.getMaxSource(), accessor.showDetails()));
         }
         tooltip.add(Component.translatable("mekars.jade.relay.transfer",
                 SourceFormat.of(relay.kind().value(relay.tier()))));

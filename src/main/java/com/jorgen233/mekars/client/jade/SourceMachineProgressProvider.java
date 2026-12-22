@@ -48,7 +48,8 @@ public enum SourceMachineProgressProvider implements IBlockComponentProvider {
 
         tooltip.add(SourceJarBarElement.of(
                 data.getInt(SourceMachineServerData.SOURCE),
-                data.getInt(SourceMachineServerData.CAPACITY)));
+                data.getInt(SourceMachineServerData.CAPACITY),
+                accessor.showDetails()));
 
         if (data.contains(SourceMachineServerData.RECIPE_OUTPUT)) {
             ItemStack output = ItemStack.parseOptional(
