@@ -17,6 +17,7 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
@@ -310,13 +311,15 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
         return (System.currentTimeMillis() % ARROW_CYCLE_MS) / (float) ARROW_CYCLE_MS;
     }
 
-    /** 悬停左侧魔源条时给出一条配方的魔源消耗（数量不占版面）。 */
+    /** 悬停左侧魔源条时给出一条配方的魔源消耗：默认显示缩写，按住 SHIFT 显示精确整数。 */
     @Override
     public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull SourceEnchantingJeiRecipe recipe,
                            @NotNull IRecipeSlotsView slots, double mouseX, double mouseY) {
         if (recipe.sourceCost() > 0 && isOver(mouseX, mouseY, BAR_X - 2, BAR_Y, BAR_WIDTH + 4, BAR_HEIGHT)) {
-            tooltip.add(Component.translatable("mekars.jei.enchanting.source",
-                    SourceFormat.of(recipe.sourceCost())));
+            String cost = Screen.hasShiftDown()
+                    ? Integer.toString(recipe.sourceCost())
+                    : SourceFormat.of(recipe.sourceCost());
+            tooltip.add(Component.translatable("mekars.jei.enchanting.source", cost));
         }
     }
 

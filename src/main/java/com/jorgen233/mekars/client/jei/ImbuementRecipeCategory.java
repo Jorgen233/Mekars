@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.client.jei;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.client.SourceFormat;
 import com.jorgen233.mekars.machine.source.SourceItems;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.client.gui.GuiUtils;
@@ -17,6 +18,7 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
@@ -259,12 +261,15 @@ public class ImbuementRecipeCategory implements IRecipeCategory<ImbuementJeiReci
         return (System.currentTimeMillis() % ARROW_CYCLE_MS) / (float) ARROW_CYCLE_MS;
     }
 
-    /** 悬停左侧魔源条时给出单次消耗。 */
+    /** 悬停左侧魔源条时给出单次消耗：默认显示缩写，按住 SHIFT 显示精确整数。 */
     @Override
     public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull ImbuementJeiRecipe recipe,
                            @NotNull IRecipeSlotsView slots, double mouseX, double mouseY) {
         if (recipe.source() > 0 && isOver(mouseX, mouseY, BAR_X - 2, BAR_Y, BAR_WIDTH + 4, BAR_HEIGHT)) {
-            tooltip.add(Component.translatable("mekars.jei.source", recipe.source()));
+            String source = Screen.hasShiftDown()
+                    ? Integer.toString(recipe.source())
+                    : SourceFormat.of(recipe.source());
+            tooltip.add(Component.translatable("mekars.jei.source", source));
         }
     }
 
