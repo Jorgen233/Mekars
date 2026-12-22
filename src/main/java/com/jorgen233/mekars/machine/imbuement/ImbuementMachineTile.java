@@ -45,6 +45,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -367,6 +368,14 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         progress = 0;
         flags = 0;
         setChanged();
+        syncRecipeToClient();
+    }
+
+    /** 配方 id 同步到客户端：供中键复制物品时写进 {@code mekars:machine_state}。 */
+    private void syncRecipeToClient() {
+        if (level != null && !level.isClientSide) {
+            sendUpdatePacket();
+        }
     }
 
     /** 把基座槽里的物品退回玩家背包；玩家不在时掉在方块位置。 */
@@ -745,6 +754,21 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         readItemState(tag);
+    }
+
+    @Override
+    public CompoundTag getReducedUpdateTag(HolderLookup.Provider provider) {
+        CompoundTag tag = super.getReducedUpdateTag(provider);
+        tag.putString(NBT_SELECTED, selectedRecipeId);
+        return tag;
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
+        super.handleUpdateTag(tag, provider);
+        if (tag.contains(NBT_SELECTED, Tag.TAG_STRING)) {
+            selectedRecipeId = tag.getString(NBT_SELECTED);
+        }
     }
 
     /**

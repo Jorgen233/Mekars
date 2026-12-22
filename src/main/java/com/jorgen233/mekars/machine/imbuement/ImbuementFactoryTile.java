@@ -53,6 +53,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -471,6 +472,14 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         }
         flags = 0;
         setChanged();
+        syncRecipeToClient();
+    }
+
+    /** 配方 id 同步到客户端：供中键复制物品时写进 {@code mekars:machine_state}。 */
+    private void syncRecipeToClient() {
+        if (level != null && !level.isClientSide) {
+            sendUpdatePacket();
+        }
     }
 
     /** 主输入槽的物品不再适用于当前选中配方时退回玩家；没有配方或仍然适用则原地保留。 */
@@ -852,6 +861,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             selectedRecipe = null;
             recipeGeneration = -1;
             setChanged();
+            syncRecipeToClient();
         }
     }
 
@@ -959,6 +969,21 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         readItemState(tag);
+    }
+
+    @Override
+    public CompoundTag getReducedUpdateTag(HolderLookup.Provider provider) {
+        CompoundTag tag = super.getReducedUpdateTag(provider);
+        tag.putString(NBT_SELECTED, selectedRecipeId);
+        return tag;
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
+        super.handleUpdateTag(tag, provider);
+        if (tag.contains(NBT_SELECTED, Tag.TAG_STRING)) {
+            selectedRecipeId = tag.getString(NBT_SELECTED);
+        }
     }
 
     /**
