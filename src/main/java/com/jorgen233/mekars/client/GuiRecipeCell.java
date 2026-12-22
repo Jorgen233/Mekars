@@ -3,7 +3,9 @@ package com.jorgen233.mekars.client;
 import com.jorgen233.mekars.network.SyncImbuementRecipesPayload;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.GuiElement;
+import mekanism.client.recipe_viewer.interfaces.IRecipeViewerIngredientHelper;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -13,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
@@ -23,12 +26,14 @@ import java.util.function.Supplier;
  * 构造参数是相对坐标，绘制用 {@code relativeX / relativeY}。</p>
  *
  * <p>刻意不继承 Mek 的 {@code GuiSlot}：后者实现了配方查看器（JEI/REI/EMI）的幽灵目标接口，
- * 会把悬停与点击交给查看器，表现成"点配方图标跳到手册"。本类不注册任何查看器区域。</p>
+ * 会把悬停与点击交给查看器，表现成"点配方图标跳到手册"。本类只实现
+ * {@link IRecipeViewerIngredientHelper}，把鼠标所在格子的产物交给 Mek 的通用配方查看器处理器
+ * （查询/收藏走普通物品路径，点击仍由本类处理），不注册幽灵目标或可点击区域。</p>
  *
  * <p>当前页面对应的配方由窗口按帧供给：{@code entrySupplier} 返回 null 时本格不绘制、也不接受点击，
  * 因此配方代际对不上（例如 {@code /reload} 后列表还没到）不会出现错位图标。</p>
  */
-final class GuiRecipeCell extends GuiElement {
+final class GuiRecipeCell extends GuiElement implements IRecipeViewerIngredientHelper {
 
     /** 格子边长（物品 16×16 居中，四周各留 1px）。 */
     static final int SIZE = 18;
@@ -90,6 +95,26 @@ final class GuiRecipeCell extends GuiElement {
         if (!input.isEmpty()) {
             RecipeInputBadge.render(gui(), guiGraphics, input, relativeX, relativeY);
         }
+    }
+
+    /**
+     * 配方查看器查询/收藏用：整格始终返回产物，不区分右下角的主输入缩略图。
+     *
+     * <p>空配方格不提供物品。</p>
+     */
+    @Override
+    public Optional<?> getIngredient(double mouseX, double mouseY) {
+        SyncImbuementRecipesPayload.RecipeEntry entry = entry();
+        if (entry == null || entry.output().isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(entry.output());
+    }
+
+    /** 产物图标的屏幕命中矩形（整格共享，不随鼠标是否在缩略图上变化）。 */
+    @Override
+    public Rect2i getIngredientBounds(double mouseX, double mouseY) {
+        return new Rect2i(getX() + 1, getY() + 1, 16, 16);
     }
 
     /** 只有确实存在配方的格子才吃掉点击。 */
