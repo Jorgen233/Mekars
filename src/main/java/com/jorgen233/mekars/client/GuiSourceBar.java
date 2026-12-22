@@ -6,6 +6,7 @@ import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.bar.GuiBar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
@@ -54,9 +55,15 @@ public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
             @Nullable
             @Override
             public Component getTooltip() {
-                // 魔源动辄上百万，tooltip 里按千进位缩写（1.2k / 3.4M / 2.1G）
+                int source = sourceSupplier.getAsInt();
+                int capacity = capacitySupplier.getAsInt();
+                // 普通状态按千进位缩写；按住 SHIFT 时给出完整整数
+                if (Screen.hasShiftDown()) {
+                    return Component.translatable("mekars.status.source_value",
+                            Integer.toString(source), Integer.toString(capacity));
+                }
                 return Component.translatable("mekars.status.source_value",
-                        SourceFormat.of(sourceSupplier.getAsInt()), SourceFormat.of(capacitySupplier.getAsInt()));
+                        SourceFormat.of(source), SourceFormat.of(capacity));
             }
 
             @Override

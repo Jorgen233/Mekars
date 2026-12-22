@@ -7,6 +7,7 @@ import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiGauge;
 import mekanism.common.lib.transmitter.TransmissionType;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
@@ -41,7 +42,7 @@ public class GuiSourceGauge extends GuiGauge<Void> {
     /** 满仓判定；为 {@code null} 表示本表不叠警告。 */
     @Nullable
     private final BooleanSupplier warningSupplier;
-    /** tooltip 数值是否按 k / M / G 缩写；发电机需要精确值，传 {@code false}。 */
+    /** 普通状态 tooltip 数值是否按 k / M / G 缩写；为 {@code false}（发电机）时始终显示精确值。 */
     private final boolean abbreviated;
 
     public GuiSourceGauge(IGuiWrapper gui, int x, int y, IntSupplier sourceSupplier, IntSupplier capacitySupplier) {
@@ -49,8 +50,8 @@ public class GuiSourceGauge extends GuiGauge<Void> {
     }
 
     /**
-     * @param abbreviated {@code true} = tooltip 数值按 k / M / G 缩写；
-     *                    {@code false} = 显示精确整数（发电机用）
+     * @param abbreviated {@code true} = 普通状态 tooltip 数值按 k / M / G 缩写，按住 SHIFT 显示精确值；
+     *                    {@code false} = 始终显示精确整数（发电机用）
      */
     public GuiSourceGauge(IGuiWrapper gui, int x, int y,
                           IntSupplier sourceSupplier, IntSupplier capacitySupplier, boolean abbreviated) {
@@ -118,9 +119,10 @@ public class GuiSourceGauge extends GuiGauge<Void> {
     public List<Component> getTooltipText() {
         int source = sourceSupplier.getAsInt();
         int capacity = capacitySupplier.getAsInt();
+        boolean exact = !abbreviated || Screen.hasShiftDown();
         return List.of(Component.translatable("mekars.status.source_value",
-                abbreviated ? SourceFormat.of(source) : Integer.toString(source),
-                abbreviated ? SourceFormat.of(capacity) : Integer.toString(capacity)));
+                exact ? Integer.toString(source) : SourceFormat.of(source),
+                exact ? Integer.toString(capacity) : SourceFormat.of(capacity)));
     }
 
     @Nullable
