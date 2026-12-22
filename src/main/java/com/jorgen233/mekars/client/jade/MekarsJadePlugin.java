@@ -10,7 +10,7 @@ import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
 
 /**
- * Jade 联动入口：注册四档魔源罐、五类魔源中转器、基础魔源管道，以及灌注 / 提炼 / 附魔 / 德格米四类机器（含工厂）的面板。
+ * Jade 联动入口：注册四档魔源罐、五类魔源中转器、基础魔源管道，以及灌注 / 提炼 / 附魔 / 德格米四类机器（含工厂）与魔源发电机的面板。
  *
  * <p>机器类数据不随方块实体更新包同步，所以要同时登记服务端数据提供器（{@link IWailaCommonRegistration}）
  * 与客户端绘制（{@link IWailaClientRegistration}）；登记在 {@link MekarsMachineBlock} 上，

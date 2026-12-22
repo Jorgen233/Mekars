@@ -10,6 +10,7 @@ import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.imbuement.IImbuementPedestals;
 import com.jorgen233.mekars.machine.imbuement.IImbuementRecipeHolder;
 import com.jorgen233.mekars.machine.imbuement.SelectedImbuement;
+import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -21,7 +22,8 @@ import snownee.jade.api.IServerDataProvider;
 /**
  * 有魔源缓存的机器的 Jade 服务端数据。
  *
- * <p>覆盖灌注机 / 灌注工厂、提炼机 / 提炼工厂、附魔室 / 附魔工厂、德格米模拟仓 / 德格米模拟工厂。
+ * <p>覆盖灌注机 / 灌注工厂、提炼机 / 提炼工厂、附魔室 / 附魔工厂、德格米模拟仓 / 德格米模拟工厂，
+ * 以及魔源发电机。
  * 这些机器的魔源余量与上限只在打开容器时走容器同步，不随方块实体更新包同步，所以 Jade 必须由
  * 服务端按需打包；面板只在准星对着本机时请求一次数据。</p>
  *
@@ -46,14 +48,15 @@ public enum SourceMachineServerData implements IServerDataProvider<BlockAccessor
     static final String RECIPES = "Recipes";
     static final String RECIPE_OUTPUT = "RecipeOutput";
 
-    /** 本提供器负责的方块实体：四类吃魔源的机器（含各自工厂）。 */
+    /** 本提供器负责的方块实体：四类机器（含各自工厂）与魔源发电机。 */
     static boolean supports(@Nullable BlockEntity blockEntity) {
         return blockEntity instanceof IImbuementPedestals
                 || blockEntity instanceof SourceConverterTile
                 || blockEntity instanceof SourceConverterFactoryTile
                 || blockEntity instanceof SourceEnchantingRoomTile
                 || blockEntity instanceof DrygmySimulatorTile
-                || blockEntity instanceof DrygmySimulatorFactoryTile;
+                || blockEntity instanceof DrygmySimulatorFactoryTile
+                || blockEntity instanceof SourceGeneratorTile;
     }
 
     @Override

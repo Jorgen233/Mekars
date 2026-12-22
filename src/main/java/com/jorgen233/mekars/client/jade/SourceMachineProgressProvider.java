@@ -11,7 +11,8 @@ import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * 灌注机 / 灌注工厂、提炼机 / 提炼工厂、附魔室 / 附魔工厂、德格米模拟仓 / 德格米模拟工厂的 Jade 面板。
+ * 灌注机 / 灌注工厂、提炼机 / 提炼工厂、附魔室 / 附魔工厂、德格米模拟仓 / 德格米模拟工厂，
+ * 以及魔源发电机的 Jade 面板。
  *
  * <p>每条面板先画与魔源罐同款的魔源条（{@code 当前 / 上限 魔源}，k / M / G 缩写）；随后按服务端数据
  * 追加机器自己的行：灌注机是「当前配方：产物名」，附魔工厂是「有效配方数量」。单方块附魔室
@@ -36,7 +37,7 @@ public enum SourceMachineProgressProvider implements IBlockComponentProvider {
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-        // 只认灌注 / 提炼 / 附魔 / 德格米四类机器：登记挂在 MekarsMachineBlock 上，其它机器一个字都不碰
+        // 只认灌注 / 提炼 / 附魔 / 德格米四类机器与魔源发电机：登记挂在 MekarsMachineBlock 上，其它机器一个字都不碰
         if (!SourceMachineServerData.supports(accessor.getBlockEntity())) {
             return;
         }
