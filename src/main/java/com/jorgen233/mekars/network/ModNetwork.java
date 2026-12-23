@@ -1,7 +1,7 @@
 package com.jorgen233.mekars.network;
 
 import com.jorgen233.mekars.MekArsMod;
-import com.jorgen233.mekars.client.ClientImbuementData;
+import com.jorgen233.mekars.client.data.ClientImbuementData;
 import com.jorgen233.mekars.machine.enchanting.EnchantStackMode;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.drygmy.IDrygmyLootNbt;

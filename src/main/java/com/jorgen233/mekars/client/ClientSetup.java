@@ -1,5 +1,14 @@
 package com.jorgen233.mekars.client;
 
+import com.jorgen233.mekars.client.screen.drygmy.DrygmySimulatorFactoryScreen;
+import com.jorgen233.mekars.client.screen.drygmy.DrygmySimulatorScreen;
+import com.jorgen233.mekars.client.screen.imbuement.ImbuementFactoryScreen;
+import com.jorgen233.mekars.client.screen.imbuement.ImbuementScreen;
+import com.jorgen233.mekars.client.screen.converter.SourceConverterFactoryScreen;
+import com.jorgen233.mekars.client.screen.converter.SourceConverterScreen;
+import com.jorgen233.mekars.client.screen.enchanting.SourceEnchantingFactoryScreen;
+import com.jorgen233.mekars.client.screen.enchanting.SourceEnchantingRoomScreen;
+import com.jorgen233.mekars.client.screen.source.SourceGeneratorScreen;
 import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
 import com.jorgen233.mekars.machine.source.SourceJarContents;
 import com.jorgen233.mekars.MekArsMod;

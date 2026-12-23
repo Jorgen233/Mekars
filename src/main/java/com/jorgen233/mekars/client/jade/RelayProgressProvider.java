@@ -2,7 +2,7 @@ package com.jorgen233.mekars.client.jade;
 
 import com.hollingsworth.arsnouveau.api.source.AbstractSourceMachine;
 import com.jorgen233.mekars.MekArsMod;
-import com.jorgen233.mekars.client.SourceFormat;
+import com.jorgen233.mekars.client.source.SourceFormat;
 import com.jorgen233.mekars.relay.IRelayTile;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

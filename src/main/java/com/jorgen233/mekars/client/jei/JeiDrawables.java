@@ -1,7 +1,7 @@
 package com.jorgen233.mekars.client.jei;
 
-import com.jorgen233.mekars.client.SourceFormat;
-import com.jorgen233.mekars.client.SourceVisuals;
+import com.jorgen233.mekars.client.source.SourceFormat;
+import com.jorgen233.mekars.client.source.SourceVisuals;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
 import net.minecraft.client.Minecraft;

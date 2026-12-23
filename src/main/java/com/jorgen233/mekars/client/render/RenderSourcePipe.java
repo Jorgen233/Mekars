@@ -1,6 +1,6 @@
 package com.jorgen233.mekars.client.render;
 
-import com.jorgen233.mekars.client.SourceVisuals;
+import com.jorgen233.mekars.client.source.SourceVisuals;
 import com.jorgen233.mekars.sourcepipe.SourcePipe;
 import com.jorgen233.mekars.sourcepipe.SourcePipeNetwork;
 import com.jorgen233.mekars.sourcepipe.SourcePipeTile;

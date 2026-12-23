@@ -1,7 +1,7 @@
 package com.jorgen233.mekars.client.jade;
 
-import com.jorgen233.mekars.client.SourceBarRenderer;
-import com.jorgen233.mekars.client.SourceFormat;
+import com.jorgen233.mekars.client.source.SourceBarRenderer;
+import com.jorgen233.mekars.client.source.SourceFormat;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
