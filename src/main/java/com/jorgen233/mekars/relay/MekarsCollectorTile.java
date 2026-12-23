@@ -1,10 +1,9 @@
 package com.jorgen233.mekars.relay;
 
-import com.hollingsworth.arsnouveau.api.source.ISpecialSourceProvider;
-import com.hollingsworth.arsnouveau.api.util.SourceUtil;
-import com.hollingsworth.arsnouveau.client.particle.ParticleUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.Set;
 
 /**
  * 四档收集型魔源中转器的方块实体。
@@ -23,27 +22,12 @@ public class MekarsCollectorTile extends MekarsRelayTile {
     @Override
     public void tick() {
         super.tick();
-        if (level == null || level.isClientSide || disabled
-                || level.getGameTime() % 20L != 0L || getSource() >= getMaxSource()) {
+        if (!RelaySourceScan.isDue(this, false)) {
             return;
         }
         // Ars 的原始扫描：只处理它认得的魔源罐与特殊来源
-        for (ISpecialSourceProvider provider : SourceUtil.canTakeSource(worldPosition, level, 5)) {
-            if (getSource() >= getMaxSource()) {
-                break;
-            }
-            if ((getToPos() != null && level.isLoaded(getToPos())
-                    && level.getBlockEntity(getToPos()) == provider.getSource())
-                    || (getFromPos() != null && level.isLoaded(getFromPos())
-                    && level.getBlockEntity(getFromPos()) == provider.getSource())) {
-                continue;
-            }
-            int moved = transferSource(provider.getSource(), this);
-            if (moved > 0) {
-                ParticleUtil.spawnFollowProjectile(level, provider.getCurrentPos(), worldPosition, getColor());
-            }
-        }
+        Set<BlockPos> handled = RelaySourceScan.scanArsProviders(this, false);
         // 补全：其他模组（与本模组）带魔源能力的方块
-        RelayCapabilitySweep.pull(this);
+        RelayCapabilitySweep.pull(this, handled);
     }
 }

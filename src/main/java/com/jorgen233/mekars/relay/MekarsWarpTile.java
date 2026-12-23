@@ -1,10 +1,8 @@
 package com.jorgen233.mekars.relay;
 
-import com.hollingsworth.arsnouveau.api.source.AbstractSourceMachine;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.hollingsworth.arsnouveau.common.block.tile.RelayWarpTile;
 import com.hollingsworth.arsnouveau.common.capability.SourceStorage;
-import com.hollingsworth.arsnouveau.setup.registry.CapabilityRegistry;
 import com.hollingsworth.arsnouveau.api.util.BlockUtil;
 import com.jorgen233.mekars.machine.source.SourceStorages;
 import com.jorgen233.mekars.registry.ModBlockEntities;
@@ -73,10 +71,21 @@ public class MekarsWarpTile extends RelayWarpTile implements IRelayTile {
         if (targets.isEmpty() || level == null) {
             return;
         }
-        int valid = targets.size();
+        List<RelayTargetResolver.TargetRef> resolved = new ArrayList<>();
+        List<BlockPos> broken = new ArrayList<>();
+        int valid = 0;
         for (BlockPos pos : targets) {
-            if (!level.isLoaded(pos) || !canReceive(pos)) {
-                valid--;
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
+            RelayTargetResolver.TargetRef target = RelayTargetResolver.resolve(level, pos);
+            if (target == null) {
+                broken.add(pos);
+                continue;
+            }
+            resolved.add(target);
+            if (target.canReceive()) {
+                valid++;
             }
         }
         if (valid <= 0) {
@@ -86,38 +95,23 @@ public class MekarsWarpTile extends RelayWarpTile implements IRelayTile {
         if (share == 0) {
             return;
         }
-        List<BlockPos> broken = new ArrayList<>();
-        for (BlockPos pos : targets) {
-            if (!level.isLoaded(pos)) {
-                continue;
-            }
-            BlockEntity target = level.getBlockEntity(pos);
+        for (RelayTargetResolver.TargetRef target : resolved) {
             int moved;
-            if (level.getCapability(CapabilityRegistry.SOURCE_CAPABILITY, pos, null) instanceof ISourceCap cap) {
-                moved = warpAwareTransfer(cap, target, pos, share);
-            } else if (target instanceof AbstractSourceMachine machine) {
-                moved = transferSource(this, machine, share);
+            if (target.cap() != null) {
+                moved = warpAwareTransfer(target.cap(), target.entity(), target.pos(), share);
             } else {
-                broken.add(pos);
-                continue;
+                moved = transferSource(this, target.machine(), share);
             }
             if (moved > 0) {
-                createParticles(worldPosition, pos);
+                createParticles(worldPosition, target.pos());
             }
         }
         for (BlockPos pos : broken) {
             getToList().remove(pos);
+        }
+        if (!broken.isEmpty()) {
             updateBlock();
         }
-    }
-
-    /** 目标是否还能接收（与 Ars 的分流型同样的判定口径）。 */
-    private boolean canReceive(BlockPos pos) {
-        if (level.getCapability(CapabilityRegistry.SOURCE_CAPABILITY, pos, null) instanceof ISourceCap cap) {
-            return cap.canReceive();
-        }
-        return level.getBlockEntity(pos) instanceof AbstractSourceMachine machine
-                && machine.getSource() < machine.getMaxSource();
     }
 
     /**
