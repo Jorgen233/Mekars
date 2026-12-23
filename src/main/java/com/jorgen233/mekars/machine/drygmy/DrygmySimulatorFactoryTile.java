@@ -9,6 +9,7 @@ import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceSlot;
+import com.jorgen233.mekars.machine.tick.EnergyOps;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
@@ -431,9 +432,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
                 int slotBudget = perSlotOps;
                 boolean spent = false;
                 while (slotBudget > 0 && progress[i] < getProcessTicks()) {
-                    long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-                    if (drained < perTick) {
-                        energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
+                    if (EnergyOps.tryConsumeStep(energyContainer, perTick) < 0) {
                         outOfEnergy = true;
                         break;
                     }

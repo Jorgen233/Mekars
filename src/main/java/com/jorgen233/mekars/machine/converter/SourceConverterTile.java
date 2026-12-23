@@ -251,9 +251,7 @@ public class SourceConverterTile extends MekarsMachineTile
                     break;
                 }
                 // 推进一格扣一格的电：抽不满就回滚并中断，绝不凭空涨进度
-                long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-                if (drained < perTick) {
-                    energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
+                if (!ConverterProcessing.spendTickEnergy(energyContainer, perTick)) {
                     outOfEnergy = true;
                     break;
                 }
@@ -310,13 +308,7 @@ public class SourceConverterTile extends MekarsMachineTile
 
     /** 完成一件转化：扣 1 个输入、把折算值写进魔源缓存。 */
     private void finishConversion(int value) {
-        ItemStack input = inputSlot.getStack();
-        if (!input.isEmpty()) {
-            // 用 unchecked 写入：余料（例如空桶）不满足输入谓词，但必须能留在槽里；
-            // 扣料也必须真正生效，否则会变成「料没少、魔源一直涨」。
-            inputSlot.setStackUnchecked(ConverterSourceValues.afterConsumption(input));
-        }
-        source = ConverterSourceMath.addClamped(source, value, getSourceCapacity());
+        source = ConverterProcessing.finishOne(inputSlot, value, source, getSourceCapacity());
         progress = 0;
         setChanged();
     }

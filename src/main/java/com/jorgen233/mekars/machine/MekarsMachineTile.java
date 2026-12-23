@@ -1,6 +1,5 @@
 package com.jorgen233.mekars.machine;
 
-import com.jorgen233.mekars.client.sound.MekarsMachineSound;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
@@ -70,9 +69,7 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine im
     @Override
     protected void onUpdateClient() {
         super.onUpdateClient();
-        if (level != null && level.isClientSide) {
-            MekarsMachineSound.tick(this);
-        }
+        MachineHooks.onClientTick(this);
     }
 
     /** 关掉 Mek 自己的发声路径，避免它继续创建停不掉的实例（声音改由 {@link #onUpdateClient()} 驱动）。 */
@@ -116,7 +113,7 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine im
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
-        MachineItemState.collect(builder, this::writeItemState);
+        MachineHooks.collectState(builder, this::writeItemState);
     }
 
     /**
@@ -130,7 +127,7 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine im
     protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
         SideConfigPersistence.resetToNoneBeforeApply(input.get(MekanismDataComponents.SIDE_CONFIG), this);
         super.applyImplicitComponents(input);
-        MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
+        MachineHooks.applyState(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
     }
 
     /** 当前魔源缓存。 */

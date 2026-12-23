@@ -2,16 +2,16 @@ package com.jorgen233.mekars.machine.imbuement;
 
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
-import com.jorgen233.mekars.client.sound.MekarsMachineSound;
 import com.jorgen233.mekars.machine.ISourceConsumerTile;
+import com.jorgen233.mekars.machine.MachineHooks;
 import com.jorgen233.mekars.machine.SideConfigs;
-import com.jorgen233.mekars.machine.MachineItemState;
 import com.jorgen233.mekars.machine.SideConfigPersistence;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceSlot;
+import com.jorgen233.mekars.machine.tick.EnergyOps;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
@@ -533,9 +533,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     @Override
     protected void onUpdateClient() {
         super.onUpdateClient();
-        if (level != null && level.isClientSide) {
-            MekarsMachineSound.tick(this);
-        }
+        MachineHooks.onClientTick(this);
     }
 
     @Override
@@ -688,9 +686,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
                                 break;
                             }
                             // 推进一格扣一格的电
-                            long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-                            if (drained < perTick) {
-                                energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
+                            if (EnergyOps.tryConsumeStep(energyContainer, perTick) < 0) {
                                 outOfEnergy = true;
                                 break;
                             }
@@ -905,7 +901,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
-        MachineItemState.collect(builder, this::writeItemState);
+        MachineHooks.collectState(builder, this::writeItemState);
     }
 
     /**
@@ -918,7 +914,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
         SideConfigPersistence.resetToNoneBeforeApply(input.get(MekanismDataComponents.SIDE_CONFIG), this);
         super.applyImplicitComponents(input);
-        MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
+        MachineHooks.applyState(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
     }
 
     /**

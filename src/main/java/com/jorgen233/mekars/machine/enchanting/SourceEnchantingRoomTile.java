@@ -12,6 +12,7 @@ import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceSlot;
+import com.jorgen233.mekars.machine.tick.EnergyOps;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
@@ -585,10 +586,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
                 unitFlags |= FLAG_MISSING_SOURCE;
                 break;
             }
-            long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-            if (drained < perTick) {
+            long drained = EnergyOps.tryConsumeStep(energyContainer, perTick);
+            if (drained < 0) {
                 // 抽不满就回滚，绝不凭空涨进度
-                energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
                 unitFlags |= FLAG_NO_ENERGY;
                 break;
             }

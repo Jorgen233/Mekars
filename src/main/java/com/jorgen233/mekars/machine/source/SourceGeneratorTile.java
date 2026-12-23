@@ -2,9 +2,8 @@ package com.jorgen233.mekars.machine.source;
 
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
-import com.jorgen233.mekars.client.sound.MekarsMachineSound;
 import com.jorgen233.mekars.machine.ISourceMachine;
-import com.jorgen233.mekars.machine.MachineItemState;
+import com.jorgen233.mekars.machine.MachineHooks;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.Action;
@@ -147,9 +146,7 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
     @Override
     protected void onUpdateClient() {
         super.onUpdateClient();
-        if (level != null && level.isClientSide) {
-            MekarsMachineSound.tick(this);
-        }
+        MachineHooks.onClientTick(this);
     }
 
     @Override
@@ -362,13 +359,13 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
-        MachineItemState.collect(builder, this::writeItemState);
+        MachineHooks.collectState(builder, this::writeItemState);
     }
 
     @Override
     protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
         super.applyImplicitComponents(input);
-        MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
+        MachineHooks.applyState(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
     }
 
     /** 魔源缓存同时写进方块存档与物品组件，拆下再放下不丢。 */

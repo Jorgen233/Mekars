@@ -9,6 +9,7 @@ import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceSlot;
+import com.jorgen233.mekars.machine.tick.EnergyOps;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
@@ -321,9 +322,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCon
             int budget = progress < getProcessTicks() ? SlotOps.perSlot(this, Config.drygmyProcessTicks) : 0;
             boolean outOfEnergy = false;
             while (budget > 0 && progress < getProcessTicks()) {
-                long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-                if (drained < perTick) {
-                    energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
+                if (EnergyOps.tryConsumeStep(energyContainer, perTick) < 0) {
                     outOfEnergy = true;
                     break;
                 }

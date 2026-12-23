@@ -3,9 +3,8 @@ package com.jorgen233.mekars.machine.converter;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.SideConfigs;
-import com.jorgen233.mekars.client.sound.MekarsMachineSound;
 import com.jorgen233.mekars.machine.ISourceMachine;
-import com.jorgen233.mekars.machine.MachineItemState;
+import com.jorgen233.mekars.machine.MachineHooks;
 import com.jorgen233.mekars.machine.SideConfigPersistence;
 import com.jorgen233.mekars.machine.source.SourceCaps;
 import com.jorgen233.mekars.machine.source.SourceEjector;
@@ -420,9 +419,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
     @Override
     protected void onUpdateClient() {
         super.onUpdateClient();
-        if (level != null && level.isClientSide) {
-            MekarsMachineSound.tick(this);
-        }
+        MachineHooks.onClientTick(this);
     }
 
     @Override
@@ -494,9 +491,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
                     if (current <= 0 || !ConverterSourceMath.fits(lanes[i], current, capacity)) {
                         break;
                     }
-                    long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-                    if (drained < perTick) {
-                        energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
+                    if (!ConverterProcessing.spendTickEnergy(energyContainer, perTick)) {
                         outOfEnergy = true;
                         break;
                     }
@@ -534,14 +529,8 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
 
     /** 完成一件转化：扣 1 个输入、把折算值写进该列的魔源缓存。 */
     private void finishLane(int lane, int value) {
-        ItemStack input = inputs[lane].getStack();
-        if (!input.isEmpty()) {
-            // 用 unchecked 写入：余料（例如空桶）不满足输入谓词，但必须能留在槽里；
-            // 扣料也必须真正生效，否则会变成「料没少、魔源一直涨」。
-            inputs[lane].setStackUnchecked(ConverterSourceValues.afterConsumption(input));
-        }
         int[] lanes = lanes();
-        lanes[lane] = ConverterSourceMath.addClamped(lanes[lane], value, getLaneCapacity());
+        lanes[lane] = ConverterProcessing.finishOne(inputs[lane], value, lanes[lane], getLaneCapacity());
         progress[lane] = 0;
         setChanged();
     }
@@ -849,7 +838,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
-        MachineItemState.collect(builder, this::writeItemState);
+        MachineHooks.collectState(builder, this::writeItemState);
     }
 
     @Override
@@ -857,7 +846,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         // 侧配置先按「默认全无」重置，否则玩家设成「无」的面会被构造默认值吃掉
         SideConfigPersistence.resetToNoneBeforeApply(input.get(MekanismDataComponents.SIDE_CONFIG), this);
         super.applyImplicitComponents(input);
-        MachineItemState.apply(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
+        MachineHooks.applyState(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
     }
 
     private void writeItemState(CompoundTag tag) {

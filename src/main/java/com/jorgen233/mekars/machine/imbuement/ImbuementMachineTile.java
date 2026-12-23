@@ -10,6 +10,7 @@ import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceSlot;
+import com.jorgen233.mekars.machine.tick.EnergyOps;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
@@ -487,9 +488,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
                             && recipe.input().test(inputSlot.getStack())
                             && sourceCache.getSource() >= recipe.source() && outputSlot.canAccept(recipe.output())) {
                         // 推进一格扣一格的电：抽不满就回滚并中断，绝不凭空涨进度
-                        long drained = energyContainer.extract(perTick, Action.EXECUTE, AutomationType.INTERNAL);
-                        if (drained < perTick) {
-                            energyContainer.insert(drained, Action.EXECUTE, AutomationType.INTERNAL);
+                        long drained = EnergyOps.tryConsumeStep(energyContainer, perTick);
+                        if (drained < 0) {
                             outOfEnergy = true;
                             break;
                         }
