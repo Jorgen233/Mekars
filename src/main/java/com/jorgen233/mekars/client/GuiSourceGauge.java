@@ -7,11 +7,9 @@ import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.gauge.GuiGauge;
 import mekanism.common.lib.transmitter.TransmissionType;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,13 +27,6 @@ import java.util.function.IntSupplier;
  * 动画由图集自己推进，不用手算帧号；贴图缺失时退回纯紫色填充。</p>
  */
 public class GuiSourceGauge extends GuiGauge<Void> {
-
-    /** 源罐模型内部那层流动贴图。 */
-    private static final ResourceLocation SOURCE_FLOW =
-            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "block/mana_still");
-
-    /** 贴图缺失时的兜底颜色（与页签着色同色）。 */
-    private static final int FALLBACK_COLOR = 0xFF8A4FD0;
 
     private final IntSupplier sourceSupplier;
     private final IntSupplier capacitySupplier;
@@ -117,12 +108,7 @@ public class GuiSourceGauge extends GuiGauge<Void> {
 
     @Override
     public List<Component> getTooltipText() {
-        int source = sourceSupplier.getAsInt();
-        int capacity = capacitySupplier.getAsInt();
-        boolean exact = !abbreviated || Screen.hasShiftDown();
-        return List.of(Component.translatable("mekars.status.source_value",
-                exact ? Integer.toString(source) : SourceFormat.of(source),
-                exact ? Integer.toString(capacity) : SourceFormat.of(capacity)));
+        return List.of(SourceFormat.tooltip(sourceSupplier.getAsInt(), capacitySupplier.getAsInt(), abbreviated));
     }
 
     @Nullable
@@ -149,7 +135,8 @@ public class GuiSourceGauge extends GuiGauge<Void> {
                         TilingDirection.UP_RIGHT);
             } else {
                 int bottom = relativeY + height - 1;
-                guiGraphics.fill(relativeX + 1, bottom - filled, relativeX + width - 1, bottom, FALLBACK_COLOR);
+                guiGraphics.fill(relativeX + 1, bottom - filled, relativeX + width - 1, bottom,
+                        SourceVisuals.SOURCE_COLOR);
             }
             if (warning && (double) filled / (double) (height - 2) > 0.98) {
                 // 液面接近满：右半幅叠黄黑斜纹
@@ -165,8 +152,9 @@ public class GuiSourceGauge extends GuiGauge<Void> {
     /** 取方块图集里的魔源贴图；图集里没有（被别的资源包改过）就返回 null 走纯色兜底。 */
     @Nullable
     private static TextureAtlasSprite sourceSprite() {
-        TextureAtlasSprite sprite = minecraft.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(SOURCE_FLOW);
+        TextureAtlasSprite sprite = minecraft.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
+                .apply(SourceVisuals.MANA_STILL);
         // 图集缺图时返回的是 missingno 占位图，靠名字判断
-        return SOURCE_FLOW.equals(sprite.contents().name()) ? sprite : null;
+        return SourceVisuals.MANA_STILL.equals(sprite.contents().name()) ? sprite : null;
     }
 }

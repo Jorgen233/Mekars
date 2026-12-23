@@ -35,7 +35,7 @@ import java.util.Optional;
 public class GuiImbuementPickerWindow extends GuiWindow {
 
     /** 单格边长与格距（= 18，格子紧挨）。 */
-    private static final int CELL = GuiRecipeCell.SIZE;
+    private static final int CELL = AbstractRecipeCell.SIZE;
     /** 网格上限：8 列 × 5 行 = 每页 40 格（含第一格的「清除配方」）。 */
     private static final int MAX_COLUMNS = 8;
     private static final int MAX_ROWS = 5;

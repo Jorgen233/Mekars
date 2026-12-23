@@ -6,11 +6,9 @@ import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.bar.GuiBar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,10 +27,6 @@ import java.util.function.IntSupplier;
  */
 public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
 
-    /** 魔源紫色（贴图取不到时的兜底填充色）。 */
-    private static final int COLOR_SOURCE = 0xFF8A4FD0;
-    private static final ResourceLocation MANA_STILL =
-            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "block/mana_still");
     /** 魔源贴图边长。 */
     private static final int SPRITE_SIZE = 16;
 
@@ -55,15 +49,7 @@ public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
             @Nullable
             @Override
             public Component getTooltip() {
-                int source = sourceSupplier.getAsInt();
-                int capacity = capacitySupplier.getAsInt();
-                // 普通状态按千进位缩写；按住 SHIFT 时给出完整整数
-                if (Screen.hasShiftDown()) {
-                    return Component.translatable("mekars.status.source_value",
-                            Integer.toString(source), Integer.toString(capacity));
-                }
-                return Component.translatable("mekars.status.source_value",
-                        SourceFormat.of(source), SourceFormat.of(capacity));
+                return SourceFormat.tooltip(sourceSupplier.getAsInt(), capacitySupplier.getAsInt(), true);
             }
 
             @Override
@@ -85,7 +71,8 @@ public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
             }
             TextureAtlasSprite sprite = manaSprite();
             if (sprite == null) {
-                guiGraphics.fill(relativeX + 1, relativeY + 1, relativeX + 1 + filled, relativeY + 1 + innerHeight, COLOR_SOURCE);
+                guiGraphics.fill(relativeX + 1, relativeY + 1, relativeX + 1 + filled, relativeY + 1 + innerHeight,
+                        SourceVisuals.SOURCE_COLOR);
                 return;
             }
             // 平铺的 y 起点始终是"被填区域的底边"，横条也一样
@@ -100,7 +87,8 @@ public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
         TextureAtlasSprite sprite = manaSprite();
         if (sprite == null) {
             int bottom = relativeY + 1 + innerHeight;
-            guiGraphics.fill(relativeX + 1, bottom - filled, relativeX + 1 + innerWidth, bottom, COLOR_SOURCE);
+            guiGraphics.fill(relativeX + 1, bottom - filled, relativeX + 1 + innerWidth, bottom,
+                    SourceVisuals.SOURCE_COLOR);
             return;
         }
         // 竖条从底边往上铺
@@ -115,7 +103,7 @@ public class GuiSourceBar extends GuiBar<GuiBar.IBarInfoHandler> {
             manaSpriteResolved = true;
             manaSprite = Minecraft.getInstance()
                     .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-                    .apply(MANA_STILL);
+                    .apply(SourceVisuals.MANA_STILL);
         }
         return manaSprite;
     }

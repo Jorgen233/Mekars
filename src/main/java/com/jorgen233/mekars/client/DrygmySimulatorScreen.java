@@ -11,7 +11,6 @@ import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
 import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.inventory.container.slot.SlotOverlay;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -106,7 +105,7 @@ public class DrygmySimulatorScreen
         if (tile.isEmptyJar()
                 && hoveredSlot instanceof InventoryContainerSlot containerSlot
                 && containerSlot.getInventorySlot() == tile.getJarSlot()) {
-            tooltip.add(Component.translatable("mekars.status.drygmy.empty_jar").withStyle(ChatFormatting.RED));
+            DrygmyTooltips.appendEmptyJarHint(tooltip);
         }
         return tooltip;
     }

@@ -37,9 +37,6 @@ public class GuiSourcePageTab extends GuiSideHolder {
     private static final int ICON_SIZE = 16;
     private static final int ICON_OFFSET = (BUTTON_SIZE - ICON_SIZE) / 2;
 
-    /** 页签着色：与「选择配方」页签同一个紫色。 */
-    private static final int TAB_COLOR = 0xFF8A4FD0;
-
     private final GuiSourceSideConfigWindow<?> window;
 
     public GuiSourcePageTab(IGuiWrapper gui, GuiSourceSideConfigWindow<?> window, int x, int y) {
@@ -52,7 +49,7 @@ public class GuiSourcePageTab extends GuiSideHolder {
 
     @Override
     protected void colorTab(GuiGraphics guiGraphics) {
-        MekanismRenderer.color(guiGraphics, TAB_COLOR);
+        MekanismRenderer.color(guiGraphics, SourceVisuals.SOURCE_COLOR);
     }
 
     /** 内层按钮的位置：与 Mek 的类型页签一样在底板里缩进一个边框。 */

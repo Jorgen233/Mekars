@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.client.render;
 
+import com.jorgen233.mekars.client.SourceVisuals;
 import com.jorgen233.mekars.sourcepipe.SourcePipe;
 import com.jorgen233.mekars.sourcepipe.SourcePipeNetwork;
 import com.jorgen233.mekars.sourcepipe.SourcePipeTile;
@@ -21,7 +22,6 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -37,8 +37,6 @@ import java.util.Map;
  */
 public class RenderSourcePipe extends RenderTransmitterBase<SourcePipeTile> {
 
-    private static final ResourceLocation SOURCE_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "block/mana_still");
     private static final int STAGES = 100;
     private static final float HEIGHT = 0.45F;
     private static final int SOURCE_GLOW = 15;
@@ -67,7 +65,7 @@ public class RenderSourcePipe extends RenderTransmitterBase<SourcePipeTile> {
         int stage = Math.max(3, ModelRenderer.getStage(false, STAGES, (double) sourceScale));
         int glow = MekanismRenderer.calculateGlowLight(light, SOURCE_GLOW);
         int color = 0xFFFFFFFF;
-        TextureAtlasSprite texture = MekanismRenderer.getSprite(SOURCE_TEXTURE);
+        TextureAtlasSprite texture = MekanismRenderer.getSprite(SourceVisuals.MANA_STILL);
         List<String> connectionContents = new ArrayList<>();
         boolean[] renderSides = new boolean[6];
         boolean hasHorizontalSide = false;

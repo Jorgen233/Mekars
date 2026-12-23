@@ -2,13 +2,11 @@ package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.network.SyncImbuementRecipesPayload;
 import mekanism.client.gui.IGuiWrapper;
-import mekanism.client.gui.element.GuiElement;
 import mekanism.client.recipe_viewer.interfaces.IRecipeViewerIngredientHelper;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,13 +31,7 @@ import java.util.function.Supplier;
  * <p>当前页面对应的配方由窗口按帧供给：{@code entrySupplier} 返回 null 时本格不绘制、也不接受点击，
  * 因此配方代际对不上（例如 {@code /reload} 后列表还没到）不会出现错位图标。</p>
  */
-final class GuiRecipeCell extends GuiElement implements IRecipeViewerIngredientHelper {
-
-    /** 格子边长（物品 16×16 居中，四周各留 1px）。 */
-    static final int SIZE = 18;
-    /** Mek 自己的槽底贴图（18×18），与容器里的真实槽位同一张。 */
-    private static final ResourceLocation SLOT_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/normal.png");
+final class GuiRecipeCell extends AbstractRecipeCell implements IRecipeViewerIngredientHelper {
 
     /** 悬停时的白色提亮（与 Mek 槽位悬停色一致）。 */
     private static final int HOVER_TINT = 0x80FFFFFF;
@@ -49,16 +41,13 @@ final class GuiRecipeCell extends GuiElement implements IRecipeViewerIngredientH
 
     private final Supplier<SyncImbuementRecipesPayload.RecipeEntry> entrySupplier;
     private final BooleanSupplier selected;
-    private final IClickable onPress;
 
     GuiRecipeCell(IGuiWrapper gui, int x, int y,
                   Supplier<SyncImbuementRecipesPayload.RecipeEntry> entrySupplier,
                   BooleanSupplier selected, IClickable onPress) {
-        super(gui, x, y, SIZE, SIZE);
+        super(gui, x, y, onPress);
         this.entrySupplier = entrySupplier;
         this.selected = selected;
-        this.onPress = onPress;
-        this.clickSound = BUTTON_CLICK_SOUND;
     }
 
     @Nullable
@@ -72,7 +61,7 @@ final class GuiRecipeCell extends GuiElement implements IRecipeViewerIngredientH
         if (entry == null || entry.output().isEmpty()) {
             return;
         }
-        guiGraphics.blit(SLOT_TEXTURE, relativeX, relativeY, 0.0F, 0.0F, SIZE, SIZE, SIZE, SIZE);
+        renderSlotBackground(guiGraphics);
         int innerLeft = relativeX + 1;
         int innerTop = relativeY + 1;
         int innerRight = relativeX + SIZE - 1;
@@ -119,12 +108,8 @@ final class GuiRecipeCell extends GuiElement implements IRecipeViewerIngredientH
 
     /** 只有确实存在配方的格子才吃掉点击。 */
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0 || entry() == null || !isMouseOver(mouseX, mouseY)) {
-            return false;
-        }
-        playDownSound(minecraft.getSoundManager());
-        return onPress.onClick(this, mouseX, mouseY);
+    protected boolean isClickable() {
+        return entry() != null;
     }
 
     /**
@@ -140,10 +125,7 @@ final class GuiRecipeCell extends GuiElement implements IRecipeViewerIngredientH
             return;
         }
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable("mekars.gui.recipe_output", entry.output().getHoverName()));
-        if (!entry.inputGhost().isEmpty()) {
-            lines.add(Component.translatable("mekars.gui.recipe_input", entry.inputGhost().getHoverName()));
-        }
+        RecipeEntryTooltip.appendCoreLines(lines, entry);
         if (!entry.pedestalGhosts().isEmpty()) {
             lines.add(Component.translatable("mekars.gui.recipe_pedestals", joinNames(entry.pedestalGhosts())));
         }

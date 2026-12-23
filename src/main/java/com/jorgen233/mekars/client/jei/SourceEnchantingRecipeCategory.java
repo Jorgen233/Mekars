@@ -2,6 +2,7 @@ package com.jorgen233.mekars.client.jei;
 
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.SourceFormat;
+import com.jorgen233.mekars.client.SourceVisuals;
 import com.jorgen233.mekars.machine.source.SourceItems;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.client.gui.GuiUtils;
@@ -117,9 +118,6 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/power.png");
     private static final ResourceLocation SLOT_OVERLAY_POWER =
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/overlay_power.png");
-    /** 新生魔艺的魔源贴图（与灌注页、发电机魔源表同一张）。 */
-    private static final ResourceLocation MANA_STILL =
-            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "block/mana_still");
 
     private final IDrawable icon;
     private final IDrawable inputSlot;
@@ -291,7 +289,7 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
         if (manaSprite == null) {
             manaSprite = Minecraft.getInstance()
                     .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-                    .apply(MANA_STILL);
+                    .apply(SourceVisuals.MANA_STILL);
         }
         return manaSprite;
     }

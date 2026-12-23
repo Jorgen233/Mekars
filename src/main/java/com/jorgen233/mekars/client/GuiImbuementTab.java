@@ -38,9 +38,6 @@ public class GuiImbuementTab extends GuiWindowCreatorTab<IImbuementRecipeHolder,
     private static final ResourceLocation ICON =
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "gui/tabs/imbuement.png");
 
-    /** 页签着色：与界面的魔源条同一个紫色。 */
-    private static final int TAB_COLOR = 0xFF8A4FD0;
-
     /** 左侧栏 x：26 宽完全伸出面板外。 */
     private static final int TAB_X = -26;
     /** 侧栏本体高度（宽固定 26，高度 26 是 Mek 单行页签的标准值）。 */
@@ -55,7 +52,7 @@ public class GuiImbuementTab extends GuiWindowCreatorTab<IImbuementRecipeHolder,
 
     @Override
     protected void colorTab(GuiGraphics guiGraphics) {
-        MekanismRenderer.color(guiGraphics, TAB_COLOR);
+        MekanismRenderer.color(guiGraphics, SourceVisuals.SOURCE_COLOR);
     }
 
     /**
@@ -82,10 +79,7 @@ public class GuiImbuementTab extends GuiWindowCreatorTab<IImbuementRecipeHolder,
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable("mekars.gui.select_recipe"));
         if (entry != null && !entry.output().isEmpty()) {
-            lines.add(Component.translatable("mekars.gui.recipe_output", entry.output().getHoverName()));
-            if (!entry.inputGhost().isEmpty()) {
-                lines.add(Component.translatable("mekars.gui.recipe_input", entry.inputGhost().getHoverName()));
-            }
+            RecipeEntryTooltip.appendCoreLines(lines, entry);
         }
         setTooltip(TooltipUtils.create(lines));
     }

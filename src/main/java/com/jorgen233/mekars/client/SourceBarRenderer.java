@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
@@ -27,8 +26,6 @@ public final class SourceBarRenderer implements IFancyFontRenderer {
 
     private static final int BORDER_COLOR = 0xFF000000;
     private static final int TEXT_COLOR = 0xFFFFFF;
-    private static final ResourceLocation MANA_STILL =
-            ResourceLocation.fromNamespaceAndPath("ars_nouveau", "block/mana_still");
 
     private SourceBarRenderer() {
     }
@@ -57,7 +54,7 @@ public final class SourceBarRenderer implements IFancyFontRenderer {
         if (fillWidth > 0) {
             TextureAtlasSprite sprite = Minecraft.getInstance()
                     .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-                    .apply(MANA_STILL);
+                    .apply(SourceVisuals.MANA_STILL);
             GuiUtils.drawTiledSprite(graphics, left + 1, bottom - 1, 0, fillWidth, BAR_HEIGHT - 2,
                     sprite, 16, 16, 0, TilingDirection.DOWN_RIGHT);
         }

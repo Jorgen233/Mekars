@@ -1,5 +1,8 @@
 package com.jorgen233.mekars.client;
 
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
 import java.math.BigInteger;
 
 /**
@@ -33,6 +36,17 @@ public final class SourceFormat {
     }
 
     private SourceFormat() {
+    }
+
+    /**
+     * 魔源 tooltip 文本：{@code abbreviated} 为 {@code true} 时按 SHIFT 切换缩写 / 精确整数，
+     * 为 {@code false}（发电机）时始终显示精确整数。
+     */
+    public static Component tooltip(int source, int capacity, boolean abbreviated) {
+        boolean exact = !abbreviated || Screen.hasShiftDown();
+        return Component.translatable("mekars.status.source_value",
+                exact ? Integer.toString(source) : of(source),
+                exact ? Integer.toString(capacity) : of(capacity));
     }
 
     /** 格式化一个魔源数值。 */
