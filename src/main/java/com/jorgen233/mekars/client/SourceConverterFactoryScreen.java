@@ -2,7 +2,6 @@ package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
 import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
-import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
@@ -11,15 +10,11 @@ import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiSortingTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
-import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.container.slot.InventoryContainerSlot;
-import mekanism.common.inventory.warning.IWarningTracker;
 import mekanism.common.tile.component.config.DataType;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -34,14 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * 物流配置照 Mek 原样，两者都必须存字段，关窗后靠 {@code elementSupplier} 复活。</p>
  */
 public class SourceConverterFactoryScreen
-        extends GuiMekanismTile<SourceConverterFactoryTile, SourceConverterFactoryContainer> {
-
-    /** 左侧栏侧配置页签（带魔源页的窗口）；必须存字段，关窗时 Mek 通过它复活页签。 */
-    @Nullable
-    private GuiSourceSideConfigTab<SourceConverterFactoryTile> sideConfigTab;
-    /** 左侧栏物流配置页签；同样必须存字段。 */
-    @Nullable
-    private GuiTransporterConfigTab<SourceConverterFactoryTile> transporterTab;
+        extends AbstractMekarsConfigurableScreen<SourceConverterFactoryTile, SourceConverterFactoryContainer> {
 
     public SourceConverterFactoryScreen(SourceConverterFactoryContainer container, Inventory inventory, Component title) {
         super(container, inventory, title);
@@ -84,8 +72,7 @@ public class SourceConverterFactoryScreen
         addRenderableWidget(new GuiWarningTab(this,
                 new GuiConverterWarnings(tile::getFlags, ImbuementWarnings.redstoneBlocked(tile)), false));
         // 侧栏：侧配置（带魔源页）与物流配置
-        this.sideConfigTab = addRenderableWidget(new GuiSourceSideConfigTab<>(this, tile, () -> this.sideConfigTab));
-        this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
+        addSourceConfigTabs();
     }
 
     /**
@@ -103,21 +90,5 @@ public class SourceConverterFactoryScreen
             return DataType.OUTPUT;
         }
         return dataType;
-    }
-
-    @Override
-    protected void drawForegroundText(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
-        renderTitleText(graphics);
-        renderInventoryText(graphics);
-        super.drawForegroundText(graphics, mouseX, mouseY);
-    }
-
-    /**
-     * 不挂 Mek 自动生成的警告页签：本机已有自己的警告页签（内容相同），
-     * 两个都挂就会在同一屏出现两次红石警告。
-     */
-    @Override
-    protected void addWarningTab(IWarningTracker warningTracker) {
-        // 见方法注释：内容已并入本机自己的警告页签
     }
 }

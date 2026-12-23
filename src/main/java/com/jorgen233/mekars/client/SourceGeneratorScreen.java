@@ -4,16 +4,13 @@ import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.source.SourceGeneratorTile;
 import com.jorgen233.mekars.menu.SourceGeneratorContainer;
 import mekanism.client.SpecialColors;
-import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiSideHolder;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.MekanismLang;
 import mekanism.common.util.text.EnergyDisplay;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -29,7 +26,7 @@ import java.util.List;
  *   <li>物品槽由容器按 BE 里写的坐标自动画：魔源输入 {@code (17, 35)}、充电槽 {@code (143, 35)}。</li>
  * </ul>
  */
-public class SourceGeneratorScreen extends GuiMekanismTile<SourceGeneratorTile, SourceGeneratorContainer> {
+public class SourceGeneratorScreen extends AbstractMekarsTileScreen<SourceGeneratorTile, SourceGeneratorContainer> {
 
     // 面板尺寸与容器里的玩家背包偏移成对维护（背包首行 y=84，快捷栏 y=142）
     private static final int PANEL_WIDTH = 176;
@@ -67,10 +64,9 @@ public class SourceGeneratorScreen extends GuiMekanismTile<SourceGeneratorTile, 
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), POWER_BAR_X, POWER_BAR_Y));
     }
 
+    /** 本屏没有自定义警告页签，保留 Mek 原生警告页签。 */
     @Override
-    protected void drawForegroundText(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
-        renderTitleText(graphics);
-        renderInventoryText(graphics);
-        super.drawForegroundText(graphics, mouseX, mouseY);
+    protected boolean suppressNativeWarningTab() {
+        return false;
     }
 }

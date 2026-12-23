@@ -2,21 +2,16 @@ package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorTile;
 import com.jorgen233.mekars.menu.DrygmySimulatorContainer;
-import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
-import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
-import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
 import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.inventory.container.slot.SlotOverlay;
-import mekanism.common.inventory.warning.IWarningTracker;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -37,16 +32,10 @@ import java.util.List;
  * <p>槽级状态不占版面：空罐只在生物罐槽的悬停提示里补一句（罐子小、小模型生物难以分辨），
  * 黑名单则完全交给 Ars 自己画在生物罐上的那行提示。</p>
  */
-public class DrygmySimulatorScreen extends GuiMekanismTile<DrygmySimulatorTile, DrygmySimulatorContainer> {
+public class DrygmySimulatorScreen
+        extends AbstractMekarsConfigurableScreen<DrygmySimulatorTile, DrygmySimulatorContainer> {
 
-    /** 快捷栏相对背包首行的 y 偏移（与 {@code MekanismTileContainer} 一致）。 */
-    private static final int HOTBAR_OFFSET = 58;
-
-    /** 左侧栏页签：右侧 tab 无需字段，但 Mek 的页签关窗复活机制要求存字段的仅侧配置/物流。 */
-    @Nullable
-    private GuiSourceSideConfigTab<DrygmySimulatorTile> sideConfigTab;
-    @Nullable
-    private GuiTransporterConfigTab<DrygmySimulatorTile> transporterTab;
+    /** 右侧栏「战利品 NBT」页签；必须是字段，关窗时 Mek 会通过它复活页签。 */
     @Nullable
     private GuiDrygmyNbtTab nbtTab;
 
@@ -65,8 +54,7 @@ public class DrygmySimulatorScreen extends GuiMekanismTile<DrygmySimulatorTile, 
         super.addGuiElements();
 
         // 左侧栏页签：侧配置（带魔源页）→ 物流
-        this.sideConfigTab = addRenderableWidget(new GuiSourceSideConfigTab<>(this, tile, () -> this.sideConfigTab));
-        this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
+        addSourceConfigTabs();
         // 右侧栏：战利品 NBT 开关（Mek 的切换页签，图标随状态切换）
         this.nbtTab = addRenderableWidget(new GuiDrygmyNbtTab(this, tile));
 
@@ -104,47 +92,6 @@ public class DrygmySimulatorScreen extends GuiMekanismTile<DrygmySimulatorTile, 
 
         // 玩家背包
         addPlayerInventorySlots(DrygmySimulatorTile.INVENTORY_X, DrygmySimulatorTile.INVENTORY_Y);
-    }
-
-    /**
-     * 不挂 Mek 自动生成的警告页签。
-     *
-     * <p>Mek 会把容器追踪到的警告（「红石控制条件未满足」这类）做成原生警告框画在面板右上角，
-     * 与本机自己的警告页签内容重复。本机的东西全部由 {@link GuiDrygmyWarnings} 提供
-     * （含红石条件），这里把 Mek 那份吞掉，与魔源灌注机一致。</p>
-     */
-    @Override
-    protected void addWarningTab(IWarningTracker warningTracker) {
-        // 见方法注释：内容已并入本机自己的警告页签
-    }
-
-    /** 建一个槽底（槽底比物品坐标左上各多 1px）。 */
-    private GuiSlot addSlotWidget(SlotType type, @Nullable SlotOverlay overlay, int slotX, int slotY) {
-        GuiSlot widget = new GuiSlot(type, this, slotX - 1, slotY - 1);
-        if (overlay != null) {
-            widget.with(overlay);
-        }
-        addRenderableWidget(widget);
-        return widget;
-    }
-
-    /** 画玩家背包 3 行 + 快捷栏的槽底。 */
-    private void addPlayerInventorySlots(int inventoryX, int inventoryY) {
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                addSlotWidget(SlotType.NORMAL, null, inventoryX + col * 18, inventoryY + row * 18);
-            }
-        }
-        for (int col = 0; col < 9; col++) {
-            addSlotWidget(SlotType.NORMAL, null, inventoryX + col * 18, inventoryY + HOTBAR_OFFSET);
-        }
-    }
-
-    @Override
-    protected void drawForegroundText(GuiGraphics graphics, int mouseX, int mouseY) {
-        renderTitleText(graphics);
-        renderInventoryText(graphics);
-        super.drawForegroundText(graphics, mouseX, mouseY);
     }
 
     /**

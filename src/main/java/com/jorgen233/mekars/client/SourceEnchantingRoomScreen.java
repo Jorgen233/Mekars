@@ -2,22 +2,17 @@ package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.menu.SourceEnchantingRoomContainer;
-import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
-import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
-import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
 import mekanism.common.inventory.container.slot.SlotOverlay;
-import mekanism.common.inventory.warning.IWarningTracker;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -31,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * 所以统一走 {@link GuiSlot}。</p>
  */
 public class SourceEnchantingRoomScreen
-        extends GuiMekanismTile<SourceEnchantingRoomTile, SourceEnchantingRoomContainer> {
+        extends AbstractMekarsConfigurableScreen<SourceEnchantingRoomTile, SourceEnchantingRoomContainer> {
 
     // ------------------------------------------------------------------
     // 布局常量：与 SourceEnchantingRoomTile 的槽位坐标、容器的背包偏移成对维护
@@ -65,12 +60,6 @@ public class SourceEnchantingRoomScreen
     private static final int POWER_BAR_X = 164;
     private static final int POWER_BAR_Y = 20;
 
-    /** 左侧栏侧配置页签（带「魔源」页）；必须存字段，关窗时 Mek 通过它复活页签。 */
-    @Nullable
-    private GuiSourceSideConfigTab<SourceEnchantingRoomTile> sideConfigTab;
-    /** 左侧栏物流配置页签：同样必须存字段。 */
-    @Nullable
-    private GuiTransporterConfigTab<SourceEnchantingRoomTile> transporterTab;
     /** 左侧栏单元锁定开关页签。 */
     @Nullable
     private GuiEnchantLockTab lockTab;
@@ -106,9 +95,8 @@ public class SourceEnchantingRoomScreen
         addRenderableWidget(new GuiWarningTab(this,
                 new GuiEnchantWarnings(tile::getFlags, MachineWarnings.redstoneBlocked(tile)), false));
         addMachineSlots();
-        addPlayerInventorySlots();
-        this.sideConfigTab = addRenderableWidget(new GuiSourceSideConfigTab<>(this, tile, () -> this.sideConfigTab));
-        this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
+        addPlayerInventorySlots(INVENTORY_X, INVENTORY_Y);
+        addSourceConfigTabs();
     }
 
     /** 8 个红格 + reagent 槽（锁定开启暗橙框、关闭红框）+ 产物 + 额外槽魔源输入槽 + 能量槽，坐标全部取 BE 里的常量。 */
@@ -137,38 +125,14 @@ public class SourceEnchantingRoomScreen
         addRenderableWidget(new GuiEnchantSlotButton(this, GuiEnchantSlotLayout.right(centerX), y, tile, 1));
     }
 
-    /** 建一个槽底（槽底比物品坐标左上各多 1px）。 */
-    private GuiSlot addSlotWidget(SlotType type, @Nullable SlotOverlay overlay, int slotX, int slotY) {
-        GuiSlot widget = new GuiSlot(type, this, slotX - 1, slotY - 1);
-        if (overlay != null) {
-            widget.with(overlay);
-        }
-        addRenderableWidget(widget);
-        return widget;
-    }
-
     /** reagent 槽底：锁定开启时输入2（暗橙）槽，关闭时红框输入槽。 */
     private void addReagentSlot(int slotX, int slotY) {
         addRenderableWidget(new GuiEnchantReagentSlot(this, slotX - 1, slotY - 1,
                 () -> tile.isLockEnabled() ? SlotType.INPUT_2 : SlotType.INPUT));
     }
 
-    /** 画玩家背包 3 行 + 快捷栏的槽底；坐标必须与容器的背包偏移一致。 */
-    private void addPlayerInventorySlots() {
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                addSlotWidget(SlotType.NORMAL, null, INVENTORY_X + col * 18, INVENTORY_Y + row * 18);
-            }
-        }
-        for (int col = 0; col < 9; col++) {
-            addSlotWidget(SlotType.NORMAL, null, INVENTORY_X + col * 18, INVENTORY_Y + 58);
-        }
-    }
-
     @Override
-    protected void drawForegroundText(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
-        renderTitleText(graphics);
-        renderInventoryText(graphics);
+    protected void drawPanelOverlays(GuiGraphics graphics) {
         if (!tile.isLockEnabled()) {
             for (int slot = 0; slot < SourceEnchantingRoomTile.RED_SLOT_COUNT; slot++) {
                 if (!tile.isRedSlotActive(0, slot)) {
@@ -184,17 +148,5 @@ public class SourceEnchantingRoomScreen
                         tile.unitFrameWidth(unit), tile.unitFrameHeight(unit));
             }
         }
-        super.drawForegroundText(graphics, mouseX, mouseY);
-    }
-
-    /**
-     * 不挂 Mek 自动生成的警告页签。
-     *
-     * <p>Mek 会自己往侧栏加一个警告页签，里面含「红石条件未满足」这类条目；本机已经有自己的
-     * 警告页签（{@link GuiEnchantWarnings}，同样含红石条件），两个都挂会在同一屏出现两条红石警告。</p>
-     */
-    @Override
-    protected void addWarningTab(IWarningTracker warningTracker) {
-        // 见方法注释：内容已并入本机自己的警告页签
     }
 }

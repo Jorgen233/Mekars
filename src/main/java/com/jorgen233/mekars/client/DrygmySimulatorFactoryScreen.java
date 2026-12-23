@@ -2,21 +2,16 @@ package com.jorgen233.mekars.client;
 
 import com.jorgen233.mekars.machine.drygmy.DrygmySimulatorFactoryTile;
 import com.jorgen233.mekars.menu.DrygmySimulatorFactoryContainer;
-import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
-import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
-import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
 import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.inventory.container.slot.SlotOverlay;
-import mekanism.common.inventory.warning.IWarningTracker;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -35,15 +30,8 @@ import java.util.List;
  * 能量与警告在本类添加，Mek 原生警告框在这里被吞掉（内容已并入本机警告页签）。</p>
  */
 public class DrygmySimulatorFactoryScreen
-        extends GuiMekanismTile<DrygmySimulatorFactoryTile, DrygmySimulatorFactoryContainer> {
+        extends AbstractMekarsConfigurableScreen<DrygmySimulatorFactoryTile, DrygmySimulatorFactoryContainer> {
 
-    /** 快捷栏相对背包首行的 y 偏移（与 {@code MekanismTileContainer} 一致）。 */
-    private static final int HOTBAR_OFFSET = 58;
-
-    @Nullable
-    private GuiSourceSideConfigTab<DrygmySimulatorFactoryTile> sideConfigTab;
-    @Nullable
-    private GuiTransporterConfigTab<DrygmySimulatorFactoryTile> transporterTab;
     @Nullable
     private GuiDrygmyNbtTab nbtTab;
 
@@ -60,8 +48,7 @@ public class DrygmySimulatorFactoryScreen
     protected void addGuiElements() {
         super.addGuiElements();
 
-        this.sideConfigTab = addRenderableWidget(new GuiSourceSideConfigTab<>(this, tile, () -> this.sideConfigTab));
-        this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
+        addSourceConfigTabs();
         this.nbtTab = addRenderableWidget(new GuiDrygmyNbtTab(this, tile));
 
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), () -> 0L));
@@ -113,35 +100,6 @@ public class DrygmySimulatorFactoryScreen
     }
 
     /**
-     * 不挂 Mek 自动生成的警告页签：内容（含红石条件）已并入本机自己的警告页签，避免同一屏两个警告框。
-     */
-    @Override
-    protected void addWarningTab(IWarningTracker warningTracker) {
-        // 见方法注释
-    }
-
-    /** 建一个槽底（槽底比物品坐标左上各多 1px）。 */
-    private GuiSlot addSlotWidget(SlotType type, @Nullable SlotOverlay overlay, int slotX, int slotY) {
-        GuiSlot widget = new GuiSlot(type, this, slotX - 1, slotY - 1);
-        if (overlay != null) {
-            widget.with(overlay);
-        }
-        addRenderableWidget(widget);
-        return widget;
-    }
-
-    private void addPlayerInventorySlots(int inventoryX, int inventoryY) {
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                addSlotWidget(SlotType.NORMAL, null, inventoryX + col * 18, inventoryY + row * 18);
-            }
-        }
-        for (int col = 0; col < 9; col++) {
-            addSlotWidget(SlotType.NORMAL, null, inventoryX + col * 18, inventoryY + HOTBAR_OFFSET);
-        }
-    }
-
-    /**
      * 输入罐槽的悬停提示：罐里没有生物时补一句（罐子小，小模型生物肉眼难分辨）。
      *
      * <p>黑名单不打字：Ars 自己会在生物罐的物品提示上画一行深红「德格米黑名单」。</p>
@@ -160,12 +118,5 @@ public class DrygmySimulatorFactoryScreen
             }
         }
         return tooltip;
-    }
-
-    @Override
-    protected void drawForegroundText(GuiGraphics graphics, int mouseX, int mouseY) {
-        renderTitleText(graphics);
-        renderInventoryText(graphics);
-        super.drawForegroundText(graphics, mouseX, mouseY);
     }
 }

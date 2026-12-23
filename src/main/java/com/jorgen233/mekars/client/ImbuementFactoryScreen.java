@@ -11,7 +11,6 @@ import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiSortingTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
 import mekanism.common.inventory.container.slot.SlotOverlay;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -85,12 +84,5 @@ public class ImbuementFactoryScreen extends AbstractImbuementScreen<ImbuementFac
             addSlotWidget(SlotType.INPUT, null, x, ImbuementFactoryTile.SLOT_INPUT_Y);
             addSlotWidget(SlotType.OUTPUT, null, x, ImbuementFactoryTile.SLOT_OUTPUT_Y);
         }
-    }
-
-    @Override
-    protected void drawForegroundText(GuiGraphics graphics, int mouseX, int mouseY) {
-        renderTitleText(graphics);
-        renderInventoryText(graphics);
-        super.drawForegroundText(graphics, mouseX, mouseY);
     }
 }

@@ -3,14 +3,10 @@ package com.jorgen233.mekars.client;
 import com.jorgen233.mekars.machine.imbuement.IImbuementPedestals;
 import com.jorgen233.mekars.machine.imbuement.PedestalContainerSlot;
 import com.jorgen233.mekars.machine.source.SourceFaces;
-import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.window.GuiSideConfigurationTab;
-import mekanism.client.gui.element.tab.window.GuiTransporterConfigTab;
-import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
-import mekanism.common.inventory.warning.IWarningTracker;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.interfaces.ISideConfiguration;
 import net.minecraft.ChatFormatting;
@@ -49,7 +45,7 @@ import java.util.List;
  * 于是自己挂侧配置与物流两个页签，位置与 Mek 一致。</p>
  */
 public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & ISideConfiguration & IImbuementPedestals,
-        CONTAINER extends MekanismTileContainer<TILE>> extends GuiMekanismTile<TILE, CONTAINER> {
+        CONTAINER extends MekanismTileContainer<TILE>> extends AbstractMekarsConfigurableScreen<TILE, CONTAINER> {
 
     /**
      * 基座幽灵物品上叠的蒙层：红色 + 55% 不透明度。
@@ -60,8 +56,6 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
     private static final int GHOST_VEIL = 0x8CFF3B30;
     /** 蒙层的 z：原版槽位渲染先抬 100，物品自身再抬 150（共 250），蒙层必须比 250 更高。 */
     private static final int GHOST_VEIL_Z = 260;
-    /** 快捷栏相对背包首行的 y 偏移（与 {@code MekanismTileContainer} 一致）。 */
-    private static final int HOTBAR_OFFSET = 58;
 
     /** 基座格（按配方基座数量切换可见性）。 */
     private final List<GuiSlot> pedestalSlots = new ArrayList<>(IImbuementPedestals.PEDESTAL_MAX);
@@ -70,15 +64,9 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
     /** 左侧栏「选择配方」页签；必须是字段，关窗时 Mek 会通过它把页签复活。 */
     @Nullable
     private GuiImbuementTab pickerTab;
-    /** 左侧栏侧配置页签（带魔源页的窗口）；同样必须存字段。 */
-    @Nullable
-    private GuiSourceSideConfigTab<TILE> sideConfigTab;
     /** 没有魔源承载类型时退回 Mek 原生侧配置页签（灌注工厂用）。 */
     @Nullable
     private GuiSideConfigurationTab<TILE> plainSideConfigTab;
-    /** 左侧栏物流配置页签。 */
-    @Nullable
-    private GuiTransporterConfigTab<TILE> transporterTab;
 
     protected AbstractImbuementScreen(CONTAINER container, Inventory inventory, Component title) {
         super(container, inventory, title);
@@ -104,12 +92,12 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
     protected void addGuiElements() {
         super.addGuiElements();
         if (tile.getConfig().supports(SourceFaces.TYPE)) {
-            this.sideConfigTab = addRenderableWidget(new GuiSourceSideConfigTab<>(this, tile, () -> this.sideConfigTab));
+            addSourceSideConfigTab();
         } else {
             this.plainSideConfigTab = addRenderableWidget(
                     new GuiSideConfigurationTab<>(this, tile, () -> this.plainSideConfigTab));
         }
-        this.transporterTab = addRenderableWidget(new GuiTransporterConfigTab<>(this, tile, () -> this.transporterTab));
+        addTransporterConfigTab();
     }
 
     /** 建基座槽底并登记引用，子类在自己的 {@code addGuiElements} 里调一次。 */
@@ -139,42 +127,6 @@ public abstract class AbstractImbuementScreen<TILE extends TileEntityMekanism & 
     /** 挂上「选择配方」页签并记进字段，子类在 {@code addGuiElements} 里调一次。 */
     protected void addPickerTab() {
         this.pickerTab = addRenderableWidget(new GuiImbuementTab(this, tile, pickerTabY(), () -> this.pickerTab));
-    }
-
-    /**
-     * 不挂 Mek 自动生成的警告页签。
-     *
-     * <p>Mek 会把容器追踪到的警告（缺红石信号、缺电等）做成页签放在左侧栏 <b>y=109</b>，
-     * 而「选择配方」页签要占左侧 97 起的 26 格高，两者会叠在一起。</p>
-     *
-     * <p>这些警告不会丢：本机自己的警告页签（右侧 109）由 {@link GuiImbuementWarnings} 提供内容，
-     * 其中已经包含红石控制条件与停机原因，所以这里直接吞掉 Mek 的那个，避免同一屏出现两个警告页签。</p>
-     */
-    @Override
-    protected void addWarningTab(IWarningTracker warningTracker) {
-        // 见方法注释：内容已并入本机自己的警告页签
-    }
-
-    /** 建一个槽底（槽底比物品坐标左上各多 1px）。 */
-    protected GuiSlot addSlotWidget(SlotType type, @Nullable SlotOverlay overlay, int slotX, int slotY) {
-        GuiSlot widget = new GuiSlot(type, this, slotX - 1, slotY - 1);
-        if (overlay != null) {
-            widget.with(overlay);
-        }
-        addRenderableWidget(widget);
-        return widget;
-    }
-
-    /** 画玩家背包 3 行 + 快捷栏的槽底；坐标必须与容器的背包偏移一致。 */
-    protected void addPlayerInventorySlots(int inventoryX, int inventoryY) {
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                addSlotWidget(SlotType.NORMAL, null, inventoryX + col * 18, inventoryY + row * 18);
-            }
-        }
-        for (int col = 0; col < 9; col++) {
-            addSlotWidget(SlotType.NORMAL, null, inventoryX + col * 18, inventoryY + HOTBAR_OFFSET);
-        }
     }
 
     @Override

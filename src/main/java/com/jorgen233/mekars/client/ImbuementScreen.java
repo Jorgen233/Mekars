@@ -10,7 +10,6 @@ import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiWarningTab;
 import mekanism.common.inventory.container.slot.SlotOverlay;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -104,16 +103,5 @@ public class ImbuementScreen extends AbstractImbuementScreen<ImbuementMachineTil
         addSlotWidget(SlotType.OUTPUT, null, ImbuementMachineTile.SLOT_OUTPUT_X, ImbuementMachineTile.SLOT_OUTPUT_Y);
         addSlotWidget(SlotType.POWER, SlotOverlay.POWER,
                 ImbuementMachineTile.SLOT_ENERGY_X, ImbuementMachineTile.SLOT_ENERGY_Y);
-    }
-
-    // ------------------------------------------------------------------
-    // 前景
-    // ------------------------------------------------------------------
-
-    @Override
-    protected void drawForegroundText(GuiGraphics graphics, int mouseX, int mouseY) {
-        renderTitleText(graphics);
-        renderInventoryText(graphics);
-        super.drawForegroundText(graphics, mouseX, mouseY);
     }
 }
