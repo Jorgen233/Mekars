@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.machine.enchanting;
 
 import com.jorgen233.mekars.block.MekarsMachineBlock;
+import com.jorgen233.mekars.machine.slot.SlotRoleMapper;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.tier.FactoryTier;
 import net.minecraft.world.item.BlockItem;
@@ -8,7 +9,6 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -97,28 +97,20 @@ public final class EnchantItemSlots {
      * @return 长度等于 {@link #total()} 的新列表，未搬到的格子为空
      */
     public List<ItemStack> remap(EnchantItemSlots from, List<ItemStack> contents) {
-        List<ItemStack> mapped = new ArrayList<>(Collections.nCopies(total(), ItemStack.EMPTY));
+        List<SlotRoleMapper.Role> roles = new ArrayList<>();
         int shared = Math.min(units, from.units);
         for (int unit = 0; unit < shared; unit++) {
-            for (int slot = 0; slot < REDS_PER_UNIT; slot++) {
-                copy(mapped, redIndex(unit, slot), contents, redIndex(unit, slot));
-            }
-            copy(mapped, reagentIndex(unit), contents, reagentIndex(unit));
-            copy(mapped, outputIndex(unit), contents, outputIndex(unit));
+            roles.add(new SlotRoleMapper.Role(
+                    SlotRoleMapper.range(redIndex(unit, 0), REDS_PER_UNIT),
+                    SlotRoleMapper.range(from.redIndex(unit, 0), REDS_PER_UNIT)));
+            roles.add(new SlotRoleMapper.Role(
+                    List.of(reagentIndex(unit)), List.of(from.reagentIndex(unit))));
+            roles.add(new SlotRoleMapper.Role(
+                    List.of(outputIndex(unit)), List.of(from.outputIndex(unit))));
         }
         // 罐槽与能量槽在末尾，位置随单元数变化，不能按下标照搬
-        copy(mapped, jarIndex(), contents, from.jarIndex());
-        copy(mapped, energyIndex(), contents, from.energyIndex());
-        return mapped;
-    }
-
-    private static void copy(List<ItemStack> target, int targetIndex, List<ItemStack> contents, int fromIndex) {
-        if (fromIndex < 0 || fromIndex >= contents.size()) {
-            return;
-        }
-        ItemStack stack = contents.get(fromIndex);
-        if (!stack.isEmpty()) {
-            target.set(targetIndex, stack.copy());
-        }
+        roles.add(new SlotRoleMapper.Role(List.of(jarIndex()), List.of(from.jarIndex())));
+        roles.add(new SlotRoleMapper.Role(List.of(energyIndex()), List.of(from.energyIndex())));
+        return SlotRoleMapper.remap(total(), roles, contents);
     }
 }

@@ -13,8 +13,6 @@ import com.jorgen233.mekars.machine.tick.EnergyOps;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
-import mekanism.api.Action;
-import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
@@ -178,11 +176,8 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCon
     private final ProcessTicks processTicks = new ProcessTicks(Config.drygmyProcessTicks);
     /** 每槽一次结算的物资预算（配置折叠后的常数，随配置刷新）。 */
     private int itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
-    /** 生物罐档案；槽里那堆物品不变就一直复用（不缓存滚表结果本身）。 */
-    @Nullable
-    private DrygmyLootEngine.Profile profile;
-    /** 档案对应的生物罐内容快照。 */
-    private ItemStack profileKey = ItemStack.EMPTY;
+    /** 生物罐档案缓存；槽里那堆物品不变就一直复用（不缓存滚表结果本身）。 */
+    private final JarProfileCache profileCache;
     /** 罐里是否没有能复原的生物（同步给界面；小模型生物肉眼难分辨，界面要说一句）。 */
     private boolean emptyJar;
     /** 状态位。 */
@@ -196,6 +191,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCon
 
     public DrygmySimulatorTile(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
+        profileCache = new JarProfileCache(1, Vec3.atCenterOf(worldPosition));
         // 槽位与能量容器在 super(...) 期间建好，侧配置只能写在这里
         List<IInventorySlot> outputs = new ArrayList<>(outputSlots.size());
         outputs.addAll(outputSlots);
@@ -345,7 +341,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCon
             }
         }
 
-        if (isOutputFull()) {
+        if (DrygmyOutputs.isFull(outputSlots)) {
             // 「输出槽已满」是**当前状态**而不是某次结算的残留：输出格一直满着就一直挂着，
             // 玩家清理后自动消失
             newFlags |= FLAG_OUTPUT_FULL;
@@ -369,20 +365,14 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCon
      * <p>内容判定用「物品 + 组件」，所以玩家把罐子换成另一只生物会立刻重建。</p>
      */
     private DrygmyLootEngine.Profile currentProfile(ServerLevel serverLevel) {
-        ItemStack jar = jarSlot.getStack();
-        if (profile != null && ItemStack.isSameItemSameComponents(profileKey, jar)) {
-            return profile;
-        }
-        profileKey = jar.isEmpty() ? ItemStack.EMPTY : jar.copy();
-        profile = DrygmyLootEngine.profileOf(serverLevel, Vec3.atCenterOf(worldPosition), jar);
-        return profile;
+        return profileCache.get(0, serverLevel, jarSlot.getStack());
     }
 
     /**
      * 结算一次：滚表 → 写输出格 → 扣魔源 → 进度清零。
      *
-     * <p>写不下（或同类已满）的产物<b>直接销毁</b>；输出格是否已满由 {@link #isOutputFull()} 每 tick
-     * 反映成机器级告警，所以玩家清空输出后告警会自己消失。</p>
+     * <p>写不下（或同类已满）的产物<b>直接销毁</b>；输出格是否已满由 {@link DrygmyOutputs#isFull}
+     * 每 tick 反映成机器级告警，所以玩家清空输出后告警会自己消失。</p>
      */
     private void settle(ServerLevel serverLevel, DrygmyLootEngine.Profile jar) {
         List<ItemStack> drops = DrygmyLootEngine.collectDrops(serverLevel, jar, lootNbt, itemsPerCycle,
@@ -391,56 +381,11 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCon
             if (stack.isEmpty()) {
                 continue;
             }
-            insertIntoOutputs(stack);
+            DrygmyOutputs.insertInto(outputSlots, stack);
         }
         sourceCache.consume(Config.drygmySourcePerCycle);
         progress = 0;
         setChanged();
-    }
-
-    /**
-     * 输出格是否已经放不下新东西。
-     *
-     * <p>判据是「每一格都非空」，不是「都堆满」：产物可能是机器里还没有的新类型，
-     * 那种情况下哪怕有空余堆叠空间也塞不进去，所以只要六格全占满就算满。</p>
-     */
-    private boolean isOutputFull() {
-        for (IInventorySlot slot : outputSlots) {
-            if (slot.getStack().isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * 把一份产物塞进输出格：**先找同类堆叠，再找空位**，返回放不下的部分。
-     *
-     * <p>两遍扫描是有意的：单遍按顺序插会把新物品塞进更靠前的空格，留下后面半满的同类格子，
-     * 与 Mek 机器的观感不一致。</p>
-     */
-    private ItemStack insertIntoOutputs(ItemStack stack) {
-        ItemStack remaining = stack;
-        for (IInventorySlot slot : outputSlots) {
-            ItemStack current = slot.getStack();
-            if (current.isEmpty() || !ItemStack.isSameItemSameComponents(current, remaining)) {
-                continue;
-            }
-            remaining = slot.insertItem(remaining, Action.EXECUTE, AutomationType.INTERNAL);
-            if (remaining.isEmpty()) {
-                return ItemStack.EMPTY;
-            }
-        }
-        for (IInventorySlot slot : outputSlots) {
-            if (!slot.getStack().isEmpty()) {
-                continue;
-            }
-            remaining = slot.insertItem(remaining, Action.EXECUTE, AutomationType.INTERNAL);
-            if (remaining.isEmpty()) {
-                return ItemStack.EMPTY;
-            }
-        }
-        return remaining;
     }
 
     // ------------------------------------------------------------------
@@ -592,7 +537,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCon
             component.read(data.components, provider);
         }
         // 罐子换了位置，档案缓存一并失效
-        profile = null;
+        profileCache.invalidateAll();
         setChanged();
     }
 

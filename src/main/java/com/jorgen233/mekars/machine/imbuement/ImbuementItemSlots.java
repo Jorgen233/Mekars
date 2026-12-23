@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.machine.imbuement;
 
 import com.jorgen233.mekars.block.MekarsMachineBlock;
+import com.jorgen233.mekars.machine.slot.SlotRoleMapper;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.tier.FactoryTier;
 import net.minecraft.world.item.BlockItem;
@@ -8,7 +9,6 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -43,7 +43,7 @@ public final class ImbuementItemSlots {
         this.pedestals = pedestals;
         this.outputs = outputs;
         this.energy = energy;
-        this.total = Math.max(MACHINE_TOTAL, maxIndex(outputs, inputs, pedestals, source, energy) + 1);
+        this.total = Math.max(MACHINE_TOTAL, SlotRoleMapper.maxIndex(outputs, inputs, pedestals, source, energy) + 1);
     }
 
     /** 单方块灌注机的布局。 */
@@ -51,7 +51,7 @@ public final class ImbuementItemSlots {
         return new ImbuementItemSlots(
                 List.of(0),
                 List.of(1),
-                range(2, ImbuementMachineTile.PEDESTAL_MAX),
+                SlotRoleMapper.range(2, ImbuementMachineTile.PEDESTAL_MAX),
                 List.of(10),
                 List.of(11));
     }
@@ -68,7 +68,7 @@ public final class ImbuementItemSlots {
         return new ImbuementItemSlots(
                 List.of(sourceIndex),
                 inputs,
-                range(sourceIndex + 1, ImbuementMachineTile.PEDESTAL_MAX),
+                SlotRoleMapper.range(sourceIndex + 1, ImbuementMachineTile.PEDESTAL_MAX),
                 outputs,
                 List.of(sourceIndex + 1 + ImbuementMachineTile.PEDESTAL_MAX));
     }
@@ -100,45 +100,11 @@ public final class ImbuementItemSlots {
      * @return 长度等于 {@link #total()} 的新列表，未搬到的格子为空
      */
     public List<ItemStack> remap(ImbuementItemSlots from, List<ItemStack> contents) {
-        List<ItemStack> mapped = new ArrayList<>(Collections.nCopies(total, ItemStack.EMPTY));
-        copyRole(mapped, outputs, from.outputs, contents);
-        copyRole(mapped, inputs, from.inputs, contents);
-        copyRole(mapped, pedestals, from.pedestals, contents);
-        copyRole(mapped, source, from.source, contents);
-        copyRole(mapped, energy, from.energy, contents);
-        return mapped;
-    }
-
-    /** 同一角色的格子按顺序一一对应；目标角色格数更少时多出来的内容丢弃（升级链只往上走，实际不会出现）。 */
-    private static void copyRole(List<ItemStack> target, List<Integer> targetRole, List<Integer> sourceRole, List<ItemStack> contents) {
-        int count = Math.min(targetRole.size(), sourceRole.size());
-        for (int i = 0; i < count; i++) {
-            int fromIndex = sourceRole.get(i);
-            if (fromIndex < 0 || fromIndex >= contents.size()) {
-                continue;
-            }
-            ItemStack stack = contents.get(fromIndex);
-            if (!stack.isEmpty()) {
-                target.set(targetRole.get(i), stack.copy());
-            }
-        }
-    }
-
-    private static List<Integer> range(int start, int count) {
-        List<Integer> list = new ArrayList<>(count);
-        for (int i = 0; i < count; i++) {
-            list.add(start + i);
-        }
-        return list;
-    }
-
-    private static int maxIndex(List<Integer>... roles) {
-        int max = -1;
-        for (List<Integer> role : roles) {
-            for (int index : role) {
-                max = Math.max(max, index);
-            }
-        }
-        return max;
+        return SlotRoleMapper.remap(total, List.of(
+                new SlotRoleMapper.Role(outputs, from.outputs),
+                new SlotRoleMapper.Role(inputs, from.inputs),
+                new SlotRoleMapper.Role(pedestals, from.pedestals),
+                new SlotRoleMapper.Role(source, from.source),
+                new SlotRoleMapper.Role(energy, from.energy)), contents);
     }
 }

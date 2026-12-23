@@ -1,14 +1,13 @@
 package com.jorgen233.mekars.machine.converter;
 
 import com.jorgen233.mekars.block.MekarsMachineBlock;
+import com.jorgen233.mekars.machine.slot.SlotRoleMapper;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.tier.FactoryTier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -38,7 +37,7 @@ public final class ConverterItemSlots {
         this.inputs = inputs;
         this.jars = jars;
         this.energy = energy;
-        this.total = Math.max(MACHINE_TOTAL, maxIndex(inputs, jars, energy) + 1);
+        this.total = Math.max(MACHINE_TOTAL, SlotRoleMapper.maxIndex(inputs, jars, energy) + 1);
     }
 
     /** 单方块提炼机的布局。 */
@@ -49,11 +48,7 @@ public final class ConverterItemSlots {
     /** 工厂布局：并行槽数决定主输入的格数。 */
     public static ConverterItemSlots factory(int processes) {
         int count = Math.max(1, processes);
-        List<Integer> inputs = new ArrayList<>(count);
-        for (int i = 0; i < count; i++) {
-            inputs.add(i);
-        }
-        return new ConverterItemSlots(inputs, List.of(count), List.of(count + 1));
+        return new ConverterItemSlots(SlotRoleMapper.range(0, count), List.of(count), List.of(count + 1));
     }
 
     /**
@@ -83,36 +78,9 @@ public final class ConverterItemSlots {
      * @return 长度等于 {@link #total()} 的新列表，未搬到的格子为空
      */
     public List<ItemStack> remap(ConverterItemSlots from, List<ItemStack> contents) {
-        List<ItemStack> mapped = new ArrayList<>(Collections.nCopies(total, ItemStack.EMPTY));
-        copyRole(mapped, inputs, from.inputs, contents);
-        copyRole(mapped, jars, from.jars, contents);
-        copyRole(mapped, energy, from.energy, contents);
-        return mapped;
-    }
-
-    /** 同一角色的格子按顺序一一对应；目标角色格数更少时多出来的内容丢弃（升级链只往上走，实际不会出现）。 */
-    private static void copyRole(List<ItemStack> target, List<Integer> targetRole, List<Integer> sourceRole, List<ItemStack> contents) {
-        int count = Math.min(targetRole.size(), sourceRole.size());
-        for (int i = 0; i < count; i++) {
-            int fromIndex = sourceRole.get(i);
-            if (fromIndex < 0 || fromIndex >= contents.size()) {
-                continue;
-            }
-            ItemStack stack = contents.get(fromIndex);
-            if (!stack.isEmpty()) {
-                target.set(targetRole.get(i), stack.copy());
-            }
-        }
-    }
-
-    @SafeVarargs
-    private static int maxIndex(List<Integer>... roles) {
-        int max = -1;
-        for (List<Integer> role : roles) {
-            for (int index : role) {
-                max = Math.max(max, index);
-            }
-        }
-        return max;
+        return SlotRoleMapper.remap(total, List.of(
+                new SlotRoleMapper.Role(inputs, from.inputs),
+                new SlotRoleMapper.Role(jars, from.jars),
+                new SlotRoleMapper.Role(energy, from.energy)), contents);
     }
 }

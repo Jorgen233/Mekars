@@ -13,8 +13,6 @@ import com.jorgen233.mekars.machine.tick.EnergyOps;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
 import com.jorgen233.mekars.registry.ModBlocks;
-import mekanism.api.Action;
-import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
@@ -190,11 +188,8 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     private int itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
     /** 本 tick 从哪一槽开始发额度（每 tick 轮转一格，保证各槽均沾）。 */
     private int rotation;
-    /** 各槽的生物罐档案。 */
-    @Nullable
-    private DrygmyLootEngine.Profile[] profiles;
-    /** 各槽档案对应的生物罐内容快照。 */
-    private ItemStack[] profileKeys;
+    /** 各槽的生物罐档案缓存。 */
+    private final JarProfileCache profileCache;
     /** 各槽「罐里没有生物」位掩码（同步给界面做悬停提示）。 */
     private int emptyJarMask;
     /** 状态位。 */
@@ -206,10 +201,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         super(blockProvider, pos, state);
         int processes = getProcesses();
         progress = new int[processes];
-        profileKeys = new ItemStack[processes];
-        for (int i = 0; i < processes; i++) {
-            profileKeys[i] = ItemStack.EMPTY;
-        }
+        profileCache = new JarProfileCache(processes, Vec3.atCenterOf(worldPosition));
         // 槽位与能量容器在 super(...) 期间建好，侧配置只能写在这里
         configComponent.setupItemIOConfig(List.<IInventorySlot>copyOf(jarSlots), List.<IInventorySlot>copyOf(outputSlots),
                 energySlot, false);
@@ -464,7 +456,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
             emptyJarMask = emptyMask;
             changed = true;
         }
-        if (isOutputFull()) {
+        if (DrygmyOutputs.isFull(outputSlots)) {
             newFlags |= FLAG_OUTPUT_FULL;
         }
         if (newFlags != flags) {
@@ -482,17 +474,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
 
     /** 第 {@code index} 槽的生物罐档案；内容不变就复用上一份。 */
     private DrygmyLootEngine.Profile currentProfile(ServerLevel serverLevel, int index) {
-        ItemStack jar = jarSlots.get(index).getStack();
-        DrygmyLootEngine.Profile cached = profiles == null ? null : profiles[index];
-        if (cached != null && ItemStack.isSameItemSameComponents(profileKeys[index], jar)) {
-            return cached;
-        }
-        if (profiles == null) {
-            profiles = new DrygmyLootEngine.Profile[progress.length];
-        }
-        profileKeys[index] = jar.isEmpty() ? ItemStack.EMPTY : jar.copy();
-        profiles[index] = DrygmyLootEngine.profileOf(serverLevel, Vec3.atCenterOf(worldPosition), jar);
-        return profiles[index];
+        return profileCache.get(index, serverLevel, jarSlots.get(index).getStack());
     }
 
     /** 结算第 {@code index} 槽一次：滚表 → 写共享输出格 → 扣魔源 → 该槽进度清零。 */
@@ -501,47 +483,12 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
                 serverLevel.random);
         for (ItemStack stack : drops) {
             if (!stack.isEmpty()) {
-                insertIntoOutputs(stack);
+                DrygmyOutputs.insertInto(outputSlots, stack);
             }
         }
         sourceCache.consume(Config.drygmySourcePerCycle);
         progress[index] = 0;
         setChanged();
-    }
-
-    /** 把一份产物塞进共享输出格：先找同类堆叠、再找空位，返回放不下的部分。 */
-    private ItemStack insertIntoOutputs(ItemStack stack) {
-        ItemStack remaining = stack;
-        for (IInventorySlot slot : outputSlots) {
-            ItemStack current = slot.getStack();
-            if (current.isEmpty() || !ItemStack.isSameItemSameComponents(current, remaining)) {
-                continue;
-            }
-            remaining = slot.insertItem(remaining, Action.EXECUTE, AutomationType.INTERNAL);
-            if (remaining.isEmpty()) {
-                return ItemStack.EMPTY;
-            }
-        }
-        for (IInventorySlot slot : outputSlots) {
-            if (!slot.getStack().isEmpty()) {
-                continue;
-            }
-            remaining = slot.insertItem(remaining, Action.EXECUTE, AutomationType.INTERNAL);
-            if (remaining.isEmpty()) {
-                return ItemStack.EMPTY;
-            }
-        }
-        return remaining;
-    }
-
-    /** 输出格是否已经一个都放不下（每一格都有物品）。 */
-    private boolean isOutputFull() {
-        for (IInventorySlot slot : outputSlots) {
-            if (slot.getStack().isEmpty()) {
-                return false;
-            }
-        }
-        return true;
     }
 
     // ------------------------------------------------------------------
@@ -689,7 +636,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
             component.read(data.components, provider);
         }
         // 罐子换了位置，档案缓存一并失效，交给下一次 tick 重建
-        profiles = null;
+        profileCache.invalidateAll();
         setChanged();
     }
 
@@ -744,7 +691,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
             lootNbt = tag.getBoolean(NBT_LOOT_NBT);
         }
         // 运行期缓存全部失效，交给下一次 tick 重新解析
-        profiles = null;
+        profileCache.invalidateAll();
         processTicks.invalidate();
     }
 }
