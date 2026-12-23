@@ -2,6 +2,7 @@ package com.jorgen233.mekars.registry;
 
 import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusRecipe;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.recipe.AbstractMachineUpgradeRecipe;
 import com.jorgen233.mekars.recipe.ConverterUpgradeRecipe;
 import com.jorgen233.mekars.recipe.DrygmyUpgradeRecipe;
 import com.jorgen233.mekars.recipe.EnchantUpgradeRecipe;
@@ -19,11 +20,13 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * 配方序列化器注册表。
@@ -47,79 +50,19 @@ public final class ModRecipeSerializers {
 
     /** 灌注工厂升级配方：{@code mekars:imbuement_upgrade}。 */
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ImbuementUpgradeRecipe>> IMBUEMENT_UPGRADE =
-            RECIPE_SERIALIZERS.register("imbuement_upgrade", () -> new RecipeSerializer<>() {
-                private final MapCodec<ImbuementUpgradeRecipe> codec = RecipeSerializer.SHAPED_RECIPE.codec()
-                        .xmap(ImbuementUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
-                private final StreamCodec<RegistryFriendlyByteBuf, ImbuementUpgradeRecipe> streamCodec = RecipeSerializer.SHAPED_RECIPE.streamCodec()
-                        .map(ImbuementUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
-
-                @Override
-                public MapCodec<ImbuementUpgradeRecipe> codec() {
-                    return codec;
-                }
-
-                @Override
-                public StreamCodec<RegistryFriendlyByteBuf, ImbuementUpgradeRecipe> streamCodec() {
-                    return streamCodec;
-                }
-            });
+            RECIPE_SERIALIZERS.register("imbuement_upgrade", () -> shapedUpgradeSerializer(ImbuementUpgradeRecipe::new));
 
     /** 魔源提炼工厂升级配方：{@code mekars:converter_upgrade}。 */
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ConverterUpgradeRecipe>> CONVERTER_UPGRADE =
-            RECIPE_SERIALIZERS.register("converter_upgrade", () -> new RecipeSerializer<>() {
-                private final MapCodec<ConverterUpgradeRecipe> codec = RecipeSerializer.SHAPED_RECIPE.codec()
-                        .xmap(ConverterUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
-                private final StreamCodec<RegistryFriendlyByteBuf, ConverterUpgradeRecipe> streamCodec = RecipeSerializer.SHAPED_RECIPE.streamCodec()
-                        .map(ConverterUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
-
-                @Override
-                public MapCodec<ConverterUpgradeRecipe> codec() {
-                    return codec;
-                }
-
-                @Override
-                public StreamCodec<RegistryFriendlyByteBuf, ConverterUpgradeRecipe> streamCodec() {
-                    return streamCodec;
-                }
-            });
+            RECIPE_SERIALIZERS.register("converter_upgrade", () -> shapedUpgradeSerializer(ConverterUpgradeRecipe::new));
 
     /** 德格米模拟工厂升级配方：{@code mekars:drygmy_upgrade}。 */
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<DrygmyUpgradeRecipe>> DRYGMY_UPGRADE =
-            RECIPE_SERIALIZERS.register("drygmy_upgrade", () -> new RecipeSerializer<>() {
-                private final MapCodec<DrygmyUpgradeRecipe> codec = RecipeSerializer.SHAPED_RECIPE.codec()
-                        .xmap(DrygmyUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
-                private final StreamCodec<RegistryFriendlyByteBuf, DrygmyUpgradeRecipe> streamCodec = RecipeSerializer.SHAPED_RECIPE.streamCodec()
-                        .map(DrygmyUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
-
-                @Override
-                public MapCodec<DrygmyUpgradeRecipe> codec() {
-                    return codec;
-                }
-
-                @Override
-                public StreamCodec<RegistryFriendlyByteBuf, DrygmyUpgradeRecipe> streamCodec() {
-                    return streamCodec;
-                }
-            });
+            RECIPE_SERIALIZERS.register("drygmy_upgrade", () -> shapedUpgradeSerializer(DrygmyUpgradeRecipe::new));
 
     /** 附魔工厂 / 附魔室的「工作台升级」配方：{@code mekars:enchant_upgrade}。 */
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<EnchantUpgradeRecipe>> ENCHANT_UPGRADE =
-            RECIPE_SERIALIZERS.register("enchant_upgrade", () -> new RecipeSerializer<>() {
-                private final MapCodec<EnchantUpgradeRecipe> codec = RecipeSerializer.SHAPED_RECIPE.codec()
-                        .xmap(EnchantUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
-                private final StreamCodec<RegistryFriendlyByteBuf, EnchantUpgradeRecipe> streamCodec = RecipeSerializer.SHAPED_RECIPE.streamCodec()
-                        .map(EnchantUpgradeRecipe::new, WrappedShapedRecipe::getInternal);
-
-                @Override
-                public MapCodec<EnchantUpgradeRecipe> codec() {
-                    return codec;
-                }
-
-                @Override
-                public StreamCodec<RegistryFriendlyByteBuf, EnchantUpgradeRecipe> streamCodec() {
-                    return streamCodec;
-                }
-            });
+            RECIPE_SERIALIZERS.register("enchant_upgrade", () -> shapedUpgradeSerializer(EnchantUpgradeRecipe::new));
 
     /** 魔源罐逐档升级配方：{@code mekars:source_jar_upgrade}（附魔装置）。 */
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SourceJarUpgradeRecipe>> SOURCE_JAR_UPGRADE =
@@ -128,6 +71,27 @@ public final class ModRecipeSerializers {
     /** 魔源中转器逐档升级配方：{@code mekars:relay_upgrade}（附魔装置）。 */
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<RelayUpgradeRecipe>> RELAY_UPGRADE =
             RECIPE_SERIALIZERS.register("relay_upgrade", () -> apparatusSerializer(RelayUpgradeRecipe::new));
+
+    /** 工作台升级配方的序列化器：JSON 与网络布局都沿用普通 shaped，只把反序列化产物换成升级配方。 */
+    private static <R extends AbstractMachineUpgradeRecipe> RecipeSerializer<R> shapedUpgradeSerializer(
+            Function<ShapedRecipe, R> factory) {
+        return new RecipeSerializer<>() {
+            private final MapCodec<R> codec = RecipeSerializer.SHAPED_RECIPE.codec()
+                    .xmap(factory::apply, WrappedShapedRecipe::getInternal);
+            private final StreamCodec<RegistryFriendlyByteBuf, R> streamCodec = RecipeSerializer.SHAPED_RECIPE.streamCodec()
+                    .map(factory::apply, WrappedShapedRecipe::getInternal);
+
+            @Override
+            public MapCodec<R> codec() {
+                return codec;
+            }
+
+            @Override
+            public StreamCodec<RegistryFriendlyByteBuf, R> streamCodec() {
+                return streamCodec;
+            }
+        };
+    }
 
     /** 附魔装置的基座物品列表在网络上的编码（与 Ars 自己用的写法一致）。 */
     private static final StreamCodec<RegistryFriendlyByteBuf, List<Ingredient>> PEDESTAL_ITEMS_STREAM =

@@ -7,13 +7,17 @@ import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.machine.drygmy.IDrygmyLootNbt;
 import com.jorgen233.mekars.machine.imbuement.IImbuementRecipeHolder;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+import java.util.function.BiConsumer;
 
 /**
  * 网络包注册。
@@ -78,16 +82,17 @@ public final class ModNetwork {
         });
     }
 
-    // ------------------------------------------------------------------
-    // C→S：选择配方（校验链缺一不可）
-    // ------------------------------------------------------------------
-
-    private static void handleSelectRecipe(SelectImbuementRecipePayload payload, IPayloadContext context) {
+    /**
+     * C→S 菜单操作共用的校验链：服务端玩家 → 机器菜单 → 菜单仍有效 → 8 格距离 → 目标方块类型与位置。
+     * 任一步不通过即丢弃，动作只在服务端执行。
+     */
+    private static <T> void handleMenuAction(IPayloadContext context, BlockPos pos, Class<T> tileType,
+                                             BiConsumer<T, ServerPlayer> action) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) {
                 return;
             }
-            // 1) 必须正开着灌注类机器的界面（伪造包被挡）
+            // 1) 必须正开着机器界面（伪造包被挡）
             if (!(player.containerMenu instanceof MekanismTileContainer<?> menu)) {
                 return;
             }
@@ -96,20 +101,36 @@ public final class ModNetwork {
                 return;
             }
             if (player.distanceToSqr(
-                    payload.pos().getX() + 0.5D,
-                    payload.pos().getY() + 0.5D,
-                    payload.pos().getZ() + 0.5D) > 64.0D) {
+                    pos.getX() + 0.5D,
+                    pos.getY() + 0.5D,
+                    pos.getZ() + 0.5D) > 64.0D) {
                 return;
             }
-            // 3) 目标方块必须是灌注类机器，且就是当前界面开着的那台；配方 id 的真实性由 setSelectedRecipe 内部解析时校验
-            if (!(player.level().getBlockEntity(payload.pos()) instanceof IImbuementRecipeHolder holder)) {
+            // 3) 目标方块必须是指定类型，且就是当前界面开着的那台
+            BlockEntity blockEntity = player.level().getBlockEntity(pos);
+            if (!tileType.isInstance(blockEntity)) {
                 return;
             }
-            if (!holder.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {
+            if (!blockEntity.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {
                 return;
             }
-            holder.setSelectedRecipe(payload.recipeId().orElse(null), player);
+            action.accept(tileType.cast(blockEntity), player);
         });
+    }
+
+    /** 附魔室与四档附魔工厂共用同一个方块实体基类。 */
+    private static void handleEnchantingMenuAction(IPayloadContext context, BlockPos pos,
+                                                   BiConsumer<SourceEnchantingRoomTile, ServerPlayer> action) {
+        handleMenuAction(context, pos, SourceEnchantingRoomTile.class, action);
+    }
+
+    // ------------------------------------------------------------------
+    // C→S：选择配方（配方 id 的真实性由 setSelectedRecipe 内部解析时校验）
+    // ------------------------------------------------------------------
+
+    private static void handleSelectRecipe(SelectImbuementRecipePayload payload, IPayloadContext context) {
+        handleMenuAction(context, payload.pos(), IImbuementRecipeHolder.class,
+                (holder, player) -> holder.setSelectedRecipe(payload.recipeId().orElse(null), player));
     }
 
     // ------------------------------------------------------------------
@@ -117,33 +138,8 @@ public final class ModNetwork {
     // ------------------------------------------------------------------
 
     private static void handleSetDrygmyNbt(SetDrygmyNbtPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) {
-                return;
-            }
-            // 1) 必须正开着机器界面
-            if (!(player.containerMenu instanceof MekanismTileContainer<?> menu)) {
-                return;
-            }
-            // 2) 菜单仍有效（方块还在、玩家在 8 格内）
-            if (!menu.stillValid(player)) {
-                return;
-            }
-            if (player.distanceToSqr(
-                    payload.pos().getX() + 0.5D,
-                    payload.pos().getY() + 0.5D,
-                    payload.pos().getZ() + 0.5D) > 64.0D) {
-                return;
-            }
-            // 3) 目标方块必须是德格米机器（模拟仓或工厂），且就是当前界面开着的那台
-            if (!(player.level().getBlockEntity(payload.pos()) instanceof IDrygmyLootNbt tile)) {
-                return;
-            }
-            if (!tile.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {
-                return;
-            }
-            tile.setLootNbt(payload.value());
-        });
+        handleMenuAction(context, payload.pos(), IDrygmyLootNbt.class,
+                (tile, player) -> tile.setLootNbt(payload.value()));
     }
 
     // ------------------------------------------------------------------
@@ -151,31 +147,8 @@ public final class ModNetwork {
     // ------------------------------------------------------------------
 
     private static void handleSetEnchantLock(SetEnchantLockPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) {
-                return;
-            }
-            if (!(player.containerMenu instanceof MekanismTileContainer<?> menu)) {
-                return;
-            }
-            if (!menu.stillValid(player)) {
-                return;
-            }
-            if (player.distanceToSqr(
-                    payload.pos().getX() + 0.5D,
-                    payload.pos().getY() + 0.5D,
-                    payload.pos().getZ() + 0.5D) > 64.0D) {
-                return;
-            }
-            // 附魔室与四档附魔工厂共用同一个方块实体基类；一个开关控制目标机器的全部单元。
-            if (!(player.level().getBlockEntity(payload.pos()) instanceof SourceEnchantingRoomTile tile)) {
-                return;
-            }
-            if (!tile.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {
-                return;
-            }
-            tile.setLockEnabled(payload.value());
-        });
+        handleEnchantingMenuAction(context, payload.pos(),
+                (tile, player) -> tile.setLockEnabled(payload.value()));
     }
 
     // ------------------------------------------------------------------
@@ -183,30 +156,9 @@ public final class ModNetwork {
     // ------------------------------------------------------------------
 
     private static void handleSetEnchantStackMode(SetEnchantStackModePayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) {
-                return;
-            }
-            if (!(player.containerMenu instanceof MekanismTileContainer<?> menu)) {
-                return;
-            }
-            if (!menu.stillValid(player)) {
-                return;
-            }
-            if (player.distanceToSqr(
-                    payload.pos().getX() + 0.5D,
-                    payload.pos().getY() + 0.5D,
-                    payload.pos().getZ() + 0.5D) > 64.0D) {
-                return;
-            }
+        handleEnchantingMenuAction(context, payload.pos(), (tile, player) -> {
             EnchantStackMode mode = EnchantStackMode.byLimit(payload.limit());
             if (mode == null) {
-                return;
-            }
-            if (!(player.level().getBlockEntity(payload.pos()) instanceof SourceEnchantingRoomTile tile)) {
-                return;
-            }
-            if (!tile.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {
                 return;
             }
             tile.setStackMode(mode, player);
@@ -215,29 +167,8 @@ public final class ModNetwork {
 
     private static void handleAdjustEnchantActiveSlots(AdjustEnchantActiveSlotsPayload payload,
                                                         IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) {
-                return;
-            }
-            if (!(player.containerMenu instanceof MekanismTileContainer<?> menu)) {
-                return;
-            }
-            if (!menu.stillValid(player)) {
-                return;
-            }
-            if (player.distanceToSqr(
-                    payload.pos().getX() + 0.5D,
-                    payload.pos().getY() + 0.5D,
-                    payload.pos().getZ() + 0.5D) > 64.0D) {
-                return;
-            }
+        handleEnchantingMenuAction(context, payload.pos(), (tile, player) -> {
             if (payload.delta() != 1 && payload.delta() != -1) {
-                return;
-            }
-            if (!(player.level().getBlockEntity(payload.pos()) instanceof SourceEnchantingRoomTile tile)) {
-                return;
-            }
-            if (!tile.getBlockPos().equals(menu.getTileEntity().getBlockPos())) {
                 return;
             }
             if (tile.isLockEnabled()) {

@@ -2,6 +2,7 @@ package com.jorgen233.mekars.recipe;
 
 import com.jorgen233.mekars.block.MekarsMachineBlock;
 import com.jorgen233.mekars.registry.ModDataComponents;
+import mekanism.common.attachments.containers.item.AttachedItems;
 import mekanism.common.recipe.WrappedShapedRecipe;
 import mekanism.common.registries.MekanismDataComponents;
 import net.minecraft.core.HolderLookup;
@@ -10,6 +11,9 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * 本模组「工作台升级」配方的公共骨架：合成时把源机器身上的状态搬到产物上。
@@ -54,9 +58,24 @@ public abstract class AbstractMachineUpgradeRecipe extends WrappedShapedRecipe {
     /**
      * 把源机器 {@code mekanism:items} 里的内容按角色搬到产物上。
      *
-     * <p>子类各自按自己的槽位布局实现（见 {@code ImbuementItemSlots} / {@code ConverterItemSlots}）。</p>
+     * <p>映射结果全是空栈时不写组件；子类只负责按自己的槽位布局映射。</p>
      */
-    protected abstract void copyContents(ItemStack source, ItemStack output);
+    protected void copyContents(ItemStack source, ItemStack output) {
+        AttachedItems contents = source.get(MekanismDataComponents.ATTACHED_ITEMS);
+        if (contents == null || contents.containers().isEmpty()) {
+            return;
+        }
+        List<ItemStack> mapped = remapContents(source, output, contents.containers());
+        if (mapped != null && mapped.stream().anyMatch(stack -> !stack.isEmpty())) {
+            output.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(mapped));
+        }
+    }
+
+    /**
+     * 按角色映射槽内物品；返回 {@code null} 表示新旧布局无法识别，不搬运内容。
+     */
+    @Nullable
+    protected abstract List<ItemStack> remapContents(ItemStack source, ItemStack output, List<ItemStack> contents);
 
     /** 找出合成格里那台本模组的机器（工厂或单方块机器）。 */
     protected static ItemStack findSource(CraftingInput input) {

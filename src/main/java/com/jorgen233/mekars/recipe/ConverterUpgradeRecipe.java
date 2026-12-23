@@ -2,11 +2,10 @@ package com.jorgen233.mekars.recipe;
 
 import com.jorgen233.mekars.machine.converter.ConverterItemSlots;
 import com.jorgen233.mekars.registry.ModRecipeSerializers;
-import mekanism.common.attachments.containers.item.AttachedItems;
-import mekanism.common.registries.MekanismDataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -34,19 +33,10 @@ public class ConverterUpgradeRecipe extends AbstractMachineUpgradeRecipe {
      * {@code applyInventorySlots} 会因长度不等整份丢弃。</p>
      */
     @Override
-    protected void copyContents(ItemStack source, ItemStack output) {
-        AttachedItems contents = source.get(MekanismDataComponents.ATTACHED_ITEMS);
-        if (contents == null || contents.containers().isEmpty()) {
-            return;
-        }
+    @Nullable
+    protected List<ItemStack> remapContents(ItemStack source, ItemStack output, List<ItemStack> contents) {
         ConverterItemSlots from = ConverterItemSlots.forItem(source);
         ConverterItemSlots to = ConverterItemSlots.forItem(output);
-        if (from == null || to == null) {
-            return;
-        }
-        List<ItemStack> mapped = to.remap(from, contents.containers());
-        if (mapped.stream().anyMatch(stack -> !stack.isEmpty())) {
-            output.set(MekanismDataComponents.ATTACHED_ITEMS, new AttachedItems(mapped));
-        }
+        return from == null || to == null ? null : to.remap(from, contents);
     }
 }
