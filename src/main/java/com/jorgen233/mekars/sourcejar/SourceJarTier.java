@@ -2,6 +2,7 @@ package com.jorgen233.mekars.sourcejar;
 
 import com.hollingsworth.arsnouveau.common.block.tile.SourceJarTile;
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
+import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.util.ItemCapacity;
 import com.jorgen233.mekars.util.LazyIntProbe;
 import com.jorgen233.mekars.util.SaturatedMath;
@@ -15,8 +16,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 四档 Mek 魔源罐的等级定义。
  *
- * <p>容量不是写死的常量，而是按 Ars 源罐的<b>实际</b>容量推导：基础档是 Ars 的 4 倍，
- * 之后每档再乘 4。Ars 把容量硬编码在 {@code SourceJarTile#createDefaultStorage()} 里（5.13.5 没有配置项），
+ * <p>容量不是写死的常量，而是按 Ars 源罐的<b>实际</b>容量推导：每档乘配置倍率
+ * （{@code sourceJarCapacityMultiplier}，默认 4，即基础档是 Ars 的 4 倍，之后每档再乘 4）。
+ * Ars 把容量硬编码在 {@code SourceJarTile#createDefaultStorage()} 里（5.13.5 没有配置项），
  * 所以这里在首次需要容量时构造一个 Ars 的 {@link SourceJarTile} 探针，直接读它的
  * {@code SourceStorage#getSourceCapacity()}：整合包用 mixin 改 Ars 容量、或未来 Ars 改成配置项时，
  * 四档会自动跟随。探针不接触世界、不注册能力，构造只做方块状态校验，因此开销是一次性的。</p>
@@ -27,13 +29,13 @@ import org.jetbrains.annotations.Nullable;
  */
 public enum SourceJarTier implements ITier {
 
-    /** 基础魔源罐：Ars 源罐的 4 倍。 */
+    /** 基础魔源罐：Ars 源罐的配置倍率（默认 4 倍）。 */
     BASIC("basic_source_jar", BaseTier.BASIC),
-    /** 高级魔源罐：基础的 4 倍。 */
+    /** 高级魔源罐：基础的配置倍率（默认 4 倍）。 */
     ADVANCED("advanced_source_jar", BaseTier.ADVANCED),
-    /** 精英魔源罐：高级的 4 倍。 */
+    /** 精英魔源罐：高级的配置倍率（默认 4 倍）。 */
     ELITE("elite_source_jar", BaseTier.ELITE),
-    /** 终极魔源罐：精英的 4 倍。 */
+    /** 终极魔源罐：精英的配置倍率（默认 4 倍）。 */
     ULTIMATE("ultimate_source_jar", BaseTier.ULTIMATE);
 
     /** 探针失败时的回退容量（Ars 5.13.5 的默认值）。 */
@@ -69,13 +71,17 @@ public enum SourceJarTier implements ITier {
         return baseTier;
     }
 
-    /** 本档容量：Ars 实际容量 × 4^(等级序号 + 1)。 */
+    /** 本档容量：Ars 实际容量 × 配置倍率^(等级序号 + 1)。 */
     public int capacity() {
         return capacityFromBase(arsJarCapacity(), this);
     }
 
     private static int capacityFromBase(int base, SourceJarTier tier) {
-        return SaturatedMath.saturatedShift(base, 2 * (tier.ordinal() + 1));
+        int capacity = base;
+        for (int i = 0; i <= tier.ordinal(); i++) {
+            capacity = SaturatedMath.saturatedScale(capacity, Config.sourceJarCapacityMultiplier);
+        }
+        return capacity;
     }
 
     @Nullable

@@ -28,6 +28,7 @@ public class Config {
     private static final int DEFAULT_BASIC_SOURCE_PIPE_TRANSFER_RATE = 50;
     private static final int DEFAULT_BASIC_SOURCE_PIPE_CAPACITY = 1_000;
     private static final int DEFAULT_RELAY_UPGRADE_MULTIPLIER = 2;
+    private static final int DEFAULT_SOURCE_JAR_CAPACITY_MULTIPLIER = 4;
 
     private static final int DEFAULT_GENERATOR_ENERGY_PER_TICK = 640;
     private static final int DEFAULT_GENERATOR_ENERGY_CAPACITY = 160_000;
@@ -93,12 +94,12 @@ public class Config {
     }
 
     // ------------------------------------------------------------------
-    // 传输
+    // 存储与传输
     // ------------------------------------------------------------------
 
     static {
         BUILDER
-                .comment("魔源管道与魔源中转器的传输设置")
+                .comment("魔源管道、魔源中转器与魔源罐的存储与传输设置")
                 .translation(CONFIG_LANG + "transport")
                 .push("transport");
     }
@@ -119,6 +120,12 @@ public class Config {
                     "默认 2 表示每档翻倍，设为 1 时四档都与 Ars 普通中转器一致")
             .translation(CONFIG_LANG + "transport.relay_upgrade_multiplier")
             .defineInRange("relayUpgradeMultiplier", DEFAULT_RELAY_UPGRADE_MULTIPLIER, 1, 16);
+
+    private static final ModConfigSpec.IntValue SOURCE_JAR_CAPACITY_MULTIPLIER = BUILDER
+            .comment("魔源罐每档相对上一档的容量倍率；基础档相对 Ars 源罐也乘该倍率，",
+                    "默认 4 即 Ars 源罐的 4 / 16 / 64 / 256 倍")
+            .translation(CONFIG_LANG + "transport.source_jar_capacity_multiplier")
+            .defineInRange("sourceJarCapacityMultiplier", DEFAULT_SOURCE_JAR_CAPACITY_MULTIPLIER, 2, 8);
 
     static {
         BUILDER.pop();
@@ -296,6 +303,8 @@ public class Config {
     public static int basicSourcePipeCapacity = DEFAULT_BASIC_SOURCE_PIPE_CAPACITY;
     /** 魔源中转器每档相对上一档的倍率。 */
     public static int relayUpgradeMultiplier = DEFAULT_RELAY_UPGRADE_MULTIPLIER;
+    /** 魔源罐每档相对上一档的容量倍率。 */
+    public static int sourceJarCapacityMultiplier = DEFAULT_SOURCE_JAR_CAPACITY_MULTIPLIER;
 
     /** 发电速率（内部焦耳/t；界面 ÷2.5 = 256 FE/t）。 */
     public static int energyPerTick = DEFAULT_GENERATOR_ENERGY_PER_TICK;
@@ -381,6 +390,7 @@ public class Config {
         basicSourcePipeTransferRate = BASIC_SOURCE_PIPE_TRANSFER_RATE.get();
         basicSourcePipeCapacity = BASIC_SOURCE_PIPE_CAPACITY.get();
         relayUpgradeMultiplier = RELAY_UPGRADE_MULTIPLIER.get();
+        sourceJarCapacityMultiplier = SOURCE_JAR_CAPACITY_MULTIPLIER.get();
 
         energyPerTick = ENERGY_PER_TICK.get();
         sourcePerTick = SOURCE_PER_TICK.get();
