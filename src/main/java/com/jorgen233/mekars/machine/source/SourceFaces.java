@@ -9,6 +9,7 @@ import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.ISlotInfo;
 import mekanism.common.tile.interfaces.ISideConfiguration;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -85,6 +86,14 @@ public final class SourceFaces {
         return info;
     }
 
+    /** 装好输入六面配置，并在面变更时让邻居重新查询能力。 */
+    @Nullable
+    public static ConfigInfo setup(TileComponentConfig config, BlockEntity owner) {
+        ConfigInfo info = setup(config);
+        SideConfigs.invalidateCapsOnSourceChange(config, owner);
+        return info;
+    }
+
     /**
      * 给「产魔源」的机器装好六面配置：只注册输出模式、打开自动弹出、六面默认「输出」。
      *
@@ -100,6 +109,14 @@ public final class SourceFaces {
         info.addSlotInfo(DataType.OUTPUT, OUTPUT_ONLY);
         info.setCanEject(true);
         SideConfigs.setAllSides(info, DataType.OUTPUT);
+        return info;
+    }
+
+    /** 装好输出六面配置，并在面变更时让邻居重新查询能力。 */
+    @Nullable
+    public static ConfigInfo setupOutput(TileComponentConfig config, BlockEntity owner) {
+        ConfigInfo info = setupOutput(config);
+        SideConfigs.invalidateCapsOnSourceChange(config, owner);
         return info;
     }
 

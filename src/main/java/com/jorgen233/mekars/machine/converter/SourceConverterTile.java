@@ -5,7 +5,7 @@ import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
-import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceCaps;
 import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
@@ -136,8 +136,7 @@ public class SourceConverterTile extends MekarsMachineTile
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
         SideConfigs.setAllSides(energy, DataType.INPUT);
         // 魔源：六面「输出 / 无」，默认全输出、自动弹出默认关
-        SourceFaces.setupOutput(configComponent);
-        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
+        SourceFaces.setupOutput(configComponent, this);
         // 弹出组件必须存在：TileEntityConfigurableMachine 每 tick 无条件 tickServer()，为 null 会 NPE。
         // 本机没有物品产物，所以不设置 output data；魔源弹出另由 SourceEjector 处理。
         ejectorComponent = new TileComponentEjector(this);
@@ -380,7 +379,7 @@ public class SourceConverterTile extends MekarsMachineTile
      */
     @Nullable
     public ISourceCap getSourceCapForSide(@Nullable Direction side) {
-        return SourceFaces.allowsOutput(this, side) ? SidedSourceCap.output(this, this, side) : null;
+        return SourceCaps.outputCapForSide(this, this, side);
     }
 
     @Override
@@ -391,9 +390,7 @@ public class SourceConverterTile extends MekarsMachineTile
 
     @Override
     public void setSource(int value) {
-        int clamped = Mth.clamp(value, 0, getSourceCapacity());
-        if (clamped != source) {
-            source = clamped;
+        if (SourceCaps.clampSet(() -> source, v -> source = v, value, getSourceCapacity())) {
             setChanged();
         }
     }

@@ -55,7 +55,7 @@ import java.util.List;
  *
  * <p>数值（默认配置）：发电 640 J/t（界面 256 FE/t，恰好等于 1 台德格米模拟仓的每槽耗电），
  * 每 tick 消耗 4 点魔源，即每 1 点魔源发 160 J（界面 64 FE）——是灌注一颗魔源宝石生产成本
- * （32 FE/源）的 2 倍；内部能量缓存 128,000 J（51.2 kFE），魔源缓存 20,000。</p>
+ * （32 FE/源）的 2 倍；内部能量缓存 160,000 J（64 kFE），魔源缓存 20,000。</p>
  */
 public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCap, ISourceMachine {
 
@@ -269,9 +269,7 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
 
     @Override
     public void setSource(int value) {
-        int clamped = Mth.clamp(value, 0, getSourceCapacity());
-        if (clamped != source) {
-            source = clamped;
+        if (SourceCaps.clampSet(() -> source, v -> source = v, value, getSourceCapacity())) {
             setChanged();
         }
     }
@@ -284,7 +282,7 @@ public class SourceGeneratorTile extends TileEntityMekanism implements ISourceCa
 
     @Override
     public boolean canAcceptSource(int amount) {
-        return amount > 0 && source < getSourceCapacity();
+        return SourceCaps.accept(source, getSourceCapacity(), amount);
     }
 
     @Override

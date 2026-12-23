@@ -3,7 +3,7 @@ package com.jorgen233.mekars.machine.imbuement;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.client.sound.MekarsMachineSound;
-import com.jorgen233.mekars.machine.ISourceMachine;
+import com.jorgen233.mekars.machine.ISourceConsumerTile;
 import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.MachineItemState;
 import com.jorgen233.mekars.machine.SideConfigPersistence;
@@ -82,7 +82,7 @@ import java.util.Set;
  * {@code null}：监视器找不到配方就什么都不做，而分拣会在最小投料量为 1 的情况下把输入平摊到各槽。</p>
  */
 public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStackRecipe>
-        implements IImbuementPedestals, ISourceCap, ISourceMachine, IHasDumpButton {
+        implements IImbuementPedestals, ISourceConsumerTile {
 
     // ------------------------------------------------------------------
     // 版面几何（界面与此处成对维护）
@@ -195,8 +195,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
         SideConfigs.setAllSides(energy, DataType.INPUT);
         // 魔源：与单方块灌注机同一套六面「接收 / 无」，默认全接收；面改动后让邻居重新询问 Ars 的源能力
-        SourceFaces.setup(configComponent);
-        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
+        SourceFaces.setup(configComponent, this);
     }
 
     // ------------------------------------------------------------------
@@ -853,93 +852,17 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     }
 
     // ------------------------------------------------------------------
-    // 魔源（ISourceCap）
+    // 魔源（ISourceConsumerTile）
     // ------------------------------------------------------------------
 
     @Override
-    public int getSource() {
-        return sourceCache.getSource();
-    }
-
-    /**
-     * 魔源缓存上限：槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}；否则为
-     * 单机容量 × 并行槽数（基础 30,000 / 高级 50,000 / 精英 70,000 / 终极 90,000）。
-     */
-    @Override
-    public int getSourceCapacity() {
-        return sourceCache.getCapacity();
+    public SourceCache sourceCache() {
+        return sourceCache;
     }
 
     @Override
-    public int getMaxSource() {
-        return getSourceCapacity();
-    }
-
-    /**
-     * 按面取魔源能力：该面被设为「无」时返回 {@code null}，NeoForge 便认为这一面没有源能力。
-     *
-     * <p>不区分面的查询（{@code side == null}）一律返回能力：Ars 的中继器 / 分流器就是这么取能力的，
-     * 它们不受六面配置约束。</p>
-     */
-    @Nullable
-    public ISourceCap getSourceCapForSide(@Nullable Direction side) {
-        return SourceFaces.allows(this, side) ? new SidedSourceCap(this, this, side) : null;
-    }
-
-    /** 写入魔源缓存（服务端越界自动夹紧，客户端只做镜像）。 */
-    @Override
-    public void setSource(int value) {
-        sourceCache.setSource(value);
-    }
-
-    @Override
-    public void setMaxSource(int value) {
-        sourceCache.setSource(Math.min(sourceCache.getSource(), Math.max(0, value)));
-    }
-
-    @Override
-    public boolean canAcceptSource(int amount) {
-        return amount > 0 && sourceCache.getSource() < sourceCache.getCapacity();
-    }
-
-    @Override
-    public boolean canProvideSource(int amount) {
-        return false;
-    }
-
-    @Override
-    public int getMaxExtract() {
-        return 0;
-    }
-
-    @Override
-    public int getMaxReceive() {
+    public int sourceMaxReceive() {
         return Math.max(1, Config.imbuementSourceMaxReceive);
-    }
-
-    @Override
-    public boolean canExtract() {
-        return false;
-    }
-
-    @Override
-    public boolean canReceive() {
-        return true;
-    }
-
-    @Override
-    public int receiveSource(int amount, boolean simulate) {
-        return sourceCache.receive(amount, getMaxReceive(), simulate);
-    }
-
-    @Override
-    public int extractSource(int amount, boolean simulate) {
-        return 0;
-    }
-
-    @Override
-    public void dump() {
-        sourceCache.dump();
     }
 
     // ------------------------------------------------------------------

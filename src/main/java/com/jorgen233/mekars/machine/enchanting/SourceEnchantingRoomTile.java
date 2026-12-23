@@ -4,7 +4,7 @@ import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.ApparatusRecipeInput;
 import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusRecipe;
 import com.jorgen233.mekars.Config;
-import com.jorgen233.mekars.machine.ISourceMachine;
+import com.jorgen233.mekars.machine.ISourceConsumerTile;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
@@ -84,7 +84,7 @@ import java.util.function.Supplier;
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
 public class SourceEnchantingRoomTile extends MekarsMachineTile
-        implements ISourceMachine, ISourceCap, IHasDumpButton {
+        implements ISourceConsumerTile {
 
     // ------------------------------------------------------------------
     // 槽位坐标（与 art/source-enchanting-room/界面坐标.md 一致）
@@ -258,8 +258,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
         // 魔源：六面「接收 / 无」，默认全接收；面被改动后要让邻居重新询问 Ars 的源能力
-        SourceFaces.setup(configComponent);
-        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
+        SourceFaces.setup(configComponent, this);
     }
 
     // ------------------------------------------------------------------
@@ -1070,91 +1069,27 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     }
 
     // ------------------------------------------------------------------
-    // 魔源
+    // 魔源（ISourceConsumerTile）
     // ------------------------------------------------------------------
+
+    @Override
+    public SourceCache sourceCache() {
+        return sourceCache;
+    }
 
     @Override
     public int getSource() {
         return sourceCache.getSource();
     }
 
-    /**
-     * 魔源缓存上限：每单元 {@code Config.enchantSourcePerUnit}，整机按单元数放大，再加罐槽里那只罐的容量；
-     * 创造源罐直接把上限锁到 {@code Integer.MAX_VALUE}。
-     */
     @Override
     public int getSourceCapacity() {
         return sourceCache.getCapacity();
     }
 
-    /** 写入魔源缓存（服务端越界自动夹紧，客户端只做镜像）。 */
-    public void setSource(int value) {
-        sourceCache.setSource(value);
-    }
-
-    /** 界面上的 DUMP 按钮：把魔源缓存清零。 */
     @Override
-    public void dump() {
-        sourceCache.dump();
-    }
-
-    // ---- ISourceCap：纯消费方，只收不放 ----
-
-    @Override
-    public int getMaxSource() {
-        return getSourceCapacity();
-    }
-
-    @Override
-    public void setMaxSource(int value) {
-        // 容量由配置与罐槽决定，不交给调用方改写
-        sourceCache.setSource(Math.min(sourceCache.getSource(), Math.max(0, value)));
-    }
-
-    @Override
-    public boolean canAcceptSource(int amount) {
-        return amount > 0 && sourceCache.getSource() < sourceCache.getCapacity();
-    }
-
-    @Override
-    public boolean canProvideSource(int amount) {
-        return false;
-    }
-
-    @Override
-    public int getMaxReceive() {
+    public int sourceMaxReceive() {
         return Math.max(1, Config.enchantSourceMaxReceive);
-    }
-
-    @Override
-    public int getMaxExtract() {
-        return 0;
-    }
-
-    @Override
-    public boolean canReceive() {
-        return true;
-    }
-
-    @Override
-    public boolean canExtract() {
-        return false;
-    }
-
-    @Override
-    public int receiveSource(int amount, boolean simulate) {
-        return sourceCache.receive(amount, getMaxReceive(), simulate);
-    }
-
-    @Override
-    public int extractSource(int amount, boolean simulate) {
-        return 0;
-    }
-
-    /** 按面取魔源能力：该面不是「接收」时返回 null，Ars 的中继器 / 支配之杖不区分面，始终放行。 */
-    @Nullable
-    public ISourceCap getSourceCapForSide(@Nullable Direction side) {
-        return SourceFaces.allows(this, side) ? new SidedSourceCap(this, this, side) : null;
     }
 
     // ---- 魔源输入槽 ----

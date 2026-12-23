@@ -2,6 +2,7 @@ package com.jorgen233.mekars.machine.drygmy;
 
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
+import com.jorgen233.mekars.machine.ISourceConsumerTile;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
@@ -76,8 +77,7 @@ import java.util.List;
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
-public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISourceCap, IHasDumpButton,
-        IDrygmyLootNbt {
+public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISourceConsumerTile, IDrygmyLootNbt {
 
     // ------------------------------------------------------------------
     // 存档键
@@ -225,8 +225,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
         SideConfigs.setAllSides(energy, DataType.INPUT);
-        SourceFaces.setup(configComponent);
-        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
+        SourceFaces.setup(configComponent, this);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
     }
@@ -626,12 +625,12 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     }
 
     // ------------------------------------------------------------------
-    // 魔源（ISourceCap）
+    // 魔源（ISourceConsumerTile）
     // ------------------------------------------------------------------
 
-    @Nullable
-    public ISourceCap getSourceCapForSide(@Nullable Direction side) {
-        return SourceFaces.allows(this, side) ? new SidedSourceCap(this, this, side) : null;
+    @Override
+    public SourceCache sourceCache() {
+        return sourceCache;
     }
 
     @Override
@@ -639,46 +638,14 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
         return sourceCache.getSource();
     }
 
-    /** 整机魔源上限：槽里是创造源罐时锁到 {@code Integer.MAX_VALUE}，否则为配置的单槽额度 × 槽数。 */
     @Override
     public int getSourceCapacity() {
         return sourceCache.getCapacity();
     }
 
     @Override
-    public int getMaxSource() {
-        return getSourceCapacity();
-    }
-
-    @Override
-    public void setMaxSource(int value) {
-        // 容量由配置与档位决定，不交给调用方改写
-    }
-
-    @Override
-    public int getMaxReceive() {
+    public int sourceMaxReceive() {
         return Math.max(1, Config.drygmySourceMaxReceive);
-    }
-
-    @Override
-    public int getMaxExtract() {
-        return 0;
-    }
-
-    /** 写入魔源缓存（服务端越界自动夹紧，客户端只做镜像）。 */
-    @Override
-    public void setSource(int value) {
-        sourceCache.setSource(value);
-    }
-
-    @Override
-    public int receiveSource(int amount, boolean simulate) {
-        return sourceCache.receive(amount, getMaxReceive(), simulate);
-    }
-
-    @Override
-    public int extractSource(int amount, boolean simulate) {
-        return 0;
     }
 
     @Override
@@ -687,13 +654,8 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     }
 
     @Override
-    public boolean canProvideSource(int amount) {
-        return false;
-    }
-
-    @Override
-    public void dump() {
-        sourceCache.dump();
+    public void setMaxSource(int value) {
+        // 容量由配置与档位决定，不交给调用方改写
     }
 
     /** 魔源槽里的源罐被拿走/换掉：交给缓存控制器统一处理。 */

@@ -7,7 +7,7 @@ import com.jorgen233.mekars.client.sound.MekarsMachineSound;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MachineItemState;
 import com.jorgen233.mekars.machine.SideConfigPersistence;
-import com.jorgen233.mekars.machine.source.SidedSourceCap;
+import com.jorgen233.mekars.machine.source.SourceCaps;
 import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
 import com.jorgen233.mekars.machine.source.SourceJarSlot;
@@ -171,8 +171,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         ConfigInfo energyConfig = configComponent.getConfig(TransmissionType.ENERGY);
         SideConfigs.setAllSides(energyConfig, DataType.INPUT);
         // 魔源：六面「输出 / 无」，默认全输出、自动弹出默认关
-        SourceFaces.setupOutput(configComponent);
-        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
+        SourceFaces.setupOutput(configComponent, this);
     }
 
     // ------------------------------------------------------------------
@@ -716,7 +715,7 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
      */
     @Nullable
     public ISourceCap getSourceCapForSide(@Nullable Direction side) {
-        return SourceFaces.allowsOutput(this, side) ? SidedSourceCap.output(this, this, side) : null;
+        return SourceCaps.outputCapForSide(this, this, side);
     }
 
     @Override
