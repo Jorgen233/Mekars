@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.machine.imbuement;
 
+import com.jorgen233.mekars.machine.SourceMachineUpgradeData;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
@@ -22,21 +23,19 @@ import java.util.List;
  * <p>必须是 {@link MachineUpgradeData} 的子类：{@code TileEntityFactory#parseUpgradeData} 只认这个类型，
  * 换成别的 {@code IUpgradeData} 会落到基类分支，只打一行未处理警告，能量、进度、输入输出全都不会迁移。</p>
  */
-public class ImbuementFactoryUpgradeData extends MachineUpgradeData {
+public class ImbuementFactoryUpgradeData extends SourceMachineUpgradeData {
 
     /** 基座格内容（按槽位下标排列）。 */
     public final List<ItemStack> pedestals;
     /** 选中的配方 id（空串 = 未选择）；{@link MachineUpgradeData} 不带这个字段。 */
     public final String selectedRecipeId;
-    /** 魔源缓存；同样不在 {@link MachineUpgradeData} 的范围内。 */
-    public final int source;
 
     public ImbuementFactoryUpgradeData(HolderLookup.Provider provider, boolean redstone, RedstoneControl controlType, IEnergyContainer energyContainer,
           int[] progress, EnergyInventorySlot energySlot, List<IInventorySlot> inputSlots, List<IInventorySlot> outputSlots, boolean sorting,
           List<ITileComponent> components, List<ItemStack> pedestals, String selectedRecipeId, int source) {
-        super(provider, redstone, controlType, energyContainer, progress, energySlot, inputSlots, outputSlots, sorting, components);
+        super(provider, redstone, controlType, energyContainer, progress, energySlot, inputSlots, outputSlots, sorting, components,
+                Math.max(0, source));
         this.pedestals = List.copyOf(pedestals);
         this.selectedRecipeId = selectedRecipeId == null ? "" : selectedRecipeId;
-        this.source = Math.max(0, source);
     }
 }

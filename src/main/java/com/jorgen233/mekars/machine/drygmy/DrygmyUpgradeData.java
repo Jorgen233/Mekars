@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.machine.drygmy;
 
+import com.jorgen233.mekars.machine.SourceMachineUpgradeData;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
@@ -20,10 +21,8 @@ import java.util.List;
  * <p>进度按槽位下标搬运：升档多出来的槽从 0 开始，降档多出来的进度直接丢弃——与 Mek 工厂的
  * {@code System.arraycopy} 行为一致。</p>
  */
-public class DrygmyUpgradeData extends MachineUpgradeData {
+public class DrygmyUpgradeData extends SourceMachineUpgradeData {
 
-    /** 魔源缓存。 */
-    public final int source;
     /** 是否产出带 NBT 的战利品。 */
     public final boolean lootNbt;
 
@@ -32,8 +31,7 @@ public class DrygmyUpgradeData extends MachineUpgradeData {
                              List<IInventorySlot> inputSlots, List<IInventorySlot> outputSlots,
                              List<ITileComponent> components, int source, boolean lootNbt) {
         super(provider, redstone, controlType, energyContainer, progress, energySlot, inputSlots, outputSlots,
-                false, components);
-        this.source = source;
+                false, components, source);
         this.lootNbt = lootNbt;
     }
 }

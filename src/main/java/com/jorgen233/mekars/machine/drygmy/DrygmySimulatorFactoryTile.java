@@ -38,8 +38,8 @@ import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.tile.interfaces.IRedstoneControl.RedstoneControl;
 import mekanism.common.upgrade.IUpgradeData;
-import mekanism.common.upgrade.MachineUpgradeData;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.UpgradeUtils;
 import net.minecraft.core.BlockPos;
@@ -76,7 +76,8 @@ import java.util.List;
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
-public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISourceConsumerTile, IDrygmyLootNbt {
+public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISourceConsumerTile, IDrygmyLootNbt,
+        DrygmyUpgradeTarget {
 
     // ------------------------------------------------------------------
     // 存档键
@@ -622,19 +623,37 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
 
     @Override
     public void parseUpgradeData(HolderLookup.Provider provider, IUpgradeData upgradeData) {
-        if (!(upgradeData instanceof MachineUpgradeData data)) {
-            return;
-        }
-        setControlType(data.controlType);
-        energyContainer.setEnergy(data.energyContainer.getEnergy());
-        DrygmyUpgradeMigration.apply(provider, data, progress, jarSlots, outputSlots, energySlot);
-        if (upgradeData instanceof DrygmyUpgradeData drygmy) {
-            setSource(drygmy.source);
-            lootNbt = drygmy.lootNbt;
-        }
-        for (ITileComponent component : getComponents()) {
-            component.read(data.components, provider);
-        }
+        DrygmyUpgradeMigration.applyHeader(provider, upgradeData, progress, jarSlots, outputSlots,
+                energySlot, this, null);
+    }
+
+    @Override
+    public void setUpgradeControlType(RedstoneControl controlType) {
+        setControlType(controlType);
+    }
+
+    @Override
+    public void setUpgradeEnergy(long energy) {
+        energyContainer.setEnergy(energy);
+    }
+
+    @Override
+    public void setUpgradeSource(int source) {
+        setSource(source);
+    }
+
+    @Override
+    public void setUpgradeLootNbt(boolean lootNbt) {
+        this.lootNbt = lootNbt;
+    }
+
+    @Override
+    public List<ITileComponent> upgradeComponents() {
+        return getComponents();
+    }
+
+    @Override
+    public void finishUpgrade() {
         // 罐子换了位置，档案缓存一并失效，交给下一次 tick 重建
         profileCache.invalidateAll();
         setChanged();

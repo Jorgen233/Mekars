@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.machine.enchanting;
 
+import com.jorgen233.mekars.machine.SourceMachineUpgradeData;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
@@ -24,10 +25,8 @@ import java.util.List;
  * <p>槽位不按 {@code inputSlots}/{@code outputSlots} 搬：单机 1 个单元、工厂 3/5/7/9 个单元，
  * 布局不同，必须按角色映射（见 {@link EnchantItemSlots}）。</p>
  */
-public class EnchantUpgradeData extends MachineUpgradeData {
+public class EnchantUpgradeData extends SourceMachineUpgradeData {
 
-    /** 整机共享的魔源缓存。 */
-    public final int source;
     /** 单元锁定位图。 */
     public final int lockedMask;
     /** 整机单元锁定开关；升级后目标机器保持来源机器的开关状态。 */
@@ -53,8 +52,7 @@ public class EnchantUpgradeData extends MachineUpgradeData {
                               List<ItemStack> pedestals, List<ItemStack> reagents, List<ItemStack> outputs,
                               ItemStack jar) {
         super(provider, redstone, controlType, energyContainer, progress, energySlot,
-                inputSlots, outputSlots, sorting, components);
-        this.source = source;
+                inputSlots, outputSlots, sorting, components, source);
         this.lockedMask = lockedMask;
         this.lockEnabled = lockEnabled;
         this.activeSlotCount = activeSlotCount;

@@ -2,8 +2,11 @@ package com.jorgen233.mekars.machine.drygmy;
 
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
+import mekanism.common.tile.component.ITileComponent;
+import mekanism.common.upgrade.IUpgradeData;
 import mekanism.common.upgrade.MachineUpgradeData;
 import net.minecraft.core.HolderLookup;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -19,6 +22,34 @@ import java.util.List;
  * </ul>
  */
 public final class DrygmyUpgradeMigration {
+
+    /**
+     * 解析升级数据的公共头部：写控制模式与能量、搬槽位与进度、补写德格米额外字段、读组件并收尾。
+     *
+     * @param afterApply 搬完槽位与进度后、读组件前执行的额外写入（单机用它把包装进度写回字段），可为 {@code null}
+     */
+    public static void applyHeader(HolderLookup.Provider provider, IUpgradeData upgradeData,
+                                   int[] progress, List<? extends IInventorySlot> jars,
+                                   List<? extends IInventorySlot> outputs, EnergyInventorySlot energySlot,
+                                   DrygmyUpgradeTarget target, @Nullable Runnable afterApply) {
+        if (!(upgradeData instanceof MachineUpgradeData data)) {
+            return;
+        }
+        target.setUpgradeControlType(data.controlType);
+        target.setUpgradeEnergy(data.energyContainer.getEnergy());
+        apply(provider, data, progress, jars, outputs, energySlot);
+        if (afterApply != null) {
+            afterApply.run();
+        }
+        if (upgradeData instanceof DrygmyUpgradeData drygmy) {
+            target.setUpgradeSource(drygmy.source);
+            target.setUpgradeLootNbt(drygmy.lootNbt);
+        }
+        for (ITileComponent component : target.upgradeComponents()) {
+            component.read(data.components, provider);
+        }
+        target.finishUpgrade();
+    }
 
     /** 把升级数据搬进目标机器；{@code progress} / {@code jars} / {@code outputs} 都是目标机自己的数组与槽列表。 */
     public static void apply(HolderLookup.Provider provider, MachineUpgradeData data, int[] progress,
