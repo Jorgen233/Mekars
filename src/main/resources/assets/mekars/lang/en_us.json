@@ -47,6 +47,7 @@
   "mekars.jade.source_bar_detail": "%s Source",
   "config.jade.plugin_mekars.source_jar": "Source Jar",
   "config.jade.plugin_mekars.source_relay": "Source Relay",
+  "config.jade.plugin_mekars.source_pipe": "Source Pipe",
   "config.jade.plugin_mekars.source_machine": "Source Machines",
   "container.mekars.source_generator": "Source Generator",
   "container.mekars.imbuement_machine": "Source Imbuement Machine",

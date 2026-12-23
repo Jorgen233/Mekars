@@ -47,6 +47,7 @@
   "mekars.jade.source_bar_detail": "%s 魔源",
   "config.jade.plugin_mekars.source_jar": "魔源罐",
   "config.jade.plugin_mekars.source_relay": "魔源中转器",
+  "config.jade.plugin_mekars.source_pipe": "魔源管道",
   "config.jade.plugin_mekars.source_machine": "魔源机器",
   "container.mekars.source_generator": "魔源发电机",
   "container.mekars.imbuement_machine": "魔源灌注机",
