@@ -192,7 +192,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
             return;
         }
         var font = Minecraft.getInstance().font;
-        Component origin = Component.translatable("mekars.jei.source_conversion.origin", channelTitle);
+        Component origin = Component.translatable("mekars.jei.origin", channelTitle);
         graphics.drawString(font, origin, ORIGIN_X, ORIGIN_Y, TEXT_COLOR, false);
     }
 

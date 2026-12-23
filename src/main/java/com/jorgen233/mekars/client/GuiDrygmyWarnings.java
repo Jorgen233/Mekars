@@ -54,16 +54,16 @@ public class GuiDrygmyWarnings implements IWarningTracker {
         int value = flags.getAsInt();
         List<Component> warnings = new ArrayList<>();
         if ((value & DrygmySimulatorTile.FLAG_NO_ENERGY) != 0) {
-            warnings.add(Component.translatable("mekars.status.drygmy.no_energy"));
+            warnings.add(Component.translatable("mekars.status.no_energy"));
         }
         if ((value & DrygmySimulatorTile.FLAG_MISSING_SOURCE) != 0) {
-            warnings.add(Component.translatable("mekars.status.drygmy.missing_source"));
+            warnings.add(Component.translatable("mekars.status.missing_source"));
         }
         if ((value & DrygmySimulatorTile.FLAG_OUTPUT_FULL) != 0) {
             warnings.add(Component.translatable("mekars.status.drygmy.output_full"));
         }
         if (redstoneBlocked.getAsBoolean()) {
-            warnings.add(Component.translatable("mekars.status.drygmy.redstone"));
+            warnings.add(Component.translatable("mekars.status.redstone"));
         }
         return warnings;
     }

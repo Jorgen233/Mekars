@@ -64,16 +64,16 @@ public class GuiEnchantWarnings implements IWarningTracker {
         int value = flags.getAsInt();
         List<Component> warnings = new ArrayList<>();
         if ((value & SourceEnchantingRoomTile.FLAG_NO_ENERGY) != 0) {
-            warnings.add(Component.translatable("mekars.status.enchant.no_energy"));
+            warnings.add(Component.translatable("mekars.status.no_energy"));
         }
         if ((value & SourceEnchantingRoomTile.FLAG_MISSING_SOURCE) != 0) {
-            warnings.add(Component.translatable("mekars.status.enchant.missing_source"));
+            warnings.add(Component.translatable("mekars.status.missing_source"));
         }
         if ((value & SourceEnchantingRoomTile.FLAG_OUTPUT_BLOCKED) != 0) {
-            warnings.add(Component.translatable("mekars.status.enchant.output_blocked"));
+            warnings.add(Component.translatable("mekars.status.output_blocked"));
         }
         if (redstoneBlocked.getAsBoolean()) {
-            warnings.add(Component.translatable("mekars.status.enchant.redstone"));
+            warnings.add(Component.translatable("mekars.status.redstone"));
         }
         return warnings;
     }

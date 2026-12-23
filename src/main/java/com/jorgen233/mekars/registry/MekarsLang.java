@@ -6,7 +6,7 @@ import mekanism.api.text.ILangEntry;
 /**
  * 本模组的 {@link ILangEntry} 枚举。
  *
- * <p>Mek 的 {@code BlockType} 构造需要 {@code ILangEntry} 作为机器描述，容器打开界面时也用它当标题来源。
+ * <p>Mek 的 {@code BlockType} 构造需要 {@code ILangEntry} 作为机器描述，物品提示与网络描述也使用它。
  * 键的统一形状是 {@code mekars.<path>}，例如 {@code DESCRIPTION_SOURCE_GENERATOR} →
  * {@code mekars.description.source_generator}。</p>
  *
@@ -32,19 +32,7 @@ public enum MekarsLang implements ILangEntry {
     /** 魔源管道网络的网络读取器描述。 */
     NETWORK_SOURCE("network.source"),
     /** 四族工厂共用的方块描述：沿用 Mek 工厂那一句，四档同文（物品 tooltip）。 */
-    DESCRIPTION_FACTORY("description.factory"),
-    /** 魔源发电机界面的容器标题。 */
-    CONTAINER_SOURCE_GENERATOR("container.source_generator"),
-    /** 魔源灌注机界面的容器标题。 */
-    CONTAINER_IMBUEMENT_MACHINE("container.imbuement_machine"),
-    /** 魔源提炼机界面的容器标题。 */
-    CONTAINER_SOURCE_CONVERTER("container.source_converter"),
-    /** 德格米模拟仓界面的容器标题。 */
-    CONTAINER_DRYGMY_SIMULATOR("container.drygmy_simulator"),
-    /** 魔源附魔室界面的容器标题。 */
-    CONTAINER_SOURCE_ENCHANTING_ROOM("container.source_enchanting_room"),
-    /** 魔源附魔工厂的容器标题（四档共用）。 */
-    CONTAINER_SOURCE_ENCHANTING_FACTORY("container.source_enchanting_factory");
+    DESCRIPTION_FACTORY("description.factory");
 
     private final String translationKey;
 

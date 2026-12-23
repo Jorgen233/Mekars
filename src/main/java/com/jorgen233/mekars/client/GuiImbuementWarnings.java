@@ -73,16 +73,16 @@ public class GuiImbuementWarnings implements IWarningTracker {
             warnings.add(Component.translatable("mekars.status.imbuement.missing_pedestals"));
         }
         if ((value & ImbuementMachineTile.FLAG_MISSING_SOURCE) != 0) {
-            warnings.add(Component.translatable("mekars.status.imbuement.missing_source"));
+            warnings.add(Component.translatable("mekars.status.missing_source"));
         }
         if ((value & ImbuementMachineTile.FLAG_NO_ENERGY) != 0) {
-            warnings.add(Component.translatable("mekars.status.imbuement.no_energy"));
+            warnings.add(Component.translatable("mekars.status.no_energy"));
         }
         if ((value & ImbuementMachineTile.FLAG_OUTPUT_BLOCKED) != 0) {
-            warnings.add(Component.translatable("mekars.status.imbuement.output_blocked"));
+            warnings.add(Component.translatable("mekars.status.output_blocked"));
         }
         if (redstoneBlocked.getAsBoolean()) {
-            warnings.add(Component.translatable("mekars.status.imbuement.redstone"));
+            warnings.add(Component.translatable("mekars.status.redstone"));
         }
         return warnings;
     }

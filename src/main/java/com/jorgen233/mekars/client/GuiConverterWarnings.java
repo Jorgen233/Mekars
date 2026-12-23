@@ -59,10 +59,10 @@ public class GuiConverterWarnings implements IWarningTracker {
             warnings.add(Component.translatable("gui.mekanism.issues.no_space"));
         }
         if ((value & SourceConverterTile.FLAG_NO_ENERGY) != 0) {
-            warnings.add(Component.translatable("mekars.status.conversion.no_energy"));
+            warnings.add(Component.translatable("mekars.status.no_energy"));
         }
         if (redstoneBlocked.getAsBoolean()) {
-            warnings.add(Component.translatable("mekars.status.conversion.redstone"));
+            warnings.add(Component.translatable("mekars.status.redstone"));
         }
         return warnings;
     }
