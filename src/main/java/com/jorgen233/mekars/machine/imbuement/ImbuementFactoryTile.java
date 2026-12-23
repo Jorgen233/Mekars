@@ -14,7 +14,6 @@ import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.EnergyOps;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
-import com.jorgen233.mekars.recipe.ImbuementRecipes;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -34,7 +33,6 @@ import mekanism.common.inventory.container.sync.SyncableLong;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.FactoryInputInventorySlot;
-import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
@@ -53,12 +51,11 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,6 +63,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -82,7 +80,7 @@ import java.util.Set;
  * {@code null}：监视器找不到配方就什么都不做，而分拣会在最小投料量为 1 的情况下把输入平摊到各槽。</p>
  */
 public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStackRecipe>
-        implements IImbuementPedestals, ISourceConsumerTile {
+        implements IImbuementPedestals, ISourceConsumerTile, ImbuementSelectionHost {
 
     // ------------------------------------------------------------------
     // 版面几何（界面与此处成对维护）
@@ -138,7 +136,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     /** 存档键：魔源缓存。 */
     public static final String NBT_SOURCE = "Source";
     /** 存档键：选中配方 id（空串 = 未选择）。 */
-    public static final String NBT_SELECTED = "SelectedRecipe";
+    public static final String NBT_SELECTED = ImbuementRecipeState.NBT_SELECTED;
 
     /** Mek 的分拣/错误追踪对本机没有意义，传空表即可。 */
     private static final List<RecipeError> NO_TRACKED_ERRORS = List.of();
@@ -165,19 +163,8 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     private final ProcessTicks processTicks = new ProcessTicks(Config.imbuementProcessTicks);
     /** 本 tick 从哪一槽开始发额度（每 tick 轮转一格）。 */
     private int rotation;
-    /** 选中配方 id 字符串；空串 = 未选择（持久化）。 */
-    private String selectedRecipeId = "";
-    /** 解析后的配方快照（运行期缓存，不持久化）。 */
-    @Nullable
-    private SelectedImbuement selectedRecipe;
-    /** 快照对应的配方代际；与 {@link ImbuementRecipes#generation()} 不一致时重新解析。 */
-    private int recipeGeneration = -1;
-    /** 当前配方的基座数量（服务端计算，客户端由追踪器写入）。 */
-    private int pedestalCount;
-    /** 选中配方在服务端排序列表中的下标（-1 = 未选择）。 */
-    private int selectedIndex = -1;
-    /** 配方列表代际（客户端由追踪器写入，用于判定幽灵图标是否还对得上）。 */
-    private int catalogGeneration = -1;
+    /** 配方选择状态（与单方块灌注机共用同一套状态机）。 */
+    private final ImbuementRecipeState recipeState = new ImbuementRecipeState();
     /** 状态位。 */
     private int flags;
     /** 上一 tick 的实际耗电（并行槽各扣一次，满载时约为槽数 × 单槽耗电）。 */
@@ -348,7 +335,8 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         if (stack.isEmpty()) {
             return false;
         }
-        return selectedRecipe == null || selectedRecipe.input().test(stack);
+        SelectedImbuement recipe = currentRecipe();
+        return recipe == null || recipe.input().test(stack);
     }
 
     @Override
@@ -408,7 +396,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     @Override
     public boolean inputProducesOutput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot,
           @Nullable IInventorySlot secondaryOutputSlot, boolean updateCache) {
-        SelectedImbuement recipe = selectedRecipe;
+        SelectedImbuement recipe = currentRecipe();
         if (recipe == null) {
             return outputSlot.isEmpty();
         }
@@ -420,13 +408,19 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     // ------------------------------------------------------------------
 
     @Nullable
-    @Override
-    public SelectedImbuement getSelectedRecipe() {
-        return selectedRecipe;
+    private SelectedImbuement currentRecipe() {
+        return recipeState == null ? null : recipeState.getSelected();
     }
 
+    @Nullable
+    @Override
+    public SelectedImbuement getSelectedRecipe() {
+        return currentRecipe();
+    }
+
+    @Override
     public String getSelectedRecipeId() {
-        return selectedRecipeId;
+        return recipeState.getSelectedId();
     }
 
     /**
@@ -436,29 +430,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
      */
     @Override
     public void setSelectedRecipe(@Nullable ResourceLocation recipeId, @Nullable ServerPlayer player) {
-        String newId = recipeId == null ? "" : recipeId.toString();
-        if (newId.equals(selectedRecipeId)) {
-            return;
-        }
-        MinecraftServer server = level == null ? null : level.getServer();
-        SelectedImbuement snapshot = ImbuementRecipes.resolve(server, recipeId);
-        if (recipeId != null && snapshot == null) {
-            // id 不存在或不是灌注配方：忽略，保持原选择
-            return;
-        }
-        ImbuementPedestalRules.refund(pedestalSlots, refund -> giveBack(player, refund));
-        selectedRecipeId = newId;
-        selectedRecipe = snapshot;
-        recipeGeneration = snapshot == null ? -1 : ImbuementRecipes.generation();
-        pedestalCount = ImbuementPedestalRules.clampCount(snapshot);
-        selectedIndex = snapshot == null ? -1 : ImbuementRecipes.indexOf(server, recipeId);
-        refundMismatchedInput(player);
-        for (int i = 0; i < progress.length; i++) {
-            progress[i] = 0;
-        }
-        flags = 0;
-        setChanged();
-        syncRecipeToClient();
+        recipeState.select(recipeId, player, this);
     }
 
     /** 配方 id 同步到客户端：供中键复制物品时写进 {@code mekars:machine_state}。 */
@@ -468,57 +440,36 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         }
     }
 
-    /** 主输入槽的物品不再适用于当前选中配方时退回玩家；没有配方或仍然适用则原地保留。 */
-    private void refundMismatchedInput(@Nullable net.minecraft.server.level.ServerPlayer player) {
-        for (InputInventorySlot slot : inputs) {
-            ItemStack stack = slot.getStack();
-            if (stack.isEmpty()) {
-                continue;
-            }
-            // 无配方时输入不设限，清空选择不该把原料弹回玩家
-            if (selectedRecipe == null || selectedRecipe.input().test(stack)) {
-                continue;
-            }
-            ItemStack refund = stack.copy();
-            slot.setStackUnchecked(ItemStack.EMPTY);
-            giveBack(player, refund);
-        }
+    @Override
+    public List<BasicInventorySlot> pedestalSlots() {
+        return pedestalSlots;
     }
 
-    /** 把一份物品交给玩家（背包放不下就掉在脚下）；玩家不在时直接掉在方块位置。 */
-    private void giveBack(@Nullable net.minecraft.server.level.ServerPlayer player, ItemStack stack) {
-        if (stack.isEmpty()) {
-            return;
-        }
-        if (player != null) {
-            player.getInventory().placeItemBackInInventory(stack);
-        } else if (level != null && !level.isClientSide) {
-            Block.popResource(level, worldPosition, stack);
-        }
+    @Override
+    public List<? extends BasicInventorySlot> inputSlots() {
+        return Arrays.asList(inputs);
     }
 
-    /** 数据包重载后重新解析选中配方。 */
-    private void resolveRecipeIfNeeded() {
-        if (selectedRecipeId.isEmpty()) {
-            selectedRecipe = null;
-            pedestalCount = 0;
-            selectedIndex = -1;
-            return;
-        }
-        int generation = ImbuementRecipes.generation();
-        if (selectedRecipe != null && recipeGeneration == generation) {
-            return;
-        }
-        MinecraftServer server = level == null ? null : level.getServer();
-        ResourceLocation id = ResourceLocation.tryParse(selectedRecipeId);
-        selectedRecipe = ImbuementRecipes.resolve(server, id);
-        recipeGeneration = generation;
-        pedestalCount = ImbuementPedestalRules.clampCount(selectedRecipe);
-        selectedIndex = selectedRecipe == null ? -1 : ImbuementRecipes.indexOf(server, id);
+    @Override
+    @Nullable
+    public Level level() {
+        return level;
+    }
+
+    @Override
+    public void clearProgress() {
+        Arrays.fill(progress, 0);
+    }
+
+    @Override
+    public void onSelectionChanged() {
+        flags = 0;
+        setChanged();
+        syncRecipeToClient();
     }
 
     private boolean isValidPedestal(int index, ItemStack stack) {
-        return ImbuementPedestalRules.isValid(index, selectedRecipe, stack, isClientSide());
+        return ImbuementPedestalRules.isValid(index, currentRecipe(), stack, isClientSide());
     }
 
     private boolean isClientSide() {
@@ -549,7 +500,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             return sendUpdatePacket;
         }
         refreshProcessTicks();
-        resolveRecipeIfNeeded();
+        recipeState.resolveIfNeeded(level.getServer());
         balanceInputs();
         processFactory();
         return sendUpdatePacket;
@@ -617,7 +568,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
 
     /** 并行槽逐个推进一次；每个真正运行的槽各扣一次单槽耗电。 */
     private void processFactory() {
-        SelectedImbuement recipe = selectedRecipe;
+        SelectedImbuement recipe = currentRecipe();
         int newFlags = 0;
         boolean anyRunning = false;
         int usedOps = 0;
@@ -750,17 +701,17 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
 
     @Override
     public int getPedestalCount() {
-        return pedestalCount;
+        return recipeState.getPedestalCount();
     }
 
     @Override
     public int getSelectedIndex() {
-        return selectedIndex;
+        return recipeState.getSelectedIndex();
     }
 
     @Override
     public int getCatalogGeneration() {
-        return catalogGeneration;
+        return recipeState.getCatalogGeneration();
     }
 
     public int getFlags() {
@@ -781,10 +732,9 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
         sourceCache.addContainerTrackers(container);
-        container.track(SyncableInt.create(this::getPedestalCount, value -> pedestalCount = value));
+        recipeState.trackPedestalCount(container);
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
-        container.track(SyncableInt.create(this::getSelectedIndex, value -> selectedIndex = value));
-        container.track(SyncableInt.create(ImbuementRecipes::generation, value -> catalogGeneration = value));
+        recipeState.trackSelection(container);
         container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
         // 基类也注册了一个 lastUsage 追踪器，但它同步进的是基类的私有字段，读的却是本类覆写后的 getter；
         // 这里再注册一份，让客户端的 getLastUsage() 真正拿到服务端的数值
@@ -824,7 +774,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             pedestals.add(slot.getStack().copy());
         }
         return new ImbuementFactoryUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress, energy,
-                inputSlots, outputSlots, isSorting(), getComponents(), pedestals, selectedRecipeId,
+                inputSlots, outputSlots, isSorting(), getComponents(), pedestals, getSelectedRecipeId(),
                 sourceCache.getSource());
     }
 
@@ -837,11 +787,9 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
                 pedestalSlots.get(i).setStackUnchecked(data.pedestals.get(i).copy());
             }
             setSource(data.source);
-            // 选中配方与魔源同样要跟着走：只记 id，快照交给下一 tick 的 resolveRecipeIfNeeded 重新解析，
+            // 选中配方与魔源同样要跟着走：只记 id，快照交给下一 tick 重新解析，
             // 这样基座数量与选中下标也会按当前配方列表自动重算
-            selectedRecipeId = data.selectedRecipeId;
-            selectedRecipe = null;
-            recipeGeneration = -1;
+            recipeState.applyUpgradeId(data.selectedRecipeId);
             setChanged();
             syncRecipeToClient();
         }
@@ -880,16 +828,14 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     @Override
     public CompoundTag getReducedUpdateTag(HolderLookup.Provider provider) {
         CompoundTag tag = super.getReducedUpdateTag(provider);
-        tag.putString(NBT_SELECTED, selectedRecipeId);
+        recipeState.writeUpdateTag(tag);
         return tag;
     }
 
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
         super.handleUpdateTag(tag, provider);
-        if (tag.contains(NBT_SELECTED, Tag.TAG_STRING)) {
-            selectedRecipeId = tag.getString(NBT_SELECTED);
-        }
+        recipeState.readUpdateTag(tag);
     }
 
     /**
@@ -924,17 +870,13 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
      */
     private void writeItemState(CompoundTag tag) {
         tag.putInt(NBT_SOURCE, sourceCache.getSource());
-        tag.putString(NBT_SELECTED, selectedRecipeId);
+        recipeState.writeNbt(tag);
     }
 
     private void readItemState(CompoundTag tag) {
         setSource(tag.getInt(NBT_SOURCE));
-        selectedRecipeId = tag.getString(NBT_SELECTED);
-        selectedRecipe = null;
-        recipeGeneration = -1;
+        recipeState.readNbt(tag);
         processTicks.invalidate();
-        selectedIndex = -1;
-        pedestalCount = 0;
     }
 
     // ------------------------------------------------------------------
@@ -949,7 +891,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     @Override
     public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
         CompoundTag data = super.getConfigurationData(provider, player);
-        writeConfigCardData(data);
+        recipeState.writeConfigCard(data);
         return data;
     }
 
@@ -963,6 +905,6 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     @Override
     public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
         super.setConfigurationData(provider, player, data);
-        applyConfigCardData(data, player instanceof ServerPlayer serverPlayer ? serverPlayer : null);
+        recipeState.applyConfigCard(data, player instanceof ServerPlayer serverPlayer ? serverPlayer : null, this);
     }
 }

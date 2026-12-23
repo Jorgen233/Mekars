@@ -13,7 +13,6 @@ import com.jorgen233.mekars.machine.source.SourceSlot;
 import com.jorgen233.mekars.machine.tick.EnergyOps;
 import com.jorgen233.mekars.machine.tick.ProcessTicks;
 import com.jorgen233.mekars.machine.tick.SlotOps;
-import com.jorgen233.mekars.recipe.ImbuementRecipes;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
@@ -47,13 +46,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -80,7 +78,8 @@ import java.util.List;
  *
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
-public class ImbuementMachineTile extends MekarsMachineTile implements IImbuementPedestals, ISourceConsumerTile {
+public class ImbuementMachineTile extends MekarsMachineTile implements IImbuementPedestals, ISourceConsumerTile,
+        ImbuementSelectionHost {
 
     // ------------------------------------------------------------------
     // 存档键
@@ -91,7 +90,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
     /** NBT 键：加工进度（tick）。 */
     public static final String NBT_PROGRESS = "Progress";
     /** NBT 键：选中配方 id（空串 = 未选择）。 */
-    public static final String NBT_SELECTED = "SelectedRecipe";
+    public static final String NBT_SELECTED = ImbuementRecipeState.NBT_SELECTED;
 
     // ------------------------------------------------------------------
     // 槽位坐标（容器基类按 BE 的槽位自动建槽，界面用同一组常量画槽底）
@@ -156,19 +155,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
     private int progress;
     /** 单次加工所需 tick（随速度升级变化，换算见 {@link ProcessTicks}）。 */
     private final ProcessTicks processTicks = new ProcessTicks(Config.imbuementProcessTicks);
-    /** 选中配方 id 字符串；空串 = 未选择（持久化）。 */
-    private String selectedRecipeId = "";
-    /** 解析后的配方快照（运行期缓存，不持久化）。 */
-    @Nullable
-    private SelectedImbuement selectedRecipe;
-    /** 快照对应的配方代际；与 {@link ImbuementRecipes#generation()} 不一致时重新解析。 */
-    private int recipeGeneration = -1;
-    /** 当前配方的基座数量（服务端计算，客户端由追踪器写入）。 */
-    private int pedestalCount;
-    /** 选中配方在服务端排序列表中的下标（-1 = 未选择）。 */
-    private int selectedIndex = -1;
-    /** 配方列表代际（客户端由追踪器写入，用于判定幽灵图标是否还对得上）。 */
-    private int catalogGeneration = -1;
+    /** 配方选择状态（与工厂共用同一套状态机）。 */
+    private final ImbuementRecipeState recipeState = new ImbuementRecipeState();
     /** 状态位。 */
     private int flags;
     /** 上一 tick 的实际耗电（没在跑就是 0，界面能量页签读它）。 */
@@ -270,15 +258,21 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
     // 槽位合法性
     // ------------------------------------------------------------------
 
+    @Nullable
+    private SelectedImbuement currentRecipe() {
+        return recipeState == null ? null : recipeState.getSelected();
+    }
+
     private boolean isValidInput(ItemStack stack) {
         if (stack.isEmpty()) {
             return false;
         }
-        return selectedRecipe == null || selectedRecipe.input().test(stack);
+        SelectedImbuement recipe = currentRecipe();
+        return recipe == null || recipe.input().test(stack);
     }
 
     private boolean isValidPedestal(int index, ItemStack stack) {
-        return ImbuementPedestalRules.isValid(index, selectedRecipe, stack, isClientSide());
+        return ImbuementPedestalRules.isValid(index, currentRecipe(), stack, isClientSide());
     }
 
     /** 当前是否运行在客户端（方块实体构建期间 level 还是 null，按服务端处理）。 */
@@ -322,12 +316,13 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
     @Nullable
     @Override
     public SelectedImbuement getSelectedRecipe() {
-        return selectedRecipe;
+        return currentRecipe();
     }
 
     /** 选中配方 id 字符串（空串 = 未选择）。 */
+    @Override
     public String getSelectedRecipeId() {
-        return selectedRecipeId;
+        return recipeState.getSelectedId();
     }
 
     /**
@@ -338,28 +333,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
      */
     @Override
     public void setSelectedRecipe(@Nullable ResourceLocation recipeId, @Nullable ServerPlayer player) {
-        String newId = recipeId == null ? "" : recipeId.toString();
-        if (newId.equals(selectedRecipeId)) {
-            return;
-        }
-        MinecraftServer server = level == null ? null : level.getServer();
-        SelectedImbuement snapshot = ImbuementRecipes.resolve(server, recipeId);
-        if (recipeId != null && snapshot == null) {
-            // id 不存在或不是灌注配方：忽略，保持原选择
-            return;
-        }
-        refundPedestals(player);
-        selectedRecipeId = newId;
-        selectedRecipe = snapshot;
-        recipeGeneration = snapshot == null ? -1 : ImbuementRecipes.generation();
-        pedestalCount = ImbuementPedestalRules.clampCount(snapshot);
-        selectedIndex = snapshot == null ? -1 : ImbuementRecipes.indexOf(server, recipeId);
-        // 用新快照判断输入槽是否还适用；清空选择（无配方）时输入不设限，保持原物
-        refundMismatchedInput(player);
-        progress = 0;
-        flags = 0;
-        setChanged();
-        syncRecipeToClient();
+        recipeState.select(recipeId, player, this);
     }
 
     /** 配方 id 同步到客户端：供中键复制物品时写进 {@code mekars:machine_state}。 */
@@ -369,58 +343,32 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
         }
     }
 
-    /** 把基座槽里的物品退回玩家背包；玩家不在时掉在方块位置。 */
-    private void refundPedestals(@Nullable net.minecraft.server.level.ServerPlayer player) {
-        ImbuementPedestalRules.refund(pedestalSlots, refund -> giveBack(player, refund));
+    @Override
+    public List<BasicInventorySlot> pedestalSlots() {
+        return pedestalSlots;
     }
 
-    /** 主输入槽的物品不适用于当前选中配方时退回玩家；没有配方或仍然适用则原地保留。 */
-    private void refundMismatchedInput(@Nullable net.minecraft.server.level.ServerPlayer player) {
-        ItemStack stack = inputSlot.getStack();
-        // 无配方时输入不设限（isValidInput 恒为 true），清空选择不该把原料弹回玩家
-        if (stack.isEmpty() || selectedRecipe == null) {
-            return;
-        }
-        if (selectedRecipe.input().test(stack)) {
-            return;
-        }
-        // 新配方确实不认这堆原料：同样先清槽再退还，顺序不能反
-        ItemStack refund = stack.copy();
-        inputSlot.setStackUnchecked(ItemStack.EMPTY);
-        giveBack(player, refund);
+    @Override
+    public List<? extends BasicInventorySlot> inputSlots() {
+        return List.of(inputSlot);
     }
 
-    /** 把一份物品交给玩家（背包放不下就掉在脚下）；玩家不在时直接掉在方块位置。 */
-    private void giveBack(@Nullable net.minecraft.server.level.ServerPlayer player, ItemStack stack) {
-        if (stack.isEmpty()) {
-            return;
-        }
-        if (player != null) {
-            // 背包放不下的部分由 placeItemBackInInventory 掉在玩家脚下，不会丢失
-            player.getInventory().placeItemBackInInventory(stack);
-        } else if (level != null && !level.isClientSide) {
-            Block.popResource(level, worldPosition, stack);
-        }
+    @Override
+    @Nullable
+    public Level level() {
+        return level;
     }
 
-    /** 数据包重载后重新解析选中配方；返回是否解析过。 */
-    private void resolveRecipeIfNeeded() {
-        if (selectedRecipeId.isEmpty()) {
-            selectedRecipe = null;
-            pedestalCount = 0;
-            selectedIndex = -1;
-            return;
-        }
-        int generation = ImbuementRecipes.generation();
-        if (selectedRecipe != null && recipeGeneration == generation) {
-            return;
-        }
-        MinecraftServer server = level == null ? null : level.getServer();
-        ResourceLocation id = ResourceLocation.tryParse(selectedRecipeId);
-        selectedRecipe = ImbuementRecipes.resolve(server, id);
-        recipeGeneration = generation;
-        pedestalCount = ImbuementPedestalRules.clampCount(selectedRecipe);
-        selectedIndex = selectedRecipe == null ? -1 : ImbuementRecipes.indexOf(server, id);
+    @Override
+    public void clearProgress() {
+        progress = 0;
+    }
+
+    @Override
+    public void onSelectionChanged() {
+        flags = 0;
+        setChanged();
+        syncRecipeToClient();
     }
 
     // ------------------------------------------------------------------
@@ -435,12 +383,12 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
         }
         // 升级卡可能在本 tick 之前装 / 卸，处理时间先对齐再判进度
         refreshProcessTicks();
-        resolveRecipeIfNeeded();
+        recipeState.resolveIfNeeded(level.getServer());
 
         int newFlags = 0;
         boolean running = false;
         boolean changed = false;
-        SelectedImbuement recipe = selectedRecipe;
+        SelectedImbuement recipe = currentRecipe();
 
         // 电力槽：把物品里的电灌进机器缓存
         energySlot.fillContainer();
@@ -570,18 +518,21 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
     }
 
     /** 当前配方需要的基座数量（0..8）。 */
+    @Override
     public int getPedestalCount() {
-        return pedestalCount;
+        return recipeState.getPedestalCount();
     }
 
     /** 选中配方在服务端排序列表中的下标（-1 = 未选择）。 */
+    @Override
     public int getSelectedIndex() {
-        return selectedIndex;
+        return recipeState.getSelectedIndex();
     }
 
     /** 配方列表代际（客户端用它判断幽灵图标是否对得上）。 */
+    @Override
     public int getCatalogGeneration() {
-        return catalogGeneration;
+        return recipeState.getCatalogGeneration();
     }
 
     /** 状态位（FLAG_*）。 */
@@ -605,10 +556,9 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
         // 能耗由服务端算，必须同步给客户端，否则能量页签永远读到 0
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
         sourceCache.addContainerTrackers(container);
-        container.track(SyncableInt.create(this::getPedestalCount, value -> pedestalCount = value));
+        recipeState.trackPedestalCount(container);
         container.track(SyncableInt.create(this::getFlags, value -> flags = value));
-        container.track(SyncableInt.create(this::getSelectedIndex, value -> selectedIndex = value));
-        container.track(SyncableInt.create(ImbuementRecipes::generation, value -> catalogGeneration = value));
+        recipeState.trackSelection(container);
         container.track(SyncableInt.create(this::getProcessTicks, processTicks::setSynced));
     }
 
@@ -630,7 +580,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
             pedestals.add(slot.getStack().copy());
         }
         return new ImbuementFactoryUpgradeData(provider, redstone, getControlType(), energyContainer, new int[]{progress}, energySlot,
-                List.of(inputSlot), List.of(outputSlot), false, getComponents(), pedestals, selectedRecipeId,
+                List.of(inputSlot), List.of(outputSlot), false, getComponents(), pedestals, getSelectedRecipeId(),
                 sourceCache.getSource());
     }
 
@@ -682,16 +632,14 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
     @Override
     public CompoundTag getReducedUpdateTag(HolderLookup.Provider provider) {
         CompoundTag tag = super.getReducedUpdateTag(provider);
-        tag.putString(NBT_SELECTED, selectedRecipeId);
+        recipeState.writeUpdateTag(tag);
         return tag;
     }
 
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
         super.handleUpdateTag(tag, provider);
-        if (tag.contains(NBT_SELECTED, Tag.TAG_STRING)) {
-            selectedRecipeId = tag.getString(NBT_SELECTED);
-        }
+        recipeState.readUpdateTag(tag);
     }
 
     /**
@@ -704,21 +652,15 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
     protected void writeItemState(CompoundTag tag) {
         tag.putInt(NBT_SOURCE, sourceCache.getSource());
         tag.putInt(NBT_PROGRESS, progress);
-        tag.putString(NBT_SELECTED, selectedRecipeId);
+        recipeState.writeNbt(tag);
     }
 
     @Override
     protected void readItemState(CompoundTag tag) {
         setSource(tag.getInt(NBT_SOURCE));
         progress = Mth.clamp(tag.getInt(NBT_PROGRESS), 0, getProcessTicks());
-        // 空串在旧存档里表示「未选择」，与缺失键同义
-        selectedRecipeId = tag.getString(NBT_SELECTED);
-        // 运行期缓存全部失效，交给下一次 tick 重新解析
-        selectedRecipe = null;
-        recipeGeneration = -1;
+        recipeState.readNbt(tag);
         processTicks.invalidate();
-        selectedIndex = -1;
-        pedestalCount = 0;
     }
 
     // ------------------------------------------------------------------
@@ -733,7 +675,7 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
     @Override
     public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
         CompoundTag data = super.getConfigurationData(provider, player);
-        writeConfigCardData(data);
+        recipeState.writeConfigCard(data);
         return data;
     }
 
@@ -746,6 +688,6 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
     @Override
     public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
         super.setConfigurationData(provider, player, data);
-        applyConfigCardData(data, player instanceof ServerPlayer serverPlayer ? serverPlayer : null);
+        recipeState.applyConfigCard(data, player instanceof ServerPlayer serverPlayer ? serverPlayer : null, this);
     }
 }
