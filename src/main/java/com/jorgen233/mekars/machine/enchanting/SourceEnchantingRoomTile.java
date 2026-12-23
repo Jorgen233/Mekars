@@ -165,7 +165,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     private List<IInventorySlot> reagentSlots;
     /** 魔源输入槽（侧配置「额外」通道）：接受魔源宝石等折算物品与源罐，仅玩家可取出。 */
     private SourceSlot jarSlot;
-    /** 魔源缓存（含罐容量模式）。 */
+    /** 魔源缓存（含罐容量）。 */
     private SourceCache sourceCache;
     /** 绿框能量槽。 */
     private EnergyInventorySlot energySlot;
@@ -328,9 +328,9 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         unitReagentSlots = List.copyOf(reagents);
         unitOutputSlots = List.copyOf(outputs);
         unitProgress = progress;
-        jarSlot = builder.addSlot(SourceSlot.sourceInput(listenerForJar(listener),
+        jarSlot = builder.addSlot(SourceSlot.capacityInput(listenerForJar(listener),
                 jarSlotX(), jarSlotY(), ContainerSlotType.EXTRA, this::onJarRemoved));
-        sourceCache = new SourceCache(jarSlot, true,
+        sourceCache = new SourceCache(jarSlot,
                 () -> (long) Config.enchantSourcePerUnit * unitCount(),
                 () -> level != null && level.isClientSide,
                 this::setChanged);

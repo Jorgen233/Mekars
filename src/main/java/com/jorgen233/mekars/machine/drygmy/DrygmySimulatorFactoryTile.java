@@ -176,7 +176,7 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     private List<OutputInventorySlot> outputSlots;
     /** 魔源槽。 */
     private SourceSlot sourceSlot;
-    /** 魔源缓存（整机共享，不含罐容量模式）。 */
+    /** 魔源缓存（整机共享，含罐容量）。 */
     private SourceCache sourceCache;
     /** 能量槽。 */
     private EnergyInventorySlot energySlot;
@@ -326,9 +326,9 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
             }
         }
         outputSlots = List.copyOf(outputs);
-        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y,
+        sourceSlot = builder.addSlot(SourceSlot.capacityInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y,
                 ContainerSlotType.EXTRA, this::onJarRemoved));
-        sourceCache = new SourceCache(sourceSlot, false,
+        sourceCache = new SourceCache(sourceSlot,
                 () -> (long) Math.max(1, Config.drygmySourceCapacity) * getProcesses(),
                 () -> level != null && level.isClientSide,
                 this::setChanged);

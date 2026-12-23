@@ -41,9 +41,8 @@ public final class SourceItems {
     /**
      * 魔源附魔室专用的罐子标签：{@code mekars:enchanting_room_jars}。
      *
-     * <p>比 {@link #JARS} 多一个创造源罐，用途有两处：附魔室 / 附魔工厂的魔源槽里哪些物品算源罐
-     * 并叠加缓存容量，以及附魔室合成表的 D 位材料。单独开标签是为了不动其它机器的抽罐判定
-     * （创造罐一旦进 {@code mekars:source_jars}，提炼机与灌注机也会开始接受它）。</p>
+     * <p>比 {@link #JARS} 多一个创造源罐，用于附魔室合成表的 D 位材料。单独开标签是为了不动其它机器的抽罐判定
+     * （创造罐一旦进 {@code mekars:source_jars}，提炼机等机器也会开始把它当作普通源罐处理）。</p>
      */
     public static final TagKey<Item> ENCHANTING_ROOM_JARS = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "enchanting_room_jars"));
@@ -51,11 +50,6 @@ public final class SourceItems {
     /** 物品是不是普通魔源罐（按标签判定，不看数据组件，空罐与装满的罐都算）。 */
     public static boolean isJar(ItemStack stack) {
         return !stack.isEmpty() && stack.is(JARS);
-    }
-
-    /** 物品是不是附魔室用于叠加缓存容量的源罐（按标签判定，含创造源罐）。 */
-    public static boolean isEnchantingRoomJar(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(ENCHANTING_ROOM_JARS);
     }
 
     /** 离槽时需要通知的是不是「源罐类」容器（创造源罐、源罐标签物品或带储量的容器）。 */

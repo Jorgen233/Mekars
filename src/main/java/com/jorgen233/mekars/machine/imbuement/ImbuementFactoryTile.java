@@ -154,7 +154,7 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     private FactoryInputInventorySlot[] inputs;
     private FixedOutputSlot[] outputs;
     private SourceSlot sourceSlot;
-    /** 魔源缓存（不含罐容量模式）。 */
+    /** 魔源缓存（含罐容量）。 */
     private SourceCache sourceCache;
     /** 基座槽：整机共享一组，赋值点同样只在 {@link #getInitialInventory}。 */
     private List<BasicInventorySlot> pedestalSlots;
@@ -278,9 +278,9 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
             processInfoSlots[i] = new ProcessInfo(i, inputSlot, outputSlot, null);
         }
         // 魔源输入槽：只收魔源材料，自动化只允许手动
-        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y,
+        sourceSlot = builder.addSlot(SourceSlot.capacityInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y,
                 ContainerSlotType.EXTRA, this::onJarRemoved));
-        sourceCache = new SourceCache(sourceSlot, false,
+        sourceCache = new SourceCache(sourceSlot,
                 () -> (long) Math.max(1, Config.imbuementSourceCapacity)
                         * (tier == null ? 1 : Math.max(1, tier.processes)),
                 () -> level != null && level.isClientSide,

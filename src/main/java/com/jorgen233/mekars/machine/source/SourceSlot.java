@@ -15,12 +15,14 @@ import org.jetbrains.annotations.Nullable;
 
 import java.math.BigInteger;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * 机器的魔源输入槽（灌注机、灌注工厂、德格米模拟仓、模拟工厂、魔源发电机、附魔室与附魔工厂）。
  *
  * <p>接受魔源宝石、魔源宝石块、富集魔源宝石、带 {@code ars_nouveau:block_fill_contents}
- * 数据组件的容器，以及创造源罐；只允许玩家手动取出，自动化可插入。</p>
+ * 数据组件的容器，以及创造源罐；只允许玩家手动取出，自动化可插入。含罐容量的机器使用
+ * {@link #capacityInput}，额外接受无存量的普通源罐。</p>
  *
  * <p>物品不会被自动弹出：宝石按整枚折算，源罐留在槽里被逐 tick 抽干，每 tick 最多把
  * {@value SourceJarTransferBudget#PER_TICK} 点魔源搬进机器缓存；空罐同样留在原位等玩家取回。</p>
@@ -65,16 +67,31 @@ public final class SourceSlot extends BasicInventorySlot {
     /** 魔源输入槽，并可选地在源罐离槽时通知机器。 */
     public static SourceSlot sourceInput(IContentsListener listener, int x, int y, ContainerSlotType slotType,
                                          @Nullable Consumer<ItemStack> onJarRemoved) {
-        SourceSlot slot = new SourceSlot(listener, x, y, onJarRemoved);
+        return create(listener, x, y, slotType, onJarRemoved, SourceSlot::isSourceItem);
+    }
+
+    /**
+     * 含罐容量的魔源输入槽：在普通魔源物品之外，空源罐也允许放入，以便把罐容量计入缓存上限。
+     *
+     * <p>发电机等不把罐容量计入缓存的机器继续使用 {@link #sourceInput}，不接受空罐。</p>
+     */
+    public static SourceSlot capacityInput(IContentsListener listener, int x, int y, ContainerSlotType slotType,
+                                           @Nullable Consumer<ItemStack> onJarRemoved) {
+        return create(listener, x, y, slotType, onJarRemoved, SourceSlot::isCapacitySourceItem);
+    }
+
+    private static SourceSlot create(IContentsListener listener, int x, int y, ContainerSlotType slotType,
+                                     @Nullable Consumer<ItemStack> onJarRemoved, Predicate<ItemStack> validity) {
+        SourceSlot slot = new SourceSlot(listener, x, y, onJarRemoved, validity);
         slot.setSlotType(slotType);
         return slot;
     }
 
     private SourceSlot(IContentsListener listener, int x, int y,
-                       @Nullable Consumer<ItemStack> onJarRemoved) {
+                       @Nullable Consumer<ItemStack> onJarRemoved, Predicate<ItemStack> validity) {
         super((stack, automationType) -> automationType == AutomationType.MANUAL,
-                (stack, automationType) -> isSourceItem(stack),
-                SourceSlot::isSourceItem,
+                (stack, automationType) -> validity.test(stack),
+                validity,
                 listener, x, y);
         this.onJarRemoved = onJarRemoved;
     }
@@ -82,6 +99,11 @@ public final class SourceSlot extends BasicInventorySlot {
     /** 槽里的物品能否提供魔源。 */
     public static boolean isSourceItem(ItemStack stack) {
         return !stack.isEmpty() && (CreativeSourceJar.is(stack) || getConversionValue(stack) > 0 || SourceJarContents.get(stack) > 0);
+    }
+
+    /** 含罐容量槽可放入的物品：普通魔源物品，或任一无存量的源罐。 */
+    public static boolean isCapacitySourceItem(ItemStack stack) {
+        return isSourceItem(stack) || SourceItems.isJar(stack);
     }
 
     /**

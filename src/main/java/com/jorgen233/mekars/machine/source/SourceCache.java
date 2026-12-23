@@ -15,20 +15,13 @@ import java.util.function.LongSupplier;
  * <p>附魔、灌注、德格米三类机器（含各自工厂）各持有一个实例，槽位统一通过 {@link SourceSlot}
  * 访问。之后与魔源缓存、源罐联动相关的规则只改这里，三类机器一起生效。</p>
  *
- * <p>两种容量模式：</p>
- * <ul>
- *   <li><b>含罐容量</b>（附魔类）：普通上限 = 基础容量 + 槽内源罐容量，取出普通源罐时缓存溢出
- *       装回那只罐子。</li>
- *   <li><b>不含罐容量</b>（灌注 / 德格米类）：普通上限只看机器本身；源罐只负责向缓存供源。</li>
- * </ul>
- * <p>两种模式下创造源罐都把上限与余量锁到 {@link Integer#MAX_VALUE}（界面缩写为 {@code 2.1G}）。</p>
+ * <p>普通上限 = 基础容量 + 槽内普通源罐容量，取出普通源罐时缓存溢出的部分装回那只罐子。
+ * 创造源罐把上限与余量锁到 {@link Integer#MAX_VALUE}（界面缩写为 {@code 2.1G}）。</p>
  */
 public final class SourceCache {
 
     /** 本机魔源槽。 */
     private final SourceSlot slot;
-    /** 普通源罐容量是否计入缓存上限（附魔类为 true）。 */
-    private final boolean jarCapacityMode;
     /** 没有源罐加成时的基础缓存上限。 */
     private final LongSupplier baseCapacity;
     /** 当前是否客户端；客户端不能读槽内物品，容量走同步值。 */
@@ -41,10 +34,9 @@ public final class SourceCache {
     /** 界面同步用的魔源上限（服务端每 tick 刷新，客户端只读）。 */
     private int syncedCapacity = -1;
 
-    public SourceCache(SourceSlot slot, boolean jarCapacityMode, LongSupplier baseCapacity,
+    public SourceCache(SourceSlot slot, LongSupplier baseCapacity,
                        BooleanSupplier clientSide, Runnable onChanged) {
         this.slot = slot;
-        this.jarCapacityMode = jarCapacityMode;
         this.baseCapacity = baseCapacity;
         this.clientSide = clientSide;
         this.onChanged = onChanged;
@@ -85,7 +77,7 @@ public final class SourceCache {
         ItemStack stack = slot.getStack();
         long normal = baseCapacity.getAsLong();
         // 槽里也可能是魔源宝石等折算物品，只有真正的源罐才叠加罐容量
-        if (jarCapacityMode && SourceItems.isEnchantingRoomJar(stack) && !CreativeSourceJar.is(stack)) {
+        if (SourceItems.isJar(stack)) {
             normal += Math.max(0, SourceJarTier.capacityOf(stack));
         }
         return CreativeSourceJar.lockedCapacity(stack, normal);
@@ -121,7 +113,7 @@ public final class SourceCache {
      * <p>拿走创造源罐（换成非创造物品或空槽）时，直接把缓存清零，不论放入创造罐之前缓存里有多少魔源；
      * 创造罐换创造罐不清空。</p>
      *
-     * <p>含罐容量模式下，拿走普通源罐且槽里变空时，把缓存超出新上限的部分装回那只罐子，
+     * <p>拿走普通源罐且槽里变空时，把缓存超出新上限的部分装回那只罐子，
      * 装不下的丢弃，然后夹紧到新上限。</p>
      *
      * @param removed 原来那只罐子的物品实例（拿走时就是玩家手里那一个）
@@ -134,9 +126,6 @@ public final class SourceCache {
         if (CreativeSourceJar.is(removed) && !CreativeSourceJar.is(now)) {
             source = 0;
             onChanged.run();
-            return;
-        }
-        if (!jarCapacityMode) {
             return;
         }
         int capacityAfter = computeCapacity();

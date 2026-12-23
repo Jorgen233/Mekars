@@ -162,7 +162,7 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCon
 
     /** 魔源槽（宝石 / 宝石块 / 富集宝石 / 源罐，逐 tick 自动折算）。 */
     private SourceSlot sourceSlot;
-    /** 魔源缓存（不含罐容量模式）。 */
+    /** 魔源缓存（含罐容量）。 */
     private SourceCache sourceCache;
     /** 生物罐输入槽。 */
     private BasicInventorySlot jarSlot;
@@ -252,9 +252,9 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCon
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
-        sourceSlot = builder.addSlot(SourceSlot.sourceInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y,
+        sourceSlot = builder.addSlot(SourceSlot.capacityInput(listener, SLOT_SOURCE_X, SLOT_SOURCE_Y,
                 ContainerSlotType.EXTRA, this::onJarRemoved));
-        sourceCache = new SourceCache(sourceSlot, false,
+        sourceCache = new SourceCache(sourceSlot,
                 () -> Math.max(1, Config.drygmySourceCapacity),
                 () -> level != null && level.isClientSide,
                 this::setChanged);
