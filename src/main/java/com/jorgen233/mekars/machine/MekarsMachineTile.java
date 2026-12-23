@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.machine;
 
+import com.jorgen233.mekars.machine.config.MekarsConfigurable;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
@@ -15,9 +16,11 @@ import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.util.UpgradeUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -39,7 +42,8 @@ import java.util.List;
  *
  * <p>本类及其子类不得引用 {@code net.minecraft.client.*}，否则专用服务器会 {@code NoClassDefFoundError}。</p>
  */
-public abstract class MekarsMachineTile extends TileEntityConfigurableMachine implements ISourceMachine {
+public abstract class MekarsMachineTile extends TileEntityConfigurableMachine implements ISourceMachine,
+        MekarsConfigurable {
 
     protected MekarsMachineTile(Holder<Block> block, BlockPos pos, BlockState state) {
         super(block, pos, state);
@@ -128,6 +132,24 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine im
         SideConfigPersistence.resetToNoneBeforeApply(input.get(MekanismDataComponents.SIDE_CONFIG), this);
         super.applyImplicitComponents(input);
         MachineHooks.applyState(input.get(ModDataComponents.MACHINE_STATE), this::readItemState);
+    }
+
+    /**
+     * 取配置卡：先让 Mek 写入侧配置 / 弹出 / 红石 / 频率等，再追加本模组自有配置。
+     *
+     * <p>本模组配置走统一的 {@code MekarsConfigData}；子类只覆写
+     * {@link #writeMekarsConfig}，不再各自操作配置卡标签。</p>
+     */
+    @Override
+    public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
+        return writeMekarsConfigCard(super.getConfigurationData(provider, player), player);
+    }
+
+    /** 用配置卡：先让 Mek 写回原有设置，再应用本模组配置。 */
+    @Override
+    public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
+        super.setConfigurationData(provider, player, data);
+        applyMekarsConfigCard(data, player);
     }
 
     /** 当前魔源缓存。 */

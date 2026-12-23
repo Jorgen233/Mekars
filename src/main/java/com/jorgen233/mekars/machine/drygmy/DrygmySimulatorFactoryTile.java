@@ -5,6 +5,7 @@ import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceConsumerTile;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.SideConfigs;
+import com.jorgen233.mekars.machine.config.MekarsConfigData;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
@@ -47,9 +48,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -663,20 +664,17 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     // 存档
     // ------------------------------------------------------------------
 
-    /** 取配置卡：在 Mek 原有设置之外补上「产出带 NBT 战利品」开关。 */
+    /** 取配置卡：把「产出带 NBT 战利品」开关写进通用配置数据。 */
     @Override
-    public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
-        CompoundTag data = super.getConfigurationData(provider, player);
-        data.putBoolean(NBT_LOOT_NBT, lootNbt);
-        return data;
+    public void writeMekarsConfig(MekarsConfigData data, Player player) {
+        data.setLootNbt(lootNbt);
     }
 
-    /** 用配置卡：先写回 Mek 原有设置，再应用 NBT 开关；旧卡没有该字段时保持目标不变。 */
+    /** 用配置卡：应用 NBT 开关；旧卡没有该字段时保持目标不变。 */
     @Override
-    public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
-        super.setConfigurationData(provider, player, data);
-        if (data.contains(NBT_LOOT_NBT, Tag.TAG_BYTE)) {
-            setLootNbt(data.getBoolean(NBT_LOOT_NBT));
+    public void applyMekarsConfig(MekarsConfigData data, @Nullable ServerPlayer player) {
+        if (data.hasLootNbt()) {
+            setLootNbt(data.getLootNbt());
         }
     }
 
