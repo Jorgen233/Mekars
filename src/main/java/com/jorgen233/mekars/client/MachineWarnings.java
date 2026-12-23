@@ -1,6 +1,8 @@
 package com.jorgen233.mekars.client;
 
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
+import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.tile.interfaces.IRedstoneControl.RedstoneControl;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.BooleanSupplier;
@@ -24,6 +26,17 @@ public final class MachineWarnings {
     /** 把机器的状态位转成条所需的判定条件：某位为 1 即报警。 */
     public static BooleanSupplier flag(@NotNull IntSupplier flags, int mask) {
         return () -> (flags.getAsInt() & mask) != 0;
+    }
+
+    /**
+     * 当前是否处于「红石条件未满足」的状态。
+     *
+     * <p>判据与 Mek 一致：{@code isRedstoneActivated()} 表示「红石条件已满足、机器可以运行」，
+     * 对关闭 / 高电平 / 低电平 / 脉冲分别给出 true / 有信号 / 无信号 / 上升沿。
+     * 所以警告 = 控制不是「关闭」且条件未满足；控制模式每帧重新读取，改模式立刻生效。</p>
+     */
+    public static BooleanSupplier redstoneBlocked(@NotNull TileEntityMekanism tile) {
+        return () -> tile.getControlType() != RedstoneControl.DISABLED && !tile.isRedstoneActivated();
     }
 
     private MachineWarnings() {

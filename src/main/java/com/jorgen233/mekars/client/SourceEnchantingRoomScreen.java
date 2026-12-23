@@ -104,7 +104,7 @@ public class SourceEnchantingRoomScreen
         addRenderableWidget(new GuiProgress(() -> tile.getScaledProgress(0), ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
         // 停机原因：右侧警告页签（含红石控制条件）
         addRenderableWidget(new GuiWarningTab(this,
-                new GuiEnchantWarnings(tile::getFlags, GuiEnchantWarnings.redstoneBlocked(tile)), false));
+                new GuiEnchantWarnings(tile::getFlags, MachineWarnings.redstoneBlocked(tile)), false));
         addMachineSlots();
         addPlayerInventorySlots();
         this.sideConfigTab = addRenderableWidget(new GuiSourceSideConfigTab<>(this, tile, () -> this.sideConfigTab));

@@ -1,7 +1,6 @@
 package com.jorgen233.mekars.client;
 
 import mekanism.common.tile.base.TileEntityMekanism;
-import mekanism.common.tile.interfaces.IRedstoneControl.RedstoneControl;
 
 import java.util.function.BooleanSupplier;
 
@@ -24,6 +23,6 @@ final class ImbuementWarnings {
      * 所以警告 = 控制不是「关闭」且条件未满足；控制模式每帧重新读取，改模式立刻生效。</p>
      */
     static BooleanSupplier redstoneBlocked(TileEntityMekanism tile) {
-        return () -> tile.getControlType() != RedstoneControl.DISABLED && !tile.isRedstoneActivated();
+        return MachineWarnings.redstoneBlocked(tile);
     }
 }
