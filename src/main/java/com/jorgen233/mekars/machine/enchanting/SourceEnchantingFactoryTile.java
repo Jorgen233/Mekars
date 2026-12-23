@@ -66,7 +66,7 @@ public class SourceEnchantingFactoryTile extends SourceEnchantingRoomTile {
     public static final int LOCK_LABEL_Y = 160;
     /** 罐槽（左下）。 */
     public static final int SLOT_JAR_X_FACTORY = 7;
-    public static final int SLOT_JAR_Y_FACTORY = 146;
+    public static final int SLOT_JAR_Y_FACTORY = 150;
     /** 能量槽（左上）。 */
     public static final int SLOT_ENERGY_X_FACTORY = 7;
     public static final int SLOT_ENERGY_Y_FACTORY = 17;
