@@ -36,22 +36,8 @@ public final class ModItemContainers {
     @SubscribeEvent
     public static void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
-            register(ModBlocks.SOURCE_GENERATOR.asItem());
-            register(ModBlocks.SOURCE_CONVERTER.asItem());
-            register(ModBlocks.IMBUEMENT_MACHINE.asItem());
-            register(ModBlocks.DRYGMY_SIMULATOR.asItem());
-            register(ModBlocks.SOURCE_ENCHANTING_ROOM.asItem());
-            for (BlockRegistryObject<?, ?> factory : ModBlocks.getImbuementFactories()) {
-                register(factory.asItem());
-            }
-            for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceConverterFactories()) {
-                register(factory.asItem());
-            }
-            for (BlockRegistryObject<?, ?> factory : ModBlocks.getDrygmyFactories()) {
-                register(factory.asItem());
-            }
-            for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceEnchantingFactories()) {
-                register(factory.asItem());
+            for (BlockRegistryObject<?, ?> machine : ModBlocks.machineBlocks()) {
+                register(machine.asItem());
             }
         });
     }

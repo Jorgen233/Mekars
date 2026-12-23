@@ -25,8 +25,6 @@ import mekanism.common.tier.FactoryTier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
-import java.util.EnumMap;
-import java.util.Map;
 
 /**
  * 容器（菜单）类型注册表。
@@ -67,19 +65,14 @@ public final class ModMenus {
      *
      * <p>按 {@link ModBlockTypes#SOURCE_ENCHANTING_FACTORY_TIERS} 注册，容器本身四档共用。</p>
      */
-    private static final Map<FactoryTier, ContainerTypeRegistryObject<SourceEnchantingFactoryContainer>>
+    private static final TierMap<ContainerTypeRegistryObject<SourceEnchantingFactoryContainer>>
             SOURCE_ENCHANTING_FACTORIES = registerSourceEnchantingFactories();
 
-    private static Map<FactoryTier, ContainerTypeRegistryObject<SourceEnchantingFactoryContainer>>
+    private static TierMap<ContainerTypeRegistryObject<SourceEnchantingFactoryContainer>>
     registerSourceEnchantingFactories() {
-        Map<FactoryTier, ContainerTypeRegistryObject<SourceEnchantingFactoryContainer>> factories =
-                new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS) {
-            factories.put(tier, CONTAINERS.register(
-                    tier.getBaseTier().getLowerName() + "_source_enchanting_factory",
-                    SourceEnchantingFactoryTile.class, SourceEnchantingFactoryContainer::new));
-        }
-        return factories;
+        return TierMap.of(ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS, tier -> CONTAINERS.register(
+                TierMap.id(tier, "source_enchanting_factory"),
+                SourceEnchantingFactoryTile.class, SourceEnchantingFactoryContainer::new));
     }
 
     /** 某一档的附魔工厂容器类型；未接入的档位返回 {@code null}。 */
@@ -100,16 +93,12 @@ public final class ModMenus {
      *
      * <p>四个容器类型共用一个容器类，容器在构造时按方块实体的等级挑对应类型。</p>
      */
-    private static final Map<FactoryTier, ContainerTypeRegistryObject<ImbuementFactoryContainer>> IMBUEMENT_FACTORIES =
+    private static final TierMap<ContainerTypeRegistryObject<ImbuementFactoryContainer>> IMBUEMENT_FACTORIES =
             registerImbuementFactories();
 
-    private static Map<FactoryTier, ContainerTypeRegistryObject<ImbuementFactoryContainer>> registerImbuementFactories() {
-        Map<FactoryTier, ContainerTypeRegistryObject<ImbuementFactoryContainer>> factories = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : FactoryTier.values()) {
-            factories.put(tier, CONTAINERS.register(tier.getBaseTier().getLowerName() + "_imbuement_factory",
-                    ImbuementFactoryTile.class, ImbuementFactoryContainer::new));
-        }
-        return factories;
+    private static TierMap<ContainerTypeRegistryObject<ImbuementFactoryContainer>> registerImbuementFactories() {
+        return TierMap.all(tier -> CONTAINERS.register(TierMap.id(tier, "imbuement_factory"),
+                ImbuementFactoryTile.class, ImbuementFactoryContainer::new));
     }
 
     /** 取某一档的工厂容器类型（容器构造时用）。 */
@@ -127,16 +116,12 @@ public final class ModMenus {
      *
      * <p>各档共用一个容器类，容器在构造时按方块实体的等级挑对应类型。</p>
      */
-    private static final Map<FactoryTier, ContainerTypeRegistryObject<SourceConverterFactoryContainer>> SOURCE_CONVERTER_FACTORIES =
+    private static final TierMap<ContainerTypeRegistryObject<SourceConverterFactoryContainer>> SOURCE_CONVERTER_FACTORIES =
             registerSourceConverterFactories();
 
-    private static Map<FactoryTier, ContainerTypeRegistryObject<SourceConverterFactoryContainer>> registerSourceConverterFactories() {
-        Map<FactoryTier, ContainerTypeRegistryObject<SourceConverterFactoryContainer>> factories = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : FactoryTier.values()) {
-            factories.put(tier, CONTAINERS.register(tier.getBaseTier().getLowerName() + "_source_converter_factory",
-                    SourceConverterFactoryTile.class, SourceConverterFactoryContainer::new));
-        }
-        return factories;
+    private static TierMap<ContainerTypeRegistryObject<SourceConverterFactoryContainer>> registerSourceConverterFactories() {
+        return TierMap.all(tier -> CONTAINERS.register(TierMap.id(tier, "source_converter_factory"),
+                SourceConverterFactoryTile.class, SourceConverterFactoryContainer::new));
     }
 
     /** 取某一档的魔源提炼工厂容器类型（容器构造时用）。 */
@@ -155,16 +140,13 @@ public final class ModMenus {
      * <p>各档共用一个容器类，容器在构造时按方块实体的等级挑对应类型；档位列表见
      * {@link ModBlockTypes#DRYGMY_FACTORY_TIERS}（当前只有基础档）。</p>
      */
-    private static final Map<FactoryTier, ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer>> DRYGMY_FACTORIES =
+    private static final TierMap<ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer>> DRYGMY_FACTORIES =
             registerDrygmyFactories();
 
-    private static Map<FactoryTier, ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer>> registerDrygmyFactories() {
-        Map<FactoryTier, ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer>> factories = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : ModBlockTypes.DRYGMY_FACTORY_TIERS) {
-            factories.put(tier, CONTAINERS.register(tier.getBaseTier().getLowerName() + "_drygmy_simulator_factory",
-                    DrygmySimulatorFactoryTile.class, DrygmySimulatorFactoryContainer::new));
-        }
-        return factories;
+    private static TierMap<ContainerTypeRegistryObject<DrygmySimulatorFactoryContainer>> registerDrygmyFactories() {
+        return TierMap.of(ModBlockTypes.DRYGMY_FACTORY_TIERS, tier -> CONTAINERS.register(
+                TierMap.id(tier, "drygmy_simulator_factory"),
+                DrygmySimulatorFactoryTile.class, DrygmySimulatorFactoryContainer::new));
     }
 
     /** 取某一档的德格米模拟工厂容器类型（容器构造时用）。 */

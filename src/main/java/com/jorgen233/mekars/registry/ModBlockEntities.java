@@ -24,15 +24,19 @@ import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.transmitter.TileEntityTransmitter;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * 方块实体类型注册表。
@@ -79,68 +83,64 @@ public final class ModBlockEntities {
     }
 
     /** 魔源发电机的方块实体类型：{@code mekars:source_generator}。 */
-    public static final TileEntityTypeRegistryObject<SourceGeneratorTile> SOURCE_GENERATOR = TYPES
-            .mekBuilder(ModBlocks.SOURCE_GENERATOR, SourceGeneratorTile::new)
-            .clientTicker(TileEntityMekanism::tickClient)
-            .serverTicker(TileEntityMekanism::tickServer)
-            // 配置卡复制：TileEntityConfigurableMachine 自身就是能力实现
-            .withSimple(Capabilities.CONFIG_CARD)
-            .build();
+    public static final TileEntityTypeRegistryObject<SourceGeneratorTile> SOURCE_GENERATOR =
+            registerMachine(ModBlocks.SOURCE_GENERATOR, SourceGeneratorTile::new);
 
     /** 魔源灌注机的方块实体类型：{@code mekars:imbuement_machine}。 */
-    public static final TileEntityTypeRegistryObject<ImbuementMachineTile> IMBUEMENT_MACHINE = TYPES
-            .mekBuilder(ModBlocks.IMBUEMENT_MACHINE, ImbuementMachineTile::new)
-            .clientTicker(TileEntityMekanism::tickClient)
-            .serverTicker(TileEntityMekanism::tickServer)
-            .withSimple(Capabilities.CONFIG_CARD)
-            .build();
+    public static final TileEntityTypeRegistryObject<ImbuementMachineTile> IMBUEMENT_MACHINE =
+            registerMachine(ModBlocks.IMBUEMENT_MACHINE, ImbuementMachineTile::new);
 
     /** 魔源提炼机的方块实体类型：{@code mekars:source_converter}。 */
-    public static final TileEntityTypeRegistryObject<SourceConverterTile> SOURCE_CONVERTER = TYPES
-            .mekBuilder(ModBlocks.SOURCE_CONVERTER, SourceConverterTile::new)
-            .clientTicker(TileEntityMekanism::tickClient)
-            .serverTicker(TileEntityMekanism::tickServer)
-            .withSimple(Capabilities.CONFIG_CARD)
-            .build();
-
+    public static final TileEntityTypeRegistryObject<SourceConverterTile> SOURCE_CONVERTER =
+            registerMachine(ModBlocks.SOURCE_CONVERTER, SourceConverterTile::new);
 
     /** 德格米模拟仓的方块实体类型：{@code mekars:drygmy_simulator}。 */
-    public static final TileEntityTypeRegistryObject<DrygmySimulatorTile> DRYGMY_SIMULATOR = TYPES
-            .mekBuilder(ModBlocks.DRYGMY_SIMULATOR, DrygmySimulatorTile::new)
-            .clientTicker(TileEntityMekanism::tickClient)
-            .serverTicker(TileEntityMekanism::tickServer)
-            .withSimple(Capabilities.CONFIG_CARD)
-            .build();
+    public static final TileEntityTypeRegistryObject<DrygmySimulatorTile> DRYGMY_SIMULATOR =
+            registerMachine(ModBlocks.DRYGMY_SIMULATOR, DrygmySimulatorTile::new);
 
     /** 魔源附魔室的方块实体类型：{@code mekars:source_enchanting_room}。 */
-    public static final TileEntityTypeRegistryObject<SourceEnchantingRoomTile> SOURCE_ENCHANTING_ROOM = TYPES
-            .mekBuilder(ModBlocks.SOURCE_ENCHANTING_ROOM, SourceEnchantingRoomTile::new)
-            .clientTicker(TileEntityMekanism::tickClient)
-            .serverTicker(TileEntityMekanism::tickServer)
-            .withSimple(Capabilities.CONFIG_CARD)
-            .build();
+    public static final TileEntityTypeRegistryObject<SourceEnchantingRoomTile> SOURCE_ENCHANTING_ROOM =
+            registerMachine(ModBlocks.SOURCE_ENCHANTING_ROOM, SourceEnchantingRoomTile::new);
+
+    /** 统一挂好安全 / 化学 / 物品 / 能量能力、双端 ticker 与配置卡能力的机器方块实体类型。 */
+    private static <T extends TileEntityMekanism> TileEntityTypeRegistryObject<T> registerMachine(
+            BlockRegistryObject<?, ?> block, BlockEntityType.BlockEntitySupplier<T> supplier) {
+        return TYPES.mekBuilder(block, supplier)
+                .clientTicker(TileEntityMekanism::tickClient)
+                .serverTicker(TileEntityMekanism::tickServer)
+                // 配置卡复制：TileEntityConfigurableMachine 自身就是能力实现
+                .withSimple(Capabilities.CONFIG_CARD)
+                .build();
+    }
+
+    /** 按档位表注册同一族的工厂方块实体类型。 */
+    private static <T extends TileEntityMekanism> TierMap<TileEntityTypeRegistryObject<T>> registerFactories(
+            List<FactoryTier> tiers, Function<FactoryTier, BlockRegistryObject<?, ?>> blockLookup,
+            MachineFactory<T> factory) {
+        return TierMap.of(tiers, tier -> {
+            BlockRegistryObject<?, ?> block = blockLookup.apply(tier);
+            return registerMachine(block, (pos, state) -> factory.create(block, pos, state));
+        });
+    }
+
+    @FunctionalInterface
+    private interface MachineFactory<T extends TileEntityMekanism> {
+        T create(BlockRegistryObject<?, ?> block, BlockPos pos, BlockState state);
+    }
 
     /**
      * 魔源附魔工厂的方块实体类型：{@code mekars:<tier>_source_enchanting_factory}。
      *
      * <p>各档共用同一个 {@link SourceEnchantingFactoryTile}，等级由所在方块反查，所以这里只是把方块传进去。</p>
      */
-    private static final Map<FactoryTier, TileEntityTypeRegistryObject<SourceEnchantingFactoryTile>>
+    private static final TierMap<TileEntityTypeRegistryObject<SourceEnchantingFactoryTile>>
             SOURCE_ENCHANTING_FACTORIES = registerSourceEnchantingFactories();
 
-    private static Map<FactoryTier, TileEntityTypeRegistryObject<SourceEnchantingFactoryTile>>
+    private static TierMap<TileEntityTypeRegistryObject<SourceEnchantingFactoryTile>>
     registerSourceEnchantingFactories() {
-        Map<FactoryTier, TileEntityTypeRegistryObject<SourceEnchantingFactoryTile>> factories =
-                new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS) {
-            BlockRegistryObject<?, ?> block = ModBlocks.getSourceEnchantingFactory(tier);
-            factories.put(tier, TYPES.mekBuilder(block, (pos, state) -> new SourceEnchantingFactoryTile(block, pos, state))
-                    .clientTicker(TileEntityMekanism::tickClient)
-                    .serverTicker(TileEntityMekanism::tickServer)
-                    .withSimple(Capabilities.CONFIG_CARD)
-                    .build());
-        }
-        return factories;
+        return registerFactories(ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS,
+                ModBlocks::getSourceEnchantingFactory,
+                (block, pos, state) -> new SourceEnchantingFactoryTile(block, pos, state));
     }
 
     /** 某一档的附魔工厂方块实体类型；未接入的档位返回 {@code null}。 */
@@ -159,19 +159,13 @@ public final class ModBlockEntities {
      *
      * <p>四档共用同一个 {@link ImbuementFactoryTile}，等级由方块属性决定，所以这里只是把方块传进去。</p>
      */
-    private static final Map<FactoryTier, TileEntityTypeRegistryObject<ImbuementFactoryTile>> IMBUEMENT_FACTORIES = registerImbuementFactories();
+    private static final TierMap<TileEntityTypeRegistryObject<ImbuementFactoryTile>> IMBUEMENT_FACTORIES =
+            registerImbuementFactories();
 
-    private static Map<FactoryTier, TileEntityTypeRegistryObject<ImbuementFactoryTile>> registerImbuementFactories() {
-        Map<FactoryTier, TileEntityTypeRegistryObject<ImbuementFactoryTile>> factories = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : FactoryTier.values()) {
-            BlockRegistryObject<?, ?> block = ModBlocks.getImbuementFactory(tier);
-            factories.put(tier, TYPES.mekBuilder(block, (pos, state) -> new ImbuementFactoryTile(block, pos, state))
-                    .clientTicker(TileEntityMekanism::tickClient)
-                    .serverTicker(TileEntityMekanism::tickServer)
-                    .withSimple(Capabilities.CONFIG_CARD)
-                    .build());
-        }
-        return factories;
+    private static TierMap<TileEntityTypeRegistryObject<ImbuementFactoryTile>> registerImbuementFactories() {
+        return registerFactories(List.of(FactoryTier.values()),
+                ModBlocks::getImbuementFactory,
+                (block, pos, state) -> new ImbuementFactoryTile(block, pos, state));
     }
 
     /** 取某一档的工厂方块实体类型。 */
@@ -189,20 +183,13 @@ public final class ModBlockEntities {
      *
      * <p>四档共用同一个 {@link DrygmySimulatorFactoryTile}，档位在构造时直接传进去（等级决定并行槽数与面板几何）。</p>
      */
-    private static final Map<FactoryTier, TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile>> DRYGMY_FACTORIES =
+    private static final TierMap<TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile>> DRYGMY_FACTORIES =
             registerDrygmyFactories();
 
-    private static Map<FactoryTier, TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile>> registerDrygmyFactories() {
-        Map<FactoryTier, TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile>> factories = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : ModBlockTypes.DRYGMY_FACTORY_TIERS) {
-            BlockRegistryObject<?, ?> block = ModBlocks.getDrygmyFactory(tier);
-            factories.put(tier, TYPES.mekBuilder(block, (pos, state) -> new DrygmySimulatorFactoryTile(block, pos, state))
-                    .clientTicker(TileEntityMekanism::tickClient)
-                    .serverTicker(TileEntityMekanism::tickServer)
-                    .withSimple(Capabilities.CONFIG_CARD)
-                    .build());
-        }
-        return factories;
+    private static TierMap<TileEntityTypeRegistryObject<DrygmySimulatorFactoryTile>> registerDrygmyFactories() {
+        return registerFactories(ModBlockTypes.DRYGMY_FACTORY_TIERS,
+                ModBlocks::getDrygmyFactory,
+                (block, pos, state) -> new DrygmySimulatorFactoryTile(block, pos, state));
     }
 
     /** 取某一档的德格米模拟工厂方块实体类型。 */
@@ -220,20 +207,13 @@ public final class ModBlockEntities {
      *
      * <p>各档共用同一个 {@link SourceConverterFactoryTile}，等级由方块属性决定，所以这里只是把方块传进去。</p>
      */
-    private static final Map<FactoryTier, TileEntityTypeRegistryObject<SourceConverterFactoryTile>> SOURCE_CONVERTER_FACTORIES =
+    private static final TierMap<TileEntityTypeRegistryObject<SourceConverterFactoryTile>> SOURCE_CONVERTER_FACTORIES =
             registerSourceConverterFactories();
 
-    private static Map<FactoryTier, TileEntityTypeRegistryObject<SourceConverterFactoryTile>> registerSourceConverterFactories() {
-        Map<FactoryTier, TileEntityTypeRegistryObject<SourceConverterFactoryTile>> factories = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : FactoryTier.values()) {
-            BlockRegistryObject<?, ?> block = ModBlocks.getSourceConverterFactory(tier);
-            factories.put(tier, TYPES.mekBuilder(block, (pos, state) -> new SourceConverterFactoryTile(block, pos, state))
-                    .clientTicker(TileEntityMekanism::tickClient)
-                    .serverTicker(TileEntityMekanism::tickServer)
-                    .withSimple(Capabilities.CONFIG_CARD)
-                    .build());
-        }
-        return factories;
+    private static TierMap<TileEntityTypeRegistryObject<SourceConverterFactoryTile>> registerSourceConverterFactories() {
+        return registerFactories(List.of(FactoryTier.values()),
+                ModBlocks::getSourceConverterFactory,
+                (block, pos, state) -> new SourceConverterFactoryTile(block, pos, state));
     }
 
     /** 取某一档的魔源提炼工厂方块实体类型。 */

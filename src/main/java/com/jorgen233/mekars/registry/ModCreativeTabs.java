@@ -32,24 +32,10 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.mekars"))
                     .icon(() -> new ItemStack(ModBlocks.SOURCE_GENERATOR.get()))
                     .displayItems((parameters, output) -> {
-                        output.accept(ModBlocks.SOURCE_GENERATOR.get());
-                        output.accept(ModBlocks.SOURCE_CONVERTER.get());
-                        output.accept(ModBlocks.IMBUEMENT_MACHINE.get());
-                        output.accept(ModBlocks.DRYGMY_SIMULATOR.get());
-                        output.accept(ModBlocks.SOURCE_ENCHANTING_ROOM.get());
-                        // 德格米模拟工厂（已实装档位，按等级顺序）
-                        for (BlockRegistryObject<?, ?> factory : ModBlocks.getDrygmyFactories()) {
-                            output.accept(factory.get());
+                        for (BlockRegistryObject<?, ?> machine : ModBlocks.singleMachines()) {
+                            output.accept(machine.get());
                         }
-                        // 四档工厂按等级顺序排列
-                        for (BlockRegistryObject<?, ?> factory : ModBlocks.getImbuementFactories()) {
-                            output.accept(factory.get());
-                        }
-                        for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceConverterFactories()) {
-                            output.accept(factory.get());
-                        }
-                        // 已实装的附魔工厂档位
-                        for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceEnchantingFactories()) {
+                        for (BlockRegistryObject<?, ?> factory : ModBlocks.factoryBlocks()) {
                             output.accept(factory.get());
                         }
                         // 四档魔源罐按等级顺序排列

@@ -20,13 +20,21 @@ import mekanism.common.block.attribute.AttributeUpgradeable;
 import mekanism.common.content.blocktype.BlockTypeTile;
 import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.content.blocktype.Machine;
+import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.registration.impl.BlockRegistryObject;
+import mekanism.common.registration.impl.ContainerTypeRegistryObject;
+import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import mekanism.common.tier.FactoryTier;
+import mekanism.common.tile.base.TileEntityMekanism;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 /**
  * 机器 {@code BlockType} 注册表。
@@ -40,6 +48,9 @@ import java.util.Map;
  * 且 {@code build()} 期间不得调用 {@code getTileType()}。</p>
  */
 public final class ModBlockTypes {
+
+    /** 四档标准工厂档位（按等级顺序）。 */
+    private static final List<FactoryTier> ALL_FACTORY_TIERS = List.of(FactoryTier.values());
 
     /**
      * 四档魔源管道方块类型：{@code mekars:<tier>_source_pipe}。
@@ -172,34 +183,20 @@ public final class ModBlockTypes {
      * <p>耗电沿用单机的「每单元 {@code Config.enchantEnergyPerTick}」——单元各自扣电，
      * 所以整机额定值不变；容量按单元数放大。</p>
      */
-    private static final Map<FactoryTier, Machine<SourceEnchantingFactoryTile>> SOURCE_ENCHANTING_FACTORY_TYPES =
+    private static final TierMap<Machine<SourceEnchantingFactoryTile>> SOURCE_ENCHANTING_FACTORY_TYPES =
             createSourceEnchantingFactoryTypes();
 
-    private static Map<FactoryTier, Machine<SourceEnchantingFactoryTile>> createSourceEnchantingFactoryTypes() {
-        Map<FactoryTier, Machine<SourceEnchantingFactoryTile>> types = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : SOURCE_ENCHANTING_FACTORY_TIERS) {
-            types.put(tier, Machine.MachineBuilder
-                    .<SourceEnchantingFactoryTile>createMachine(() -> ModBlockEntities.getSourceEnchantingFactory(tier),
-                            MekarsLang.DESCRIPTION_FACTORY)
-                    .withGui(() -> ModMenus.getSourceEnchantingFactory(tier))
-                    .withEnergyConfig(SourceEnchantingFactoryTile::getBaseEnergyUsage,
-                            () -> SourceEnchantingFactoryTile.getBaseEnergyCapacity(tier))
-                    .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
-                    // 等级属性只用于物品名着色与安装器判定；本工厂不是 TileEntityFactory，不需要 AttributeFactoryType
-                    .with(new AttributeTier<>(tier))
-                    .with(new AttributeSound(ModSoundEvents.MACHINE_ENCHANTING))
-                    .build());
-        }
-        // 安装器升级链：基础 → 高级 → 精英 → 终极（最后一档没有下一个）
-        FactoryTier[] tiers = FactoryTier.values();
-        for (int i = 0; i < tiers.length - 1; i++) {
-            FactoryTier current = tiers[i];
-            FactoryTier next = tiers[i + 1];
-            Machine<SourceEnchantingFactoryTile> type = types.get(current);
-            if (type != null && types.containsKey(next)) {
-                type.add(new AttributeUpgradeable(() -> ModBlocks.getSourceEnchantingFactory(next)));
-            }
-        }
+    private static TierMap<Machine<SourceEnchantingFactoryTile>> createSourceEnchantingFactoryTypes() {
+        TierMap<Machine<SourceEnchantingFactoryTile>> types = TierMap.of(SOURCE_ENCHANTING_FACTORY_TIERS,
+                tier -> createFactoryType(tier,
+                        () -> ModBlockEntities.getSourceEnchantingFactory(tier),
+                        () -> ModMenus.getSourceEnchantingFactory(tier),
+                        SourceEnchantingFactoryTile::getBaseEnergyUsage,
+                        () -> SourceEnchantingFactoryTile.getBaseEnergyCapacity(tier),
+                        new AttributeSound(ModSoundEvents.MACHINE_ENCHANTING),
+                        // 等级属性只用于物品名着色与安装器判定；本工厂不是 TileEntityFactory，不需要 AttributeFactoryType
+                        null));
+        linkFactoryUpgradeChain(SOURCE_ENCHANTING_FACTORY_TIERS, types, tier -> ModBlocks.getSourceEnchantingFactory(tier));
         return types;
     }
 
@@ -222,29 +219,18 @@ public final class ModBlockTypes {
      *
      * <p>安装器升级链：单方块灌注机 → 基础 → 高级 → 精英 → 终极，终极档不挂 {@code AttributeUpgradeable}。</p>
      */
-    private static final Map<FactoryTier, Machine<ImbuementFactoryTile>> IMBUEMENT_FACTORY_TYPES = createImbuementFactoryTypes();
+    private static final TierMap<Machine<ImbuementFactoryTile>> IMBUEMENT_FACTORY_TYPES = createImbuementFactoryTypes();
 
-    private static Map<FactoryTier, Machine<ImbuementFactoryTile>> createImbuementFactoryTypes() {
-        Map<FactoryTier, Machine<ImbuementFactoryTile>> types = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : FactoryTier.values()) {
-            types.put(tier, Machine.MachineBuilder
-                    .<ImbuementFactoryTile>createMachine(() -> ModBlockEntities.getImbuementFactory(tier), MekarsLang.DESCRIPTION_FACTORY)
-                    .withGui(() -> ModMenus.getImbuementFactory(tier))
-                    .withEnergyConfig(ImbuementFactoryTile::getBaseEnergyUsage, () -> ImbuementFactoryTile.getBaseEnergyCapacity(tier))
-                    .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
-                    .with(new AttributeFactoryType(FactoryType.INFUSING))
-                    .with(new AttributeTier<>(tier))
-                    .with(new AttributeSound(ModSoundEvents.MACHINE_IMBUEMENT))
-                    .build());
-        }
-        // 升级链：除终极档外都指向下一档；终极档不挂，canBeUpgraded() 自然为 false
-        FactoryTier[] tiers = FactoryTier.values();
-        for (FactoryTier tier : tiers) {
-            if (tier.ordinal() < tiers.length - 1) {
-                FactoryTier next = tiers[tier.ordinal() + 1];
-                types.get(tier).add(new AttributeUpgradeable(() -> ModBlocks.getImbuementFactory(next)));
-            }
-        }
+    private static TierMap<Machine<ImbuementFactoryTile>> createImbuementFactoryTypes() {
+        TierMap<Machine<ImbuementFactoryTile>> types = TierMap.of(ALL_FACTORY_TIERS,
+                tier -> createFactoryType(tier,
+                        () -> ModBlockEntities.getImbuementFactory(tier),
+                        () -> ModMenus.getImbuementFactory(tier),
+                        ImbuementFactoryTile::getBaseEnergyUsage,
+                        () -> ImbuementFactoryTile.getBaseEnergyCapacity(tier),
+                        new AttributeSound(ModSoundEvents.MACHINE_IMBUEMENT),
+                        new AttributeFactoryType(FactoryType.INFUSING)));
+        linkFactoryUpgradeChain(ALL_FACTORY_TIERS, types, tier -> ModBlocks.getImbuementFactory(tier));
         return types;
     }
 
@@ -262,32 +248,19 @@ public final class ModBlockTypes {
      *
      * <p>安装器升级链：单方块提炼机 → 基础 → 高级 → 精英 → 终极，终极档不挂 {@code AttributeUpgradeable}。</p>
      */
-    private static final Map<FactoryTier, Machine<SourceConverterFactoryTile>> SOURCE_CONVERTER_FACTORY_TYPES =
+    private static final TierMap<Machine<SourceConverterFactoryTile>> SOURCE_CONVERTER_FACTORY_TYPES =
             createSourceConverterFactoryTypes();
 
-    private static Map<FactoryTier, Machine<SourceConverterFactoryTile>> createSourceConverterFactoryTypes() {
-        Map<FactoryTier, Machine<SourceConverterFactoryTile>> types = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : FactoryTier.values()) {
-            types.put(tier, Machine.MachineBuilder
-                    .<SourceConverterFactoryTile>createMachine(() -> ModBlockEntities.getSourceConverterFactory(tier),
-                            MekarsLang.DESCRIPTION_FACTORY)
-                    .withGui(() -> ModMenus.getSourceConverterFactory(tier))
-                    .withEnergyConfig(SourceConverterFactoryTile::getBaseEnergyUsage,
-                            () -> SourceConverterFactoryTile.getBaseEnergyCapacity(tier))
-                    .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
-                    .with(new AttributeFactoryType(FactoryType.SMELTING))
-                    .with(new AttributeTier<>(tier))
-                    .with(new AttributeSound(ModSoundEvents.MACHINE_REFINER))
-                    .build());
-        }
-        // 升级链：除终极档外都指向下一档；终极档不挂，canBeUpgraded() 自然为 false
-        FactoryTier[] tiers = FactoryTier.values();
-        for (FactoryTier tier : tiers) {
-            if (tier.ordinal() < tiers.length - 1) {
-                FactoryTier next = tiers[tier.ordinal() + 1];
-                types.get(tier).add(new AttributeUpgradeable(() -> ModBlocks.getSourceConverterFactory(next)));
-            }
-        }
+    private static TierMap<Machine<SourceConverterFactoryTile>> createSourceConverterFactoryTypes() {
+        TierMap<Machine<SourceConverterFactoryTile>> types = TierMap.of(ALL_FACTORY_TIERS,
+                tier -> createFactoryType(tier,
+                        () -> ModBlockEntities.getSourceConverterFactory(tier),
+                        () -> ModMenus.getSourceConverterFactory(tier),
+                        SourceConverterFactoryTile::getBaseEnergyUsage,
+                        () -> SourceConverterFactoryTile.getBaseEnergyCapacity(tier),
+                        new AttributeSound(ModSoundEvents.MACHINE_REFINER),
+                        new AttributeFactoryType(FactoryType.SMELTING)));
+        linkFactoryUpgradeChain(ALL_FACTORY_TIERS, types, tier -> ModBlocks.getSourceConverterFactory(tier));
         return types;
     }
 
@@ -311,37 +284,62 @@ public final class ModBlockTypes {
      * 本机不进 Mek 配方系统，所以<b>不挂</b> {@code AttributeFactoryType}（那是
      * {@code TileEntityFactory} 构造时要求的，本机不继承它）。</p>
      */
-    private static final Map<FactoryTier, Machine<DrygmySimulatorFactoryTile>> DRYGMY_FACTORY_TYPES =
+    private static final TierMap<Machine<DrygmySimulatorFactoryTile>> DRYGMY_FACTORY_TYPES =
             createDrygmyFactoryTypes();
 
-    private static Map<FactoryTier, Machine<DrygmySimulatorFactoryTile>> createDrygmyFactoryTypes() {
-        Map<FactoryTier, Machine<DrygmySimulatorFactoryTile>> types = new EnumMap<>(FactoryTier.class);
-        for (FactoryTier tier : DRYGMY_FACTORY_TIERS) {
-            types.put(tier, Machine.MachineBuilder
-                    .<DrygmySimulatorFactoryTile>createMachine(() -> ModBlockEntities.getDrygmyFactory(tier),
-                            MekarsLang.DESCRIPTION_FACTORY)
-                    .withGui(() -> ModMenus.getDrygmyFactory(tier))
-                    .withEnergyConfig(DrygmySimulatorFactoryTile::getBaseEnergyUsage,
-                            () -> DrygmySimulatorFactoryTile.getBaseEnergyCapacity(tier))
-                    .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY)
-                    .with(new AttributeTier<>(tier))
-                    .with(new AttributeSound(ModSoundEvents.MACHINE_DRYGMY))
-                    .build());
-        }
-        // 安装器升级链：基础 → 高级 → 精英 → 终极，终极档不挂
-        FactoryTier[] tiers = FactoryTier.values();
-        for (FactoryTier tier : tiers) {
-            if (tier.ordinal() < tiers.length - 1) {
-                FactoryTier next = tiers[tier.ordinal() + 1];
-                types.get(tier).add(new AttributeUpgradeable(() -> ModBlocks.getDrygmyFactory(next)));
-            }
-        }
+    private static TierMap<Machine<DrygmySimulatorFactoryTile>> createDrygmyFactoryTypes() {
+        TierMap<Machine<DrygmySimulatorFactoryTile>> types = TierMap.of(DRYGMY_FACTORY_TIERS,
+                tier -> createFactoryType(tier,
+                        () -> ModBlockEntities.getDrygmyFactory(tier),
+                        () -> ModMenus.getDrygmyFactory(tier),
+                        DrygmySimulatorFactoryTile::getBaseEnergyUsage,
+                        () -> DrygmySimulatorFactoryTile.getBaseEnergyCapacity(tier),
+                        new AttributeSound(ModSoundEvents.MACHINE_DRYGMY),
+                        null));
+        linkFactoryUpgradeChain(DRYGMY_FACTORY_TIERS, types, tier -> ModBlocks.getDrygmyFactory(tier));
         return types;
     }
 
     /** 取某一档的德格米模拟工厂方块类型。 */
     public static Machine<DrygmySimulatorFactoryTile> getDrygmyFactoryType(FactoryTier tier) {
         return DRYGMY_FACTORY_TYPES.get(tier);
+    }
+
+    /** 创建一档工厂方块类型的公共骨架；{@code factoryType} 只作为额外属性传入。 */
+    private static <T extends TileEntityMekanism> Machine<T> createFactoryType(
+            FactoryTier tier,
+            Supplier<TileEntityTypeRegistryObject<T>> tileType,
+            Supplier<ContainerTypeRegistryObject<? extends MekanismContainer>> gui,
+            LongSupplier energyUsage,
+            LongSupplier energyCapacity,
+            AttributeSound sound,
+            @Nullable AttributeFactoryType factoryType) {
+        var builder = Machine.MachineBuilder
+                .<T>createMachine(tileType, MekarsLang.DESCRIPTION_FACTORY)
+                .withGui(gui)
+                .withEnergyConfig(energyUsage, energyCapacity)
+                .withSideConfig(TransmissionType.ITEM, TransmissionType.CHEMICAL, TransmissionType.ENERGY);
+        if (factoryType != null) {
+            builder.with(factoryType);
+        }
+        return builder
+                .with(new AttributeTier<>(tier))
+                .with(sound)
+                .build();
+    }
+
+    /** 按档位列表顺序把相邻两档的工厂类型串成安装器升级链。 */
+    private static <T extends TileEntityMekanism> void linkFactoryUpgradeChain(
+            List<FactoryTier> tiers, TierMap<Machine<T>> types,
+            Function<FactoryTier, BlockRegistryObject<?, ?>> nextBlock) {
+        for (int i = 0; i < tiers.size() - 1; i++) {
+            FactoryTier current = tiers.get(i);
+            FactoryTier next = tiers.get(i + 1);
+            Machine<T> type = types.get(current);
+            if (type != null && types.get(next) != null) {
+                type.add(new AttributeUpgradeable(() -> nextBlock.apply(next)));
+            }
+        }
     }
 
     private ModBlockTypes() {
