@@ -2,6 +2,7 @@ package com.jorgen233.mekars.machine.converter;
 
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
+import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
@@ -14,7 +15,6 @@ import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
@@ -134,18 +134,10 @@ public class SourceConverterTile extends MekarsMachineTile
         configComponent.setupItemIOConfig(List.of(inputSlot), List.of(jarSlot), energySlot, false);
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
-        if (energy != null) {
-            for (RelativeSide side : RelativeSide.values()) {
-                energy.setDataType(DataType.INPUT, side);
-            }
-        }
+        SideConfigs.setAllSides(energy, DataType.INPUT);
         // 魔源：六面「输出 / 无」，默认全输出、自动弹出默认关
         SourceFaces.setupOutput(configComponent);
-        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
-            if (level != null) {
-                level.invalidateCapabilities(worldPosition);
-            }
-        });
+        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
         // 弹出组件必须存在：TileEntityConfigurableMachine 每 tick 无条件 tickServer()，为 null 会 NPE。
         // 本机没有物品产物，所以不设置 output data；魔源弹出另由 SourceEjector 处理。
         ejectorComponent = new TileComponentEjector(this);
@@ -215,10 +207,8 @@ public class SourceConverterTile extends MekarsMachineTile
      * <p>已推进的进度按比例换算，装卸卡都不清零。</p>
      */
     private void refreshProcessTicks() {
-        processTicks.refresh(this, () -> Config.converterProcessTicks, (oldTicks, newTicks) -> {
-            double done = oldTicks <= 0 ? 0.0D : progress / (double) oldTicks;
-            progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
-        });
+        processTicks.refresh(this, () -> Config.converterProcessTicks, (oldTicks, newTicks) ->
+                progress = ProcessTicks.scaleProgress(progress, oldTicks, newTicks));
     }
 
     // ------------------------------------------------------------------

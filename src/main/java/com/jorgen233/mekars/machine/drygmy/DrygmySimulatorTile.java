@@ -3,6 +3,7 @@ package com.jorgen233.mekars.machine.drygmy;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
@@ -204,27 +205,17 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
             itemConfig.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, false, List.<IInventorySlot>of(sourceSlot)));
             // 默认面配置照 Mek 的机器（参考 ref/mek默认物品配置槽位设置.png，格子布局为上 / 左·前·右 / 后·底）：
             // 右面 = 输出、后面 = 能量槽（充电槽）、底面 = 额外槽（本机的魔源槽），其余三面 = 输入。
-            for (RelativeSide side : RelativeSide.values()) {
-                itemConfig.setDataType(DataType.INPUT, side);
-            }
+            SideConfigs.setAllSides(itemConfig, DataType.INPUT);
             itemConfig.setDataType(DataType.OUTPUT, RelativeSide.RIGHT);
             itemConfig.setDataType(DataType.ENERGY, RelativeSide.BACK);
             itemConfig.setDataType(DataType.EXTRA, RelativeSide.BOTTOM);
         }
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
-        if (energy != null) {
-            for (RelativeSide side : RelativeSide.values()) {
-                energy.setDataType(DataType.INPUT, side);
-            }
-        }
+        SideConfigs.setAllSides(energy, DataType.INPUT);
         // 魔源：六面「接收 / 无」，默认全接收，不可弹出
         SourceFaces.setup(configComponent);
-        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
-            if (level != null) {
-                level.invalidateCapabilities(worldPosition);
-            }
-        });
+        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
         // 只把产物弹出
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
@@ -501,11 +492,8 @@ public class DrygmySimulatorTile extends MekarsMachineTile implements ISourceCap
     /** 按已装速度卡重算单次所需 tick，并顺带刷新产量常数（配置重载后立刻生效）。 */
     private void refreshProcessTicks() {
         itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
-        processTicks.refresh(this, () -> Config.drygmyProcessTicks, (oldTicks, newTicks) -> {
-            double done = oldTicks <= 0 ? 0.0D : progress / (double) oldTicks;
-            // 上界取 newTicks - 1：正好等于满进度会卡在「等结算」状态，下一次换卡也进不去推进分支
-            progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
-        });
+        processTicks.refresh(this, () -> Config.drygmyProcessTicks, (oldTicks, newTicks) ->
+                progress = ProcessTicks.scaleProgress(progress, oldTicks, newTicks));
     }
 
     /** 进度比例（0..1），进度箭头用。 */

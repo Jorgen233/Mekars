@@ -79,20 +79,9 @@ public final class SourceSlot extends BasicInventorySlot {
         this.onJarRemoved = onJarRemoved;
     }
 
-    /** 是不是附魔室用于叠加缓存容量的源罐：按 {@code mekars:enchanting_room_jars} 标签判定（含创造源罐）。 */
-    public static boolean isEnchantingRoomJar(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(SourceItems.ENCHANTING_ROOM_JARS);
-    }
-
     /** 槽里的物品能否提供魔源。 */
     public static boolean isSourceItem(ItemStack stack) {
         return !stack.isEmpty() && (CreativeSourceJar.is(stack) || getConversionValue(stack) > 0 || SourceJarContents.get(stack) > 0);
-    }
-
-    /** 离槽时需要通知的是不是「源罐类」容器（创造源罐、源罐标签物品或带储量的容器）。 */
-    private static boolean isSourceContainer(ItemStack stack) {
-        return !stack.isEmpty()
-                && (CreativeSourceJar.is(stack) || stack.is(SourceItems.JARS) || SourceJarContents.get(stack) > 0);
     }
 
     /**
@@ -127,15 +116,6 @@ public final class SourceSlot extends BasicInventorySlot {
         return BigInteger.ZERO;
     }
 
-    /** 把容器内的存量改写成 {@code amount}（就地改数据组件，物品本身保留）。 */
-    public void setJarAmount(int amount) {
-        if (current.isEmpty()) {
-            return;
-        }
-        SourceJarContents.set(current, amount);
-        onContentsChanged();
-    }
-
     /**
      * 把槽里的魔源搬进机器缓存。
      *
@@ -164,12 +144,12 @@ public final class SourceSlot extends BasicInventorySlot {
                 return NOTHING_FED;
             }
             // 抽空后空罐仍留在槽里，由玩家自己取回
-            if (moved >= jarAmount) {
-                setJarAmount(0);
-            } else {
-                setJarAmount(jarAmount - moved);
+            int taken = SourceJarContents.take(stack, moved);
+            if (taken <= 0) {
+                return NOTHING_FED;
             }
-            return current + moved;
+            onContentsChanged();
+            return current + taken;
         }
         int value = getConversionValue(stack);
         if (value > 0 && current + value <= capacity) {
@@ -182,7 +162,7 @@ public final class SourceSlot extends BasicInventorySlot {
     /** 玩家「拿走」走 {@code extractItem}，槽里的栈是被 shrink 掉的，不会经过 {@code setStackUnchecked}。 */
     @Override
     public ItemStack extractItem(int amount, Action action, AutomationType automationType) {
-        boolean wasJar = isSourceContainer(getStack());
+        boolean wasJar = SourceItems.isSourceContainer(getStack());
         ItemStack extracted = super.extractItem(amount, action, automationType);
         if (action.execute() && wasJar && !extracted.isEmpty()) {
             notifyJarRemoved(extracted);
@@ -194,7 +174,7 @@ public final class SourceSlot extends BasicInventorySlot {
     @Override
     public void setStackUnchecked(ItemStack stack) {
         ItemStack previous = getStack();
-        boolean wasJar = isSourceContainer(previous);
+        boolean wasJar = SourceItems.isSourceContainer(previous);
         super.setStackUnchecked(stack);
         if (wasJar && stack != previous) {
             notifyJarRemoved(previous);

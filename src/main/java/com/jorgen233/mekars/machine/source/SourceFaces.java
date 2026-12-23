@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.machine.source;
 
+import com.jorgen233.mekars.machine.SideConfigs;
 import mekanism.api.RelativeSide;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.component.TileComponentConfig;
@@ -80,9 +81,7 @@ public final class SourceFaces {
         }
         info.addSlotInfo(DataType.INPUT, INPUT_ONLY);
         info.setCanEject(false);
-        for (RelativeSide side : RelativeSide.values()) {
-            info.setDataType(DataType.INPUT, side);
-        }
+        SideConfigs.setAllSides(info, DataType.INPUT);
         return info;
     }
 
@@ -100,9 +99,7 @@ public final class SourceFaces {
         }
         info.addSlotInfo(DataType.OUTPUT, OUTPUT_ONLY);
         info.setCanEject(true);
-        for (RelativeSide side : RelativeSide.values()) {
-            info.setDataType(DataType.OUTPUT, side);
-        }
+        SideConfigs.setAllSides(info, DataType.OUTPUT);
         return info;
     }
 

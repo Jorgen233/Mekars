@@ -2,6 +2,7 @@ package com.jorgen233.mekars.machine.converter;
 
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
+import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.client.sound.MekarsMachineSound;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MachineItemState;
@@ -16,7 +17,6 @@ import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.recipes.ItemStackToItemStackRecipe;
@@ -169,18 +169,10 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
         // 能量：电力默认六个面都收（放下机器即可接电），能量升级在此之上按 Mek 公式放大
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energyConfig = configComponent.getConfig(TransmissionType.ENERGY);
-        if (energyConfig != null) {
-            for (RelativeSide side : RelativeSide.values()) {
-                energyConfig.setDataType(DataType.INPUT, side);
-            }
-        }
+        SideConfigs.setAllSides(energyConfig, DataType.INPUT);
         // 魔源：六面「输出 / 无」，默认全输出、自动弹出默认关
         SourceFaces.setupOutput(configComponent);
-        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
-            if (level != null) {
-                level.invalidateCapabilities(worldPosition);
-            }
-        });
+        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
     }
 
     // ------------------------------------------------------------------
@@ -417,12 +409,8 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
      * <p>各列已推进的进度按比例换算，装卡与卸卡都不清零。</p>
      */
     private void refreshProcessTicks() {
-        processTicks.refresh(this, () -> Config.converterProcessTicks, (oldTicks, newTicks) -> {
-            for (int i = 0; i < progress.length; i++) {
-                double done = oldTicks <= 0 ? 0.0D : progress[i] / (double) oldTicks;
-                progress[i] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
-            }
-        });
+        processTicks.refresh(this, () -> Config.converterProcessTicks, (oldTicks, newTicks) ->
+                ProcessTicks.scaleProgress(progress, oldTicks, newTicks));
     }
 
     // ------------------------------------------------------------------

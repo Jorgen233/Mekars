@@ -40,9 +40,7 @@ public class MekarsSourceJarItem extends ItemBlockMekanism<MekarsSourceJarBlock>
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        int capacity = tier.capacity();
-        int amount = Math.min(SourceJarContents.get(stack), capacity);
-        int percent = capacity <= 0 ? 0 : amount * 100 / capacity;
-        tooltip.add(Component.translatable("ars_nouveau.source_jar.fullness", percent));
+        int percent = SourceJarFullness.percent(SourceJarContents.get(stack), tier.capacity());
+        tooltip.add(Component.translatable(SourceJarFullness.FULLNESS_KEY, percent));
     }
 }

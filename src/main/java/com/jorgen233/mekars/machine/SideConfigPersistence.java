@@ -1,6 +1,5 @@
 package com.jorgen233.mekars.machine;
 
-import mekanism.api.RelativeSide;
 import mekanism.common.attachments.component.AttachedSideConfig;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismDataComponents;
@@ -37,14 +36,10 @@ public final class SideConfigPersistence {
         for (TransmissionType type : TransmissionType.values()) {
             ConfigInfo info = tile.getConfig().getConfig(type);
             if (info != null && attached.getConfig(type) != null) {
-                for (RelativeSide side : RelativeSide.values()) {
-                    info.setDataType(DataType.NONE, side);
-                }
+                SideConfigs.setAllSides(info, DataType.NONE);
             }
         }
     }
-
-    /** 从组件的放装入口直接取组件并重置（省掉调用方自己取组件）。 */
 
     private SideConfigPersistence() {
     }

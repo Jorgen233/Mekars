@@ -4,6 +4,7 @@ import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.client.sound.MekarsMachineSound;
 import com.jorgen233.mekars.machine.ISourceMachine;
+import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.MachineItemState;
 import com.jorgen233.mekars.machine.SideConfigPersistence;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
@@ -18,7 +19,6 @@ import com.jorgen233.mekars.registry.ModDataComponents;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.recipes.ItemStackToItemStackRecipe;
@@ -57,7 +57,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -194,18 +193,10 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
         }
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
-        if (energy != null) {
-            for (RelativeSide side : RelativeSide.values()) {
-                energy.setDataType(DataType.INPUT, side);
-            }
-        }
+        SideConfigs.setAllSides(energy, DataType.INPUT);
         // 魔源：与单方块灌注机同一套六面「接收 / 无」，默认全接收；面改动后让邻居重新询问 Ars 的源能力
         SourceFaces.setup(configComponent);
-        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
-            if (level != null) {
-                level.invalidateCapabilities(worldPosition);
-            }
-        });
+        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
     }
 
     // ------------------------------------------------------------------
@@ -340,12 +331,8 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
      * {@code MachineEnergyContainer} 自己按 Mek 公式重算。</p>
      */
     private void refreshProcessTicks() {
-        processTicks.refresh(this, () -> Config.imbuementProcessTicks, (oldTicks, newTicks) -> {
-            for (int i = 0; i < progress.length; i++) {
-                double done = oldTicks <= 0 ? 0.0D : progress[i] / (double) oldTicks;
-                progress[i] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
-            }
-        });
+        processTicks.refresh(this, () -> Config.imbuementProcessTicks, (oldTicks, newTicks) ->
+                ProcessTicks.scaleProgress(progress, oldTicks, newTicks));
     }
 
     // ------------------------------------------------------------------

@@ -6,6 +6,7 @@ import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusR
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
@@ -17,7 +18,6 @@ import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.RelativeSide;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
@@ -253,21 +253,13 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         }
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
-        if (energy != null) {
-            for (RelativeSide side : RelativeSide.values()) {
-                energy.setDataType(DataType.INPUT, side);
-            }
-        }
+        SideConfigs.setAllSides(energy, DataType.INPUT);
         // 弹出组件必须存在：TileEntityConfigurableMachine 每 tick 无条件 tickServer()，为 null 会 NPE
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
         // 魔源：六面「接收 / 无」，默认全接收；面被改动后要让邻居重新询问 Ars 的源能力
         SourceFaces.setup(configComponent);
-        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
-            if (level != null) {
-                level.invalidateCapabilities(worldPosition);
-            }
-        });
+        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
     }
 
     // ------------------------------------------------------------------
@@ -713,10 +705,7 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
             if (unitProgress == null) {
                 return;
             }
-            for (int unit = 0; unit < unitProgress.length; unit++) {
-                double done = oldTicks <= 0 ? 0.0D : unitProgress[unit] / (double) oldTicks;
-                unitProgress[unit] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
-            }
+            ProcessTicks.scaleProgress(unitProgress, oldTicks, newTicks);
         });
     }
 

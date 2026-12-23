@@ -85,7 +85,7 @@ public final class SourceCache {
         ItemStack stack = slot.getStack();
         long normal = baseCapacity.getAsLong();
         // 槽里也可能是魔源宝石等折算物品，只有真正的源罐才叠加罐容量
-        if (jarCapacityMode && SourceSlot.isEnchantingRoomJar(stack) && !CreativeSourceJar.is(stack)) {
+        if (jarCapacityMode && SourceItems.isEnchantingRoomJar(stack) && !CreativeSourceJar.is(stack)) {
             normal += Math.max(0, SourceJarTier.capacityOf(stack));
         }
         return CreativeSourceJar.lockedCapacity(stack, normal);
@@ -143,10 +143,8 @@ public final class SourceCache {
         if (now.isEmpty() && !CreativeSourceJar.is(removed)) {
             int overflow = source - capacityAfter;
             if (overflow > 0) {
-                int stored = SourceJarContents.get(removed);
-                int moved = Math.min(overflow, Math.max(0, SourceJarTier.capacityOf(removed) - stored));
+                int moved = SourceJarContents.add(removed, overflow);
                 if (moved > 0) {
-                    SourceJarContents.set(removed, stored + moved);
                     source -= moved;
                 }
             }

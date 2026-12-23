@@ -5,6 +5,7 @@ import com.hollingsworth.arsnouveau.api.source.ISpecialSourceProvider;
 import com.hollingsworth.arsnouveau.api.source.SourceManager;
 import com.hollingsworth.arsnouveau.common.capability.SourceStorage;
 import com.hollingsworth.nuggets.client.overlay.IWorldTooltipProvider;
+import com.jorgen233.mekars.machine.source.SourceStorages;
 import com.jorgen233.mekars.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -61,12 +62,7 @@ public class MekarsSourceJarTile extends AbstractSourceMachine implements IWorld
     @Override
     protected SourceStorage createDefaultStorage() {
         int capacity = tier.capacity();
-        return new SourceStorage(capacity, capacity) {
-            @Override
-            public void onContentsChanged() {
-                MekarsSourceJarTile.this.updateBlock();
-            }
-        };
+        return SourceStorages.create(capacity, this::updateBlock);
     }
 
     /**
@@ -103,8 +99,7 @@ public class MekarsSourceJarTile extends AbstractSourceMachine implements IWorld
     /** 准心 HUD（Ars 的 {@code GuiEntityInfoHUD}）沿用 Ars 源罐的百分比文本。 */
     @Override
     public void getTooltip(List<Component> tooltip) {
-        int capacity = Math.max(1, getMaxSource());
-        int amount = Math.min(Math.max(0, getSource()), capacity);
-        tooltip.add(Component.translatable("ars_nouveau.source_jar.fullness", amount * 100 / capacity));
+        tooltip.add(Component.translatable(SourceJarFullness.FULLNESS_KEY,
+                SourceJarFullness.percent(getSource(), getMaxSource())));
     }
 }

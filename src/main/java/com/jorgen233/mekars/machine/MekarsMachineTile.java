@@ -140,9 +140,4 @@ public abstract class MekarsMachineTile extends TileEntityConfigurableMachine im
     /** 魔源缓存上限（Config 驱动，至少为 1）。 */
     @Override
     public abstract int getSourceCapacity();
-
-    /** 判断某个方块实体是否为本模组机器。 */
-    protected static boolean isMachine(TileEntityMekanism tile) {
-        return tile instanceof MekarsMachineTile;
-    }
 }

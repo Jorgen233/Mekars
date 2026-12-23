@@ -3,6 +3,7 @@ package com.jorgen233.mekars.machine.drygmy;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
 import com.jorgen233.mekars.machine.source.SourceFaces;
@@ -216,26 +217,16 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
             // 魔源槽是 EXTRA：手动放取，自动化不碰
             itemConfig.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, false, List.<IInventorySlot>of(sourceSlot)));
             // 默认面配置照 Mek 工厂：右面 = 输出、后面 = 能量槽、底面 = 魔源槽，其余三面 = 输入
-            for (RelativeSide side : RelativeSide.values()) {
-                itemConfig.setDataType(DataType.INPUT, side);
-            }
+            SideConfigs.setAllSides(itemConfig, DataType.INPUT);
             itemConfig.setDataType(DataType.OUTPUT, RelativeSide.RIGHT);
             itemConfig.setDataType(DataType.ENERGY, RelativeSide.BACK);
             itemConfig.setDataType(DataType.EXTRA, RelativeSide.BOTTOM);
         }
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
-        if (energy != null) {
-            for (RelativeSide side : RelativeSide.values()) {
-                energy.setDataType(DataType.INPUT, side);
-            }
-        }
+        SideConfigs.setAllSides(energy, DataType.INPUT);
         SourceFaces.setup(configComponent);
-        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
-            if (level != null) {
-                level.invalidateCapabilities(worldPosition);
-            }
-        });
+        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
     }
@@ -568,14 +559,8 @@ public class DrygmySimulatorFactoryTile extends MekarsMachineTile implements ISo
     /** 按已装速度卡重算单槽所需 tick，并顺带刷新产量常数。 */
     private void refreshProcessTicks() {
         itemsPerCycle = Math.max(1, Config.drygmyLootPerCycle);
-        processTicks.refresh(this, () -> Config.drygmyProcessTicks, (oldTicks, newTicks) -> {
-            // 各槽按比例换算，装卡不会把已经跑的时间抹掉
-            for (int i = 0; i < progress.length; i++) {
-                double done = oldTicks <= 0 ? 0.0D : progress[i] / (double) oldTicks;
-                // 上界取 newTicks - 1：正好等于满进度会卡在「等结算」状态
-                progress[i] = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
-            }
-        });
+        processTicks.refresh(this, () -> Config.drygmyProcessTicks, (oldTicks, newTicks) ->
+                ProcessTicks.scaleProgress(progress, oldTicks, newTicks));
     }
 
     /** 第 {@code index} 槽的加工进度（tick）。 */

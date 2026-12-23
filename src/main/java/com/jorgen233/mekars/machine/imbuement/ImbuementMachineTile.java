@@ -3,6 +3,7 @@ package com.jorgen233.mekars.machine.imbuement;
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
 import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
+import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
@@ -15,7 +16,6 @@ import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.IContentsListener;
-import mekanism.api.RelativeSide;
 import mekanism.api.Upgrade;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.attachments.component.AttachedSideConfig;
@@ -185,18 +185,10 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
         configComponent.setupItemIOConfig(List.of(sourceSlot, inputSlot), List.of(outputSlot), energySlot, false);
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
         ConfigInfo energy = configComponent.getConfig(TransmissionType.ENERGY);
-        if (energy != null) {
-            for (RelativeSide side : RelativeSide.values()) {
-                energy.setDataType(DataType.INPUT, side);
-            }
-        }
+        SideConfigs.setAllSides(energy, DataType.INPUT);
         // 魔源：六面「接收 / 无」，默认全接收；面被改动后要让邻居重新询问 Ars 的源能力
         SourceFaces.setup(configComponent);
-        configComponent.addConfigChangeListener(SourceFaces.TYPE, side -> {
-            if (level != null) {
-                level.invalidateCapabilities(worldPosition);
-            }
-        });
+        SideConfigs.invalidateCapsOnSourceChange(configComponent, this);
         // 只把产物弹出，输入与基座槽的 MANUAL 谓词已经挡住自动化抽取
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
@@ -317,10 +309,8 @@ public class ImbuementMachineTile extends MekarsMachineTile implements ISourceCa
      * <p>单次耗电与缓存上限不在本类处理：{@link MachineEnergyContainer} 自己按 Mek 的能量公式重算。</p>
      */
     private void refreshProcessTicks() {
-        processTicks.refresh(this, () -> Config.imbuementProcessTicks, (oldTicks, newTicks) -> {
-            double done = oldTicks <= 0 ? 0.0D : progress / (double) oldTicks;
-            progress = Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
-        });
+        processTicks.refresh(this, () -> Config.imbuementProcessTicks, (oldTicks, newTicks) ->
+                progress = ProcessTicks.scaleProgress(progress, oldTicks, newTicks));
     }
 
     // ------------------------------------------------------------------

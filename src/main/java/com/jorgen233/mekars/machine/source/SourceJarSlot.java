@@ -35,13 +35,8 @@ public class SourceJarSlot extends BasicInventorySlot {
         // 取出（拿装满的罐）与插入（塞空罐）都放开，玩家与自动化一视同仁
         super((stack, automationType) -> true,
                 (stack, automationType) -> true,
-                SourceJarSlot::isJar,
+                SourceItems::isJar,
                 listener, x, y);
-    }
-
-    /** 物品是不是魔源罐（按标签判定，不看数据组件，空罐与装满的罐都算）。 */
-    public static boolean isJar(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(SourceItems.JARS);
     }
 
     /**
@@ -52,7 +47,7 @@ public class SourceJarSlot extends BasicInventorySlot {
      * @return 灌完之后机器剩余的魔源（没有罐子、罐子已满时原样返回）
      */
     public int fillFrom(int available, long gameTime) {
-        if (available <= 0 || isEmpty() || !isJar(current)) {
+        if (available <= 0 || isEmpty() || !SourceItems.isJar(current)) {
             return available;
         }
         int amount = SourceJarContents.get(current);
@@ -61,8 +56,11 @@ public class SourceJarSlot extends BasicInventorySlot {
         if (moved <= 0) {
             return available;
         }
-        SourceJarContents.set(current, amount + moved);
+        int added = SourceJarContents.add(current, moved);
+        if (added <= 0) {
+            return available;
+        }
         onContentsChanged();
-        return available - moved;
+        return available - added;
     }
 }

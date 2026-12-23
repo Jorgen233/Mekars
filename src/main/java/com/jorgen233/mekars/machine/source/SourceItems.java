@@ -48,6 +48,22 @@ public final class SourceItems {
     public static final TagKey<Item> ENCHANTING_ROOM_JARS = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "enchanting_room_jars"));
 
+    /** 物品是不是普通魔源罐（按标签判定，不看数据组件，空罐与装满的罐都算）。 */
+    public static boolean isJar(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(JARS);
+    }
+
+    /** 物品是不是附魔室用于叠加缓存容量的源罐（按标签判定，含创造源罐）。 */
+    public static boolean isEnchantingRoomJar(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(ENCHANTING_ROOM_JARS);
+    }
+
+    /** 离槽时需要通知的是不是「源罐类」容器（创造源罐、源罐标签物品或带储量的容器）。 */
+    public static boolean isSourceContainer(ItemStack stack) {
+        return !stack.isEmpty()
+                && (CreativeSourceJar.is(stack) || stack.is(JARS) || SourceJarContents.get(stack) > 0);
+    }
+
     /**
      * 配方查看器用的代表栈（每个物品一个）。
      *

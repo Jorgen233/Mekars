@@ -3,6 +3,7 @@ package com.jorgen233.mekars.machine.tick;
 import mekanism.api.Upgrade;
 import mekanism.common.tile.interfaces.IUpgradeTile;
 import mekanism.common.util.MekanismUtils;
+import net.minecraft.util.Mth;
 
 import java.util.function.BiConsumer;
 import java.util.function.IntSupplier;
@@ -72,6 +73,19 @@ public final class ProcessTicks {
         ticks = next;
         if (old != next) {
             onScale.accept(old, next);
+        }
+    }
+
+    /** 把单个进度按耗时变化等比例缩放，结果落在 {@code [0, newTicks - 1]}。 */
+    public static int scaleProgress(int progress, int oldTicks, int newTicks) {
+        double done = oldTicks <= 0 ? 0.0D : progress / (double) oldTicks;
+        return Mth.clamp((int) Math.round(done * newTicks), 0, newTicks - 1);
+    }
+
+    /** 把整组进度按耗时变化等比例缩放。 */
+    public static void scaleProgress(int[] progress, int oldTicks, int newTicks) {
+        for (int i = 0; i < progress.length; i++) {
+            progress[i] = scaleProgress(progress[i], oldTicks, newTicks);
         }
     }
 }

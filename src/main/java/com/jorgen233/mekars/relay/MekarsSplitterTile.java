@@ -2,6 +2,7 @@ package com.jorgen233.mekars.relay;
 
 import com.hollingsworth.arsnouveau.common.block.tile.RelaySplitterTile;
 import com.hollingsworth.arsnouveau.common.capability.SourceStorage;
+import com.jorgen233.mekars.machine.source.SourceStorages;
 import com.jorgen233.mekars.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,12 +29,7 @@ public class MekarsSplitterTile extends RelaySplitterTile implements IRelayTile 
     @Override
     protected SourceStorage createDefaultStorage() {
         int value = kind.value(tier);
-        return new SourceStorage(value, value, value) {
-            @Override
-            public void onContentsChanged() {
-                MekarsSplitterTile.this.updateBlock();
-            }
-        };
+        return SourceStorages.create(value, value, value, this::updateBlock);
     }
 
     @Override
