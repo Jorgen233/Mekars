@@ -1,7 +1,5 @@
 package com.jorgen233.mekars.client.jade;
 
-import com.jorgen233.mekars.MekArsMod;
-import com.jorgen233.mekars.sourcepipe.SourcePipeTile;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import snownee.jade.api.BlockAccessor;
@@ -20,27 +18,19 @@ public enum SourcePipeProgressProvider implements IBlockComponentProvider {
 
     INSTANCE;
 
-    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_pipe");
-
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         if (!SourcePipeServerData.supports(accessor.getBlockEntity())) {
             return;
         }
         CompoundTag data = accessor.getServerData();
-        if (!data.contains(SourcePipeServerData.SOURCE)) {
-            // 服务端还没回包（刚对准管道的第一帧）
-            return;
-        }
-        tooltip.add(SourceJarBarElement.of(
-                data.getInt(SourcePipeServerData.SOURCE),
-                data.getInt(SourcePipeServerData.CAPACITY),
-                accessor.showDetails()));
+        JadeSourceBar.addBar(tooltip, data, SourcePipeServerData.SOURCE, SourcePipeServerData.CAPACITY,
+                accessor.showDetails());
     }
 
     @Override
     public ResourceLocation getUid() {
-        return UID;
+        return SourcePipeServerData.UID;
     }
 
     @Override

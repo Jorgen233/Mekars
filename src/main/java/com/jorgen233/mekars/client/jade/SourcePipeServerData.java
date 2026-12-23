@@ -23,7 +23,7 @@ public enum SourcePipeServerData implements IServerDataProvider<BlockAccessor> {
 
     INSTANCE;
 
-    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_pipe");
+    public static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_pipe");
 
     static final String SOURCE = "Source";
     static final String CAPACITY = "Capacity";

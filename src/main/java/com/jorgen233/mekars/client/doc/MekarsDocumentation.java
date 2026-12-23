@@ -46,6 +46,7 @@ import java.util.function.Function;
 public final class MekarsDocumentation {
 
     private static final String ARS_NAMESPACE = "ars_nouveau";
+    private static final List<FactoryTier> ALL_FACTORY_TIERS = List.of(FactoryTier.values());
 
     /** 「魔源」分类里的排序值：Ars 自带条目用 0 / 100，这里远离它们。 */
     private static final int SORT_NUM_JARS = 7400;
@@ -102,7 +103,7 @@ public final class MekarsDocumentation {
             Item item = ModBlocks.getSourceJar(tier).asItem();
             builder.withIntroPageNoIncrement(
                             Component.translatable(MekArsMod.MODID + ".page." + tier.id()),
-                            Component.translatable(item.getDescriptionId()),
+                            itemName(item),
                             new ItemStack(item))
                     .withCraftingPages(item);
         }
@@ -120,7 +121,7 @@ public final class MekarsDocumentation {
             Item item = ModBlocks.getRelay(kind, tier).asItem();
             builder.withIntroPageNoIncrement(
                             relayPage(kind, tier),
-                            Component.translatable(item.getDescriptionId()),
+                            itemName(item),
                             new ItemStack(item))
                     .withCraftingPages(item);
         }
@@ -137,7 +138,7 @@ public final class MekarsDocumentation {
     private static Component relayPage(RelayKind kind, RelayTier tier) {
         MutableComponent text = Component.translatable(
                 "mekars.doc.relay.rate",
-                String.format(Locale.ROOT, "%,d", kind.value(tier)));
+                formatCount(kind.value(tier)));
 
         text.append("\n").append(Component.translatable(
                 kind == RelayKind.WARP ? "mekars.doc.relay.behavior_warp" : "mekars.doc.relay.behavior",
@@ -146,7 +147,7 @@ public final class MekarsDocumentation {
         if (kind != RelayKind.RELAY) {
             text.append("\n").append(Component.translatable(
                     "mekars.doc.relay.from",
-                    Component.translatable(ModBlocks.getRelay(RelayKind.RELAY, tier).asItem().getDescriptionId())));
+                    itemName(ModBlocks.getRelay(RelayKind.RELAY, tier).asItem())));
         }
 
         text.append("\n").append(Component.translatable("mekars.doc.relay.wrench"));
@@ -176,7 +177,7 @@ public final class MekarsDocumentation {
             Item item = ModBlocks.getSourcePipe(tier).asItem();
             builder.withIntroPageNoIncrement(
                             pipePage(tier),
-                            Component.translatable(item.getDescriptionId()),
+                            itemName(item),
                             new ItemStack(item))
                     .withCraftingPages(item);
         }
@@ -193,16 +194,16 @@ public final class MekarsDocumentation {
     private static Component pipePage(SourcePipeTier tier) {
         MutableComponent text = Component.translatable(
                 "mekars.doc.pipe.capacity",
-                String.format(Locale.ROOT, "%,d", tier.capacity()));
+                formatCount(tier.capacity()));
         text.append("\n").append(Component.translatable(
                 "mekars.doc.pipe.pull",
-                String.format(Locale.ROOT, "%,d", tier.pull()),
-                String.format(Locale.ROOT, "%,d", tier.pull() * 20)));
+                formatCount(tier.pull()),
+                formatCount(tier.pull() * 20)));
         if (tier != SourcePipeTier.BASIC) {
             text.append("\n").append(Component.translatable(
                     "mekars.doc.pipe.from",
-                    Component.translatable(ModBlocks.getSourcePipe(SourcePipeTier.values()[tier.ordinal() - 1])
-                            .asItem().getDescriptionId())));
+                    itemName(ModBlocks.getSourcePipe(SourcePipeTier.values()[tier.ordinal() - 1])
+                            .asItem())));
         }
         return text;
     }
@@ -219,7 +220,7 @@ public final class MekarsDocumentation {
                         .withSortNum(SORT_NUM_IMBUEMENT_MACHINE)
                         .withIntroPageNoIncrement(
                                 Component.translatable("mekars.doc.imbuement.intro"),
-                                Component.translatable(item.getDescriptionId()),
+                                itemName(item),
                                 new ItemStack(item))
                         .withTextPage(Component.translatable("mekars.doc.imbuement.selection"))
                         // 工作台版：配方 id 与物品 id 相同
@@ -232,24 +233,11 @@ public final class MekarsDocumentation {
 
     /** 四档灌注工厂：总览 + 四档一览 + 四张升级配方。 */
     private static void addImbuementFactoriesEntry(DocEntry machine) {
-        Item basic = ModBlocks.getImbuementFactory(FactoryTier.BASIC).asItem();
-        DocEntryBuilder builder = new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING,
-                "imbuement_factories")
-                .withIcon(basic)
-                .withSortNum(SORT_NUM_IMBUEMENT_FACTORIES)
-                .withIntroPageNoIncrement(
-                        Component.translatable("mekars.doc.imbuement.factory"),
-                        Component.translatable("mekars.page.imbuement_factories"),
-                        new ItemStack(basic))
-                .withTextPage(factoryTierLines("mekars.doc.imbuement.factory.line"));
-        for (FactoryTier tier : FactoryTier.values()) {
-            builder.withCraftingPages(ModBlocks.getImbuementFactory(tier).asItem());
-        }
-        DocEntry entry = Documentation.addPage(builder);
-        if (machine != null) {
-            entry.withRelation(machine.id());
-            machine.withRelation(entry.id());
-        }
+        addFactoriesEntry("imbuement_factories", ModBlocks.getImbuementFactory(FactoryTier.BASIC).asItem(),
+                SORT_NUM_IMBUEMENT_FACTORIES,
+                "mekars.doc.imbuement.factory", "mekars.page.imbuement_factories",
+                "mekars.doc.imbuement.factory.line",
+                tier -> ModBlocks.getImbuementFactory(tier).asItem(), machine, ALL_FACTORY_TIERS);
     }
 
     // ------------------------------------------------------------------
@@ -264,7 +252,7 @@ public final class MekarsDocumentation {
                         .withSortNum(SORT_NUM_REFINER_MACHINE)
                         .withIntroPageNoIncrement(
                                 Component.translatable("mekars.doc.refiner.intro"),
-                                Component.translatable(item.getDescriptionId()),
+                                itemName(item),
                                 new ItemStack(item))
                         .withTextPage(Component.translatable("mekars.doc.refiner.output"))
                         .withCraftingPages(item));
@@ -275,25 +263,12 @@ public final class MekarsDocumentation {
 
     /** 四档提炼工厂：总览 + 四档一览 + 四张升级配方。 */
     private static void addRefinerFactoriesEntry(DocEntry machine) {
-        Item basic = ModBlocks.getSourceConverterFactory(FactoryTier.BASIC).asItem();
-        DocEntryBuilder builder = new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING,
-                "source_converter_factories")
-                .withIcon(basic)
-                .withSortNum(SORT_NUM_REFINER_FACTORIES)
-                .withIntroPageNoIncrement(
-                        Component.translatable("mekars.doc.refiner.factory"),
-                        Component.translatable("mekars.page.source_converter_factories"),
-                        new ItemStack(basic))
-                .withTextPage(factoryTierLines("mekars.doc.refiner.factory.line",
-                        tier -> ModBlocks.getSourceConverterFactory(tier).asItem()));
-        for (FactoryTier tier : FactoryTier.values()) {
-            builder.withCraftingPages(ModBlocks.getSourceConverterFactory(tier).asItem());
-        }
-        DocEntry entry = Documentation.addPage(builder);
-        if (machine != null) {
-            entry.withRelation(machine.id());
-            machine.withRelation(entry.id());
-        }
+        addFactoriesEntry("source_converter_factories",
+                ModBlocks.getSourceConverterFactory(FactoryTier.BASIC).asItem(),
+                SORT_NUM_REFINER_FACTORIES,
+                "mekars.doc.refiner.factory", "mekars.page.source_converter_factories",
+                "mekars.doc.refiner.factory.line",
+                tier -> ModBlocks.getSourceConverterFactory(tier).asItem(), machine, ALL_FACTORY_TIERS);
     }
 
     // ------------------------------------------------------------------
@@ -308,7 +283,7 @@ public final class MekarsDocumentation {
                         .withSortNum(SORT_NUM_DRYGMY_MACHINE)
                         .withIntroPageNoIncrement(
                                 Component.translatable("mekars.doc.drygmy.intro"),
-                                Component.translatable(item.getDescriptionId()),
+                                itemName(item),
                                 new ItemStack(item))
                         .withTextPage(Component.translatable("mekars.doc.drygmy.power"))
                         .withCraftingPages(item));
@@ -318,25 +293,11 @@ public final class MekarsDocumentation {
 
     /** 四档德格米模拟工厂：总览 + 四档一览 + 四张升级配方。 */
     private static void addDrygmyFactoriesEntry(DocEntry machine) {
-        Item basic = ModBlocks.getDrygmyFactory(FactoryTier.BASIC).asItem();
-        DocEntryBuilder builder = new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING,
-                "drygmy_simulator_factories")
-                .withIcon(basic)
-                .withSortNum(SORT_NUM_DRYGMY_FACTORIES)
-                .withIntroPageNoIncrement(
-                        Component.translatable("mekars.doc.drygmy.factory"),
-                        Component.translatable("mekars.page.drygmy_simulator_factories"),
-                        new ItemStack(basic))
-                .withTextPage(factoryTierLines("mekars.doc.drygmy.factory.line",
-                        tier -> ModBlocks.getDrygmyFactory(tier).asItem()));
-        for (FactoryTier tier : FactoryTier.values()) {
-            builder.withCraftingPages(ModBlocks.getDrygmyFactory(tier).asItem());
-        }
-        DocEntry entry = Documentation.addPage(builder);
-        if (machine != null) {
-            entry.withRelation(machine.id());
-            machine.withRelation(entry.id());
-        }
+        addFactoriesEntry("drygmy_simulator_factories", ModBlocks.getDrygmyFactory(FactoryTier.BASIC).asItem(),
+                SORT_NUM_DRYGMY_FACTORIES,
+                "mekars.doc.drygmy.factory", "mekars.page.drygmy_simulator_factories",
+                "mekars.doc.drygmy.factory.line",
+                tier -> ModBlocks.getDrygmyFactory(tier).asItem(), machine, ALL_FACTORY_TIERS);
     }
 
     // ------------------------------------------------------------------
@@ -359,7 +320,7 @@ public final class MekarsDocumentation {
                                         Component.translatable("mekars.doc.enchanting.slot.input"),
                                         Component.translatable("mekars.doc.enchanting.slot.extra"),
                                         Component.translatable("mekars.doc.enchanting.slot.output")),
-                                Component.translatable(item.getDescriptionId()),
+                                itemName(item),
                                 new ItemStack(item))
                         .withTextPage(Component.translatable("mekars.doc.enchanting.automation"))
                         // 工作台版：配方 id 与物品 id 相同
@@ -372,25 +333,37 @@ public final class MekarsDocumentation {
 
     /** 四档附魔工厂：总览 + 四档一览 + 四张升级配方。 */
     private static void addEnchantingFactoriesEntry(DocEntry room) {
-        Item basic = ModBlocks.getSourceEnchantingFactory(FactoryTier.BASIC).asItem();
-        DocEntryBuilder builder = new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING,
-                "source_enchanting_factories")
+        addFactoriesEntry("source_enchanting_factories",
+                ModBlocks.getSourceEnchantingFactory(FactoryTier.BASIC).asItem(),
+                SORT_NUM_ENCHANTING_FACTORIES,
+                "mekars.doc.enchanting.factory", "mekars.page.source_enchanting_factories",
+                "mekars.doc.enchanting.factory.line",
+                tier -> ModBlocks.getSourceEnchantingFactory(tier).asItem(), room,
+                ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS);
+    }
+
+    /** 四档工厂条目的公共骨架：总览介绍、四档一览页、各档升级配方页与双向关系。 */
+    private static void addFactoriesEntry(
+            String entryId, Item basic, int sortNum,
+            String introKey, String pageTitleKey, String lineKey,
+            Function<FactoryTier, ? extends Item> itemForTier,
+            DocEntry machine, List<FactoryTier> tiers) {
+        DocEntryBuilder builder = new DocEntryBuilder(MekArsMod.MODID, DocumentationRegistry.CRAFTING, entryId)
                 .withIcon(basic)
-                .withSortNum(SORT_NUM_ENCHANTING_FACTORIES)
+                .withSortNum(sortNum)
                 .withIntroPageNoIncrement(
-                        Component.translatable("mekars.doc.enchanting.factory"),
-                        Component.translatable("mekars.page.source_enchanting_factories"),
+                        Component.translatable(introKey),
+                        Component.translatable(pageTitleKey),
                         new ItemStack(basic))
-                .withTextPage(factoryTierLines("mekars.doc.enchanting.factory.line",
-                        tier -> ModBlocks.getSourceEnchantingFactory(tier).asItem()));
-        for (FactoryTier tier : ModBlockTypes.SOURCE_ENCHANTING_FACTORY_TIERS) {
+                .withTextPage(factoryTierLines(lineKey, itemForTier));
+        for (FactoryTier tier : tiers) {
             // 升级配方是工作台形状配方，配方 id 与物品 id 相同
-            builder.withCraftingPages(ModBlocks.getSourceEnchantingFactory(tier).asItem());
+            builder.withCraftingPages(itemForTier.apply(tier).asItem());
         }
         DocEntry entry = Documentation.addPage(builder);
-        if (room != null) {
-            entry.withRelation(room.id());
-            room.withRelation(entry.id());
+        if (machine != null) {
+            entry.withRelation(machine.id());
+            machine.withRelation(entry.id());
         }
     }
 
@@ -400,7 +373,7 @@ public final class MekarsDocumentation {
      * <p>四行挤在同一页（页高只够这么几行），行与行之间用换行分隔。灌注与附魔各用自己的
      * {@code ...factory.line} 键，只差量词（「条灌注配方」/「个附魔配方」）。</p>
      */
-    private static Component factoryTierLines(String lineKey, Function<FactoryTier, Item> items) {
+    private static Component factoryTierLines(String lineKey, Function<FactoryTier, ? extends Item> items) {
         MutableComponent text = Component.empty();
         FactoryTier[] tiers = FactoryTier.values();
         for (int i = 0; i < tiers.length; i++) {
@@ -408,14 +381,18 @@ public final class MekarsDocumentation {
                 text.append("\n");
             }
             text.append(Component.translatable(lineKey,
-                    Component.translatable(items.apply(tiers[i]).getDescriptionId()),
+                    itemName(items.apply(tiers[i])),
                     tiers[i].processes));
         }
         return text;
     }
 
-    private static Component factoryTierLines(String lineKey) {
-        return factoryTierLines(lineKey, tier -> ModBlocks.getImbuementFactory(tier).asItem());
+    private static Component itemName(Item item) {
+        return Component.translatable(item.getDescriptionId());
+    }
+
+    private static String formatCount(long value) {
+        return String.format(Locale.ROOT, "%,d", value);
     }
 
     private static ResourceLocation rl(String path) {

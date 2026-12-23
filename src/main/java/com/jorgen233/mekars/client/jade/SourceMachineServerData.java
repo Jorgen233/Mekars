@@ -39,7 +39,7 @@ public enum SourceMachineServerData implements IServerDataProvider<BlockAccessor
 
     INSTANCE;
 
-    private static final ResourceLocation UID =
+    public static final ResourceLocation UID =
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_machine");
 
     static final String SOURCE = "Source";

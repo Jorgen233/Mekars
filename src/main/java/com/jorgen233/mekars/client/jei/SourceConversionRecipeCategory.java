@@ -1,8 +1,6 @@
 package com.jorgen233.mekars.client.jei;
 
 import com.jorgen233.mekars.MekArsMod;
-import com.jorgen233.mekars.client.SourceFormat;
-import com.jorgen233.mekars.client.SourceVisuals;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Channel;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.gui.GuiUtils.TilingDirection;
@@ -17,9 +15,6 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -65,8 +60,6 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     /** 输入槽（JEI 槽坐标 = 物品位置，槽底纹从 -1 开始画）。 */
     private static final int INPUT_X = 21;
     private static final int INPUT_Y = 24;
-    private static final int SLOT_SIZE = 18;
-    private static final int SLOT_OFFSET = -1;
 
     /** 白色长箭头（{@code ProgressType.LARGE_RIGHT}，48×8，贴图三行：空 / 填充 / 警告填充）。 */
     private static final int ARROW_X = 64;
@@ -85,13 +78,6 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     private static final int ORIGIN_Y = HEIGHT - 10;
     private static final int TEXT_COLOR = 0x404040;
 
-    /** 箭头的循环填充周期：1 秒走满一圈。 */
-    private static final long ARROW_CYCLE_MS = 1000L;
-
-    private static final ResourceLocation ARROW_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/progress/large_right.png");
-    private static final ResourceLocation SLOT_INPUT =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/input.png");
     /** 蓝框表的底纹（9 宫格，边宽 2）。 */
     private static final ResourceLocation GAUGE_FRAME =
             ResourceLocation.fromNamespaceAndPath("mekanism", "gui/gauge/blue.png");
@@ -105,8 +91,6 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     /** 直接转化页：箭头始终满格，且不会画出来源文字（配方渠道为 FIXED）。 */
     private final boolean directConversion;
     private final IDrawable inputSlot;
-    @Nullable
-    private TextureAtlasSprite manaSprite;
 
     public SourceConversionRecipeCategory(IGuiHelper helper, RecipeType<SourceConversionJeiRecipe> recipeType,
                                           Component title, ItemStack iconStack, boolean directConversion) {
@@ -114,10 +98,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
         this.title = title;
         this.icon = helper.createDrawableItemStack(iconStack);
         this.directConversion = directConversion;
-        // 18×18 的槽贴图必须显式声明尺寸，否则 JEI 按 256×256 图集算 UV，只会采到左上角几个像素
-        this.inputSlot = helper.drawableBuilder(SLOT_INPUT, 0, 0, SLOT_SIZE, SLOT_SIZE)
-                .setTextureSize(SLOT_SIZE, SLOT_SIZE)
-                .build();
+        this.inputSlot = JeiDrawables.slot(helper, JeiDrawables.SLOT_INPUT);
     }
 
     @NotNull
@@ -171,7 +152,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceConversionJeiRecipe recipe,
                           @NotNull IFocusGroup focuses) {
         builder.addInputSlot(INPUT_X, INPUT_Y)
-                .setBackground(inputSlot, SLOT_OFFSET, SLOT_OFFSET)
+                .setBackground(inputSlot, JeiDrawables.SLOT_OFFSET, JeiDrawables.SLOT_OFFSET)
                 .addItemStacks(recipe.inputs());
     }
 
@@ -209,49 +190,26 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
                 GAUGE_X, GAUGE_Y, GAUGE_WIDTH + 2, GAUGE_HEIGHT + 2);
         // 平铺的 y 起点永远是被填区域的底边，所以从内腔底部往上铺
         GuiUtils.drawTiledSprite(graphics, GAUGE_X + 1, GAUGE_Y + 1 + GAUGE_HEIGHT, 0,
-                GAUGE_WIDTH, GAUGE_HEIGHT, manaSprite(), 16, 16, 0, TilingDirection.UP_RIGHT);
+                GAUGE_WIDTH, GAUGE_HEIGHT, JeiDrawables.manaSprite(), 16, 16, 0, TilingDirection.UP_RIGHT);
         graphics.blit(GAUGE_OVERLAY, GAUGE_X + 1, GAUGE_Y + 1, 0.0F, 0.0F,
                 GAUGE_WIDTH, GAUGE_HEIGHT, GAUGE_WIDTH, GAUGE_HEIGHT);
     }
 
-    private TextureAtlasSprite manaSprite() {
-        if (manaSprite == null) {
-            manaSprite = Minecraft.getInstance()
-                    .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-                    .apply(SourceVisuals.MANA_STILL);
-        }
-        return manaSprite;
-    }
-
     /** 白色长箭头：先画空箭头，再按比例把填充行贴上去；直接转化页始终满格，提炼页按时间循环。 */
     private void drawArrow(GuiGraphics graphics) {
-        graphics.blit(ARROW_TEXTURE, ARROW_X, ARROW_Y, 0.0F, 0.0F,
-                ARROW_WIDTH, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT * 3);
-        int filled = (int) ((directConversion ? 1.0F : arrowProgress()) * ARROW_WIDTH);
-        if (filled > 0) {
-            graphics.blit(ARROW_TEXTURE, ARROW_X, ARROW_Y, 0.0F, (float) ARROW_HEIGHT,
-                    filled, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT * 3);
-        }
-    }
-
-    private static float arrowProgress() {
-        return (System.currentTimeMillis() % ARROW_CYCLE_MS) / (float) ARROW_CYCLE_MS;
+        JeiDrawables.drawArrow(graphics, JeiDrawables.ARROW_LARGE_RIGHT, ARROW_X, ARROW_Y,
+                ARROW_WIDTH, ARROW_HEIGHT,
+                directConversion ? 1.0F : JeiDrawables.cycleProgress());
     }
 
     /** 悬停魔源表时给出折算值：默认显示缩写，按住 SHIFT 显示精确整数。 */
     @Override
     public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull SourceConversionJeiRecipe recipe,
                            @NotNull IRecipeSlotsView slots, double mouseX, double mouseY) {
-        if (recipe.source().signum() > 0 && isOver(mouseX, mouseY, GAUGE_X, GAUGE_Y, GAUGE_WIDTH + 2, GAUGE_HEIGHT + 2)) {
-            if (Screen.hasShiftDown()) {
-                tooltip.add(Component.translatable("mekars.jei.source", recipe.source().toString()));
-            } else {
-                tooltip.add(Component.translatable("mekars.jei.source", SourceFormat.of(recipe.source())));
-            }
+        if (recipe.source().signum() > 0
+                && JeiDrawables.isOver(mouseX, mouseY, GAUGE_X, GAUGE_Y, GAUGE_WIDTH + 2, GAUGE_HEIGHT + 2)) {
+            tooltip.add(Component.translatable("mekars.jei.source",
+                    JeiDrawables.tooltipNumber(recipe.source())));
         }
-    }
-
-    private static boolean isOver(double mouseX, double mouseY, int x, int y, int width, int height) {
-        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
 }

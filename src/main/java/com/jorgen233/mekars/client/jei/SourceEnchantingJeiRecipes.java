@@ -8,14 +8,12 @@ import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantingApparatusR
 import com.hollingsworth.arsnouveau.common.crafting.recipes.EnchantmentRecipe;
 import com.hollingsworth.arsnouveau.common.items.data.ArmorPerkHolder;
 import com.hollingsworth.arsnouveau.setup.registry.DataComponentRegistry;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -36,16 +34,16 @@ import java.util.List;
  */
 final class SourceEnchantingJeiRecipes {
 
-    private static final Comparator<SourceEnchantingJeiRecipe> ORDER = Comparator
-            .comparing((SourceEnchantingJeiRecipe recipe) -> itemKey(recipe.outputs()))
-            .thenComparing(recipe -> recipe.id().toString());
+    private static final Comparator<SourceEnchantingJeiRecipe> ORDER =
+            JeiRecipeSnapshots.byOutputThenId(
+                    recipe -> JeiRecipeSnapshots.itemKey(recipe.outputs()),
+                    SourceEnchantingJeiRecipe::id);
 
     /** 魔法盔甲的最高阶：0 是刚做出来的一阶，2 是 Ars 与元素盔甲能达到的顶阶。 */
     private static final int MAX_ARMOR_TIER = 2;
 
     static List<SourceEnchantingJeiRecipe> collect() {
-        Minecraft minecraft = Minecraft.getInstance();
-        Level level = minecraft.level;
+        Level level = JeiRecipeSnapshots.currentLevel();
         if (level == null) {
             return List.of();
         }
@@ -73,12 +71,10 @@ final class SourceEnchantingJeiRecipes {
     private static void snapshotAll(Level level, ResourceLocation id, EnchantingApparatusRecipe recipe,
                                     List<SourceEnchantingJeiRecipe> out) {
         // 防御：本机每单元只有 8 个基座槽。基座更多的配方做不出来，截断成 8 个画出来只会误导玩家。
-        if (recipe.pedestalItems().size() > SourceEnchantingJeiRecipe.MAX_PEDESTALS) {
-            return;
-        }
         // 0 基座是合法配方（例如原版法术感测器）；只有声明了基座却解析不出候选时才跳过。
-        List<List<ItemStack>> pedestals = pedestals(recipe);
-        if (pedestals.size() != recipe.pedestalItems().size()) {
+        List<List<ItemStack>> pedestals = JeiRecipeSnapshots.pedestals(
+                recipe.pedestalItems(), SourceEnchantingJeiRecipe.MAX_PEDESTALS);
+        if (pedestals == null || pedestals.size() != recipe.pedestalItems().size()) {
             return;
         }
         if (recipe instanceof ArmorUpgradeRecipe armor) {
@@ -205,7 +201,7 @@ final class SourceEnchantingJeiRecipes {
      */
     private static List<ItemStack> reagentFor(Level level, EnchantingApparatusRecipe recipe,
                                              List<List<ItemStack>> pedestals) {
-        List<ItemStack> raw = representatives(recipe.reagent());
+        List<ItemStack> raw = JeiRecipeSnapshots.representatives(recipe.reagent());
         if (raw.isEmpty()) {
             return List.of();
         }
@@ -245,42 +241,6 @@ final class SourceEnchantingJeiRecipes {
             stacks.add(candidates.getFirst().copy());
         }
         return stacks;
-    }
-
-    private static List<List<ItemStack>> pedestals(EnchantingApparatusRecipe recipe) {
-        List<List<ItemStack>> pedestals = new ArrayList<>();
-        for (Ingredient ingredient : recipe.pedestalItems()) {
-            if (pedestals.size() >= SourceEnchantingJeiRecipe.MAX_PEDESTALS) {
-                break;
-            }
-            List<ItemStack> stacks = representatives(ingredient);
-            if (!stacks.isEmpty()) {
-                pedestals.add(stacks);
-            }
-        }
-        return pedestals;
-    }
-
-    /** ingredient 的全部候选物品，过滤空栈。 */
-    private static List<ItemStack> representatives(Ingredient ingredient) {
-        if (ingredient == null || ingredient.isEmpty()) {
-            return List.of();
-        }
-        List<ItemStack> stacks = new ArrayList<>();
-        for (ItemStack stack : ingredient.getItems()) {
-            if (!stack.isEmpty()) {
-                stacks.add(stack.copy());
-            }
-        }
-        return stacks;
-    }
-
-    private static String itemKey(List<ItemStack> stacks) {
-        if (stacks.isEmpty() || stacks.getFirst().isEmpty()) {
-            return "";
-        }
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stacks.getFirst().getItem());
-        return id == null ? "" : id.toString();
     }
 
     private SourceEnchantingJeiRecipes() {

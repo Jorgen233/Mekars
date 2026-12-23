@@ -1,8 +1,6 @@
 package com.jorgen233.mekars.client.jei;
 
 import com.jorgen233.mekars.MekArsMod;
-import com.jorgen233.mekars.client.SourceFormat;
-import com.jorgen233.mekars.client.SourceVisuals;
 import com.jorgen233.mekars.machine.source.SourceItems;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.client.gui.GuiUtils;
@@ -18,15 +16,11 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,9 +51,9 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
 
     private static final int WIDTH = 176;
     private static final int HEIGHT = 88;
-    private static final int SLOT_SIZE = 18;
+    private static final int SLOT_SIZE = JeiDrawables.SLOT_SIZE;
     /** JEI 的槽坐标是「物品位置」，18×18 槽底要从 -1 开始画。 */
-    private static final int SLOT_OFFSET = -1;
+    private static final int SLOT_OFFSET = JeiDrawables.SLOT_OFFSET;
 
     /** 左侧竖向魔源条。 */
     private static final int BAR_X = 7;
@@ -92,7 +86,6 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     private static final int ARROW_Y = 61;
     private static final int ARROW_WIDTH = 32;
     private static final int ARROW_HEIGHT = 8;
-    private static final long ARROW_CYCLE_MS = 1000L;
 
     /** 右下角「来源」文本的基线。 */
     private static final int ORIGIN_Y = 78;
@@ -100,48 +93,20 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     /** 附魔说明用固定暗红，避免被附魔名自带的样式盖住。 */
     private static final int NOTE_COLOR = 0x961818;
 
-    private static final ResourceLocation ARROW_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/progress/right.png");
-    private static final ResourceLocation BAR_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/bar/base.png");
-    private static final ResourceLocation ENERGY_FILL =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/bar/vertical_power.png");
-    private static final ResourceLocation SLOT_INPUT =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/input.png");
-    private static final ResourceLocation SLOT_OUTPUT =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/output.png");
-    private static final ResourceLocation SLOT_INPUT_2 =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/input_2.png");
-    private static final ResourceLocation SLOT_EXTRA =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/extra.png");
-    private static final ResourceLocation SLOT_POWER =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/power.png");
-    private static final ResourceLocation SLOT_OVERLAY_POWER =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/slot/overlay_power.png");
-
     private final IDrawable icon;
     private final IDrawable inputSlot;
     private final IDrawable outputSlot;
     private final IDrawable input2Slot;
     private final IDrawable extraSlot;
     private final IDrawable powerSlot;
-    @Nullable
-    private TextureAtlasSprite manaSprite;
 
     public SourceEnchantingRecipeCategory(IGuiHelper helper) {
         this.icon = helper.createDrawableItemStack(new ItemStack(ModBlocks.SOURCE_ENCHANTING_ROOM.get()));
-        this.inputSlot = slotDrawable(helper, SLOT_INPUT);
-        this.outputSlot = slotDrawable(helper, SLOT_OUTPUT);
-        this.input2Slot = slotDrawable(helper, SLOT_INPUT_2);
-        this.extraSlot = slotDrawable(helper, SLOT_EXTRA);
-        this.powerSlot = slotDrawable(helper, SLOT_POWER);
-    }
-
-    /** 取一张 18×18 的 Mek 槽贴图（必须显式声明贴图尺寸，否则 JEI 按 256×256 算 UV）。 */
-    private static IDrawable slotDrawable(IGuiHelper helper, ResourceLocation texture) {
-        return helper.drawableBuilder(texture, 0, 0, SLOT_SIZE, SLOT_SIZE)
-                .setTextureSize(SLOT_SIZE, SLOT_SIZE)
-                .build();
+        this.inputSlot = JeiDrawables.slot(helper, JeiDrawables.SLOT_INPUT);
+        this.outputSlot = JeiDrawables.slot(helper, JeiDrawables.SLOT_OUTPUT);
+        this.input2Slot = JeiDrawables.slot(helper, JeiDrawables.SLOT_INPUT_2);
+        this.extraSlot = JeiDrawables.slot(helper, JeiDrawables.SLOT_EXTRA);
+        this.powerSlot = JeiDrawables.slot(helper, JeiDrawables.SLOT_POWER);
     }
 
     @NotNull
@@ -256,18 +221,20 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
                      @NotNull GuiGraphics graphics, double mouseX, double mouseY) {
         // 魔源条：只有配方需要魔源时才画
         if (recipe.sourceCost() > 0) {
-            GuiUtils.renderExtendedTexture(graphics, BAR_TEXTURE, 2, 2, BAR_X, BAR_Y, BAR_WIDTH + 2, BAR_HEIGHT + 2);
+            GuiUtils.renderExtendedTexture(graphics, JeiDrawables.BAR_BASE, 2, 2, BAR_X, BAR_Y,
+                    BAR_WIDTH + 2, BAR_HEIGHT + 2);
             drawMana(graphics, BAR_X + 1, BAR_Y + 1);
         }
         // 能量条 + 不可交互的电力槽
-        GuiUtils.renderExtendedTexture(graphics, BAR_TEXTURE, 2, 2, ENERGY_BAR_X, ENERGY_BAR_Y,
+        GuiUtils.renderExtendedTexture(graphics, JeiDrawables.BAR_BASE, 2, 2, ENERGY_BAR_X, ENERGY_BAR_Y,
                 BAR_WIDTH + 2, BAR_HEIGHT + 2);
-        graphics.blit(ENERGY_FILL, ENERGY_BAR_X + 1, ENERGY_BAR_Y + 1, 0, 0,
+        graphics.blit(JeiDrawables.ENERGY_FILL, ENERGY_BAR_X + 1, ENERGY_BAR_Y + 1, 0, 0,
                 BAR_WIDTH, BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT);
         powerSlot.draw(graphics, POWER_SLOT_X + SLOT_OFFSET, POWER_SLOT_Y + SLOT_OFFSET);
-        graphics.blit(SLOT_OVERLAY_POWER, POWER_SLOT_X + SLOT_OFFSET, POWER_SLOT_Y + SLOT_OFFSET, 0, 0,
+        graphics.blit(JeiDrawables.SLOT_OVERLAY_POWER, POWER_SLOT_X + SLOT_OFFSET, POWER_SLOT_Y + SLOT_OFFSET, 0, 0,
                 SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE);
-        drawArrow(graphics);
+        JeiDrawables.drawArrow(graphics, JeiDrawables.ARROW_RIGHT, ARROW_X, ARROW_Y,
+                ARROW_WIDTH, ARROW_HEIGHT, JeiDrawables.cycleProgress());
         // 文本：右下「来源」（按配方所属类别）、左上说明（附魔名 / 盔甲阶数）。末尾 false = 关阴影：
         // 5 参的 drawString 默认带投影，原版像素字体压在浅色 JEI 背景上会糊成一团
         var font = Minecraft.getInstance().font;
@@ -282,46 +249,17 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     /** 把魔源贴图平铺进条的内部；{@code drawTiledSprite} 从 y 起点向上铺，所以起点给底边。 */
     private void drawMana(GuiGraphics graphics, int x, int y) {
         GuiUtils.drawTiledSprite(graphics, x, y + BAR_HEIGHT, 0, BAR_WIDTH, BAR_HEIGHT,
-                manaSprite(), 16, 16, 0, TilingDirection.UP_RIGHT);
-    }
-
-    private TextureAtlasSprite manaSprite() {
-        if (manaSprite == null) {
-            manaSprite = Minecraft.getInstance()
-                    .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-                    .apply(SourceVisuals.MANA_STILL);
-        }
-        return manaSprite;
-    }
-
-    /** Mek 的进度箭头：先画空箭头，再按时间比例把填充行贴上去，循环 0→1。 */
-    private static void drawArrow(GuiGraphics graphics) {
-        graphics.blit(ARROW_TEXTURE, ARROW_X, ARROW_Y, 0.0F, 0.0F,
-                ARROW_WIDTH, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT * 3);
-        int filled = (int) (arrowProgress() * ARROW_WIDTH);
-        if (filled > 0) {
-            graphics.blit(ARROW_TEXTURE, ARROW_X, ARROW_Y, 0.0F, (float) ARROW_HEIGHT,
-                    filled, ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT * 3);
-        }
-    }
-
-    private static float arrowProgress() {
-        return (System.currentTimeMillis() % ARROW_CYCLE_MS) / (float) ARROW_CYCLE_MS;
+                JeiDrawables.manaSprite(), 16, 16, 0, TilingDirection.UP_RIGHT);
     }
 
     /** 悬停左侧魔源条时给出一条配方的魔源消耗：默认显示缩写，按住 SHIFT 显示精确整数。 */
     @Override
     public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull SourceEnchantingJeiRecipe recipe,
                            @NotNull IRecipeSlotsView slots, double mouseX, double mouseY) {
-        if (recipe.sourceCost() > 0 && isOver(mouseX, mouseY, BAR_X - 2, BAR_Y, BAR_WIDTH + 4, BAR_HEIGHT)) {
-            String cost = Screen.hasShiftDown()
-                    ? Integer.toString(recipe.sourceCost())
-                    : SourceFormat.of(recipe.sourceCost());
-            tooltip.add(Component.translatable("mekars.jei.enchanting.source", cost));
+        if (recipe.sourceCost() > 0
+                && JeiDrawables.isOver(mouseX, mouseY, BAR_X - 2, BAR_Y, BAR_WIDTH + 4, BAR_HEIGHT)) {
+            tooltip.add(Component.translatable("mekars.jei.enchanting.source",
+                    JeiDrawables.tooltipNumber(recipe.sourceCost())));
         }
-    }
-
-    private static boolean isOver(double mouseX, double mouseY, int x, int y, int width, int height) {
-        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
 }

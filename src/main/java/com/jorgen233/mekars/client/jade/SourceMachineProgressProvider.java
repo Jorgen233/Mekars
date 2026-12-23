@@ -1,6 +1,5 @@
 package com.jorgen233.mekars.client.jade;
 
-import com.jorgen233.mekars.MekArsMod;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -29,9 +28,6 @@ public enum SourceMachineProgressProvider implements IBlockComponentProvider {
 
     INSTANCE;
 
-    private static final ResourceLocation UID =
-            ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_machine");
-
     /** Mek 的 FE 行是 0、Jade 的物品列表是 1000：取中间值，保证三行按「电力 → 魔源 → 附加行」排。 */
     private static final int PRIORITY = 500;
 
@@ -42,15 +38,11 @@ public enum SourceMachineProgressProvider implements IBlockComponentProvider {
             return;
         }
         CompoundTag data = accessor.getServerData();
-        if (!data.contains(SourceMachineServerData.SOURCE)) {
+        if (!JadeSourceBar.addBar(tooltip, data, SourceMachineServerData.SOURCE, SourceMachineServerData.CAPACITY,
+                accessor.showDetails())) {
             // 服务端还没回包（刚对准方块的第一帧）
             return;
         }
-
-        tooltip.add(SourceJarBarElement.of(
-                data.getInt(SourceMachineServerData.SOURCE),
-                data.getInt(SourceMachineServerData.CAPACITY),
-                accessor.showDetails()));
 
         if (data.contains(SourceMachineServerData.RECIPE_OUTPUT)) {
             ItemStack output = ItemStack.parseOptional(
@@ -69,7 +61,7 @@ public enum SourceMachineProgressProvider implements IBlockComponentProvider {
 
     @Override
     public ResourceLocation getUid() {
-        return UID;
+        return SourceMachineServerData.UID;
     }
 
     @Override
