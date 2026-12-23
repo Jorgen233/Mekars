@@ -7,6 +7,7 @@ import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceConsumerTile;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.SideConfigs;
+import com.jorgen233.mekars.machine.config.MekarsConfigData;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
@@ -1141,41 +1142,38 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     // ------------------------------------------------------------------
 
     /**
-     * 取配置卡：在 Mek 的侧配置 / 弹出 / 红石 / 频率等数据之外补上附魔机器自己的三个设置。
+     * 取配置卡：把附魔机器自己的三个设置写进通用配置数据。
      * 物品、进度、魔源和派生锁定标记不属于配置，不写入卡中。
      */
     @Override
-    public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
-        CompoundTag data = super.getConfigurationData(provider, player);
-        data.putBoolean(NBT_LOCK_ENABLED, lockEnabled);
-        data.putInt(NBT_ACTIVE_SLOTS, activeSlotCount);
-        data.putInt(NBT_STACK_LIMIT, getStackLimit());
-        return data;
+    public void writeMekarsConfig(MekarsConfigData data, Player player) {
+        data.setEnchantLockEnabled(lockEnabled);
+        data.setEnchantActiveSlots(activeSlotCount);
+        data.setEnchantStackLimit(getStackLimit());
     }
 
     /**
-     * 用配置卡：先让 Mek 写回原有设置，再应用卡里的锁定开关、激活数量与堆叠档位。
+     * 用配置卡：应用卡里的锁定开关、激活数量与堆叠档位。
      *
-     * <p>缺少自定义字段的旧卡不改对应设置。新数量小于目标当前可用数量时，先把新停用格里
+     * <p>卡里缺少某项设置时保持目标当前值。新数量小于目标当前可用数量时，先把新停用格里
      * 的物品退回操作玩家；堆叠档位降低时，再把红格与黄格超出新上限的部分退回玩家。</p>
      */
     @Override
-    public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
-        super.setConfigurationData(provider, player, data);
-        boolean hasLock = data.contains(NBT_LOCK_ENABLED, Tag.TAG_BYTE);
-        boolean hasCount = data.contains(NBT_ACTIVE_SLOTS, Tag.TAG_INT);
-        boolean hasStack = data.contains(NBT_STACK_LIMIT, Tag.TAG_INT);
-        if ((!hasLock && !hasCount && !hasStack) || !(player instanceof ServerPlayer serverPlayer)) {
+    public void applyMekarsConfig(MekarsConfigData data, @Nullable ServerPlayer player) {
+        boolean hasLock = data.hasEnchantLockEnabled();
+        boolean hasCount = data.hasEnchantActiveSlots();
+        boolean hasStack = data.hasEnchantStackLimit();
+        if ((!hasLock && !hasCount && !hasStack) || player == null) {
             return;
         }
-        boolean desiredLock = hasLock ? data.getBoolean(NBT_LOCK_ENABLED) : lockEnabled;
+        boolean desiredLock = hasLock ? data.getEnchantLockEnabled() : lockEnabled;
         int desiredCount = hasCount
-                ? Mth.clamp(data.getInt(NBT_ACTIVE_SLOTS), MIN_ACTIVE_SLOTS, MAX_ACTIVE_SLOTS)
+                ? Mth.clamp(data.getEnchantActiveSlots(), MIN_ACTIVE_SLOTS, MAX_ACTIVE_SLOTS)
                 : activeSlotCount;
         EnchantStackMode desiredStack = hasStack
-                ? EnchantStackMode.fromLimit(data.getInt(NBT_STACK_LIMIT))
+                ? EnchantStackMode.fromLimit(data.getEnchantStackLimit())
                 : getStackMode();
-        applyConfigurationSettings(desiredLock, desiredCount, desiredStack, serverPlayer);
+        applyConfigurationSettings(desiredLock, desiredCount, desiredStack, player);
     }
 
     /** 应用卡里的三个设置：先退回新停用格物品，再按新档位退回超额，最后写设置并刷新派生状态。 */
