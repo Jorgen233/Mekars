@@ -5,6 +5,7 @@ import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.machine.ISourceConsumerTile;
 import com.jorgen233.mekars.machine.MekarsMachineTile;
 import com.jorgen233.mekars.machine.SideConfigs;
+import com.jorgen233.mekars.machine.config.MekarsConfigData;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
@@ -667,27 +668,20 @@ public class ImbuementMachineTile extends MekarsMachineTile implements IImbuemen
     // 配置卡
     // ------------------------------------------------------------------
 
-    /**
-     * 取卡：在 Mek 的侧配置 / 弹出 / 红石 / 频率之外补上选中配方。
-     *
-     * <p>选中配方不在 Mek 的 {@code writeSustainedData} 里，不补这一份的话卡片只抄六面，配方会丢。</p>
-     */
+    /** 取卡：把选中配方写进通用配置数据。 */
     @Override
-    public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
-        CompoundTag data = super.getConfigurationData(provider, player);
+    public void writeMekarsConfig(MekarsConfigData data, Player player) {
         recipeState.writeConfigCard(data);
-        return data;
     }
 
     /**
-     * 用卡：先让 Mek 写回侧配置 / 弹出 / 红石 / 频率，再按卡里的 id 换配方。
+     * 用卡：按卡里的 id 换配方。
      *
      * <p>换配方沿用 {@link #setSelectedRecipe(ResourceLocation, ServerPlayer)}：配方确实变化时把基座物品
      * 与不再匹配的主输入退回玩家背包；配方相同则基座保持不动。</p>
      */
     @Override
-    public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
-        super.setConfigurationData(provider, player, data);
-        recipeState.applyConfigCard(data, player instanceof ServerPlayer serverPlayer ? serverPlayer : null, this);
+    public void applyMekarsConfig(MekarsConfigData data, @Nullable ServerPlayer player) {
+        recipeState.applyConfigCard(data, player, this);
     }
 }

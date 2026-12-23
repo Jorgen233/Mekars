@@ -6,6 +6,8 @@ import com.jorgen233.mekars.machine.ISourceConsumerTile;
 import com.jorgen233.mekars.machine.MachineHooks;
 import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.SideConfigPersistence;
+import com.jorgen233.mekars.machine.config.MekarsConfigData;
+import com.jorgen233.mekars.machine.config.MekarsConfigurable;
 import com.jorgen233.mekars.machine.slot.FixedOutputSlot;
 import com.jorgen233.mekars.machine.source.SidedSourceCap;
 import com.jorgen233.mekars.machine.source.SourceCache;
@@ -80,7 +82,7 @@ import java.util.Set;
  * {@code null}：监视器找不到配方就什么都不做，而分拣会在最小投料量为 1 的情况下把输入平摊到各槽。</p>
  */
 public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStackRecipe>
-        implements IImbuementPedestals, ISourceConsumerTile, ImbuementSelectionHost {
+        implements IImbuementPedestals, ISourceConsumerTile, ImbuementSelectionHost, MekarsConfigurable {
 
     // ------------------------------------------------------------------
     // 版面几何（界面与此处成对维护）
@@ -884,27 +886,34 @@ public class ImbuementFactoryTile extends TileEntityFactory<ItemStackToItemStack
     // ------------------------------------------------------------------
 
     /**
-     * 取卡：在 Mek 的侧配置 / 弹出 / 红石 / 频率 / 自动均分之外补上选中配方。
-     *
-     * <p>选中配方不在 Mek 的 {@code writeSustainedData} 里，不补这一份的话卡片只抄六面，配方会丢。</p>
+     * 取卡：在 Mek 写入侧配置 / 弹出 / 红石 / 频率 / 自动均分的基础上，追加本模组配置。
      */
     @Override
     public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
-        CompoundTag data = super.getConfigurationData(provider, player);
-        recipeState.writeConfigCard(data);
-        return data;
+        return writeMekarsConfigCard(super.getConfigurationData(provider, player), player);
     }
 
-    /**
-     * 用卡：先让 Mek 写回侧配置 / 弹出 / 红石 / 频率 / 自动均分，再按卡里的 id 换配方。
-     *
-     * <p>换配方沿用 {@link #setSelectedRecipe(ResourceLocation, ServerPlayer)}：配方确实变化时把基座物品
-     * 与不再匹配的主输入退回玩家背包；配方相同则基座保持不动。四档工厂之间的兼容判定由 Mek 的
-     * {@code TileEntityFactory} 按 {@code AttributeFactoryType} 放行，本类不改。</p>
-     */
+    /** 用卡：先让 Mek 写回原有设置，再应用本模组配置。 */
     @Override
     public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
         super.setConfigurationData(provider, player, data);
-        recipeState.applyConfigCard(data, player instanceof ServerPlayer serverPlayer ? serverPlayer : null, this);
+        applyMekarsConfigCard(data, player);
+    }
+
+    /** 取卡：把选中配方写进通用配置数据。 */
+    @Override
+    public void writeMekarsConfig(MekarsConfigData data, Player player) {
+        recipeState.writeConfigCard(data);
+    }
+
+    /**
+     * 用卡：按卡里的 id 换配方。
+     *
+     * <p>换配方沿用 {@link #setSelectedRecipe(ResourceLocation, ServerPlayer)}：配方确实变化时把基座物品
+     * 与不再匹配的主输入退回玩家背包；配方相同则基座保持不动。</p>
+     */
+    @Override
+    public void applyMekarsConfig(MekarsConfigData data, @Nullable ServerPlayer player) {
+        recipeState.applyConfigCard(data, player, this);
     }
 }

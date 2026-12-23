@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.machine.imbuement;
 
+import com.jorgen233.mekars.machine.config.MekarsConfigData;
 import com.jorgen233.mekars.recipe.ImbuementRecipes;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableInt;
@@ -24,8 +25,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ImbuementRecipeState {
 
-    /** 存档 / 更新包 / 配置卡共用的配方 id 键。 */
-    public static final String NBT_SELECTED = IImbuementRecipeHolder.NBT_CONFIG_RECIPE;
+    /** 存档与更新包共用的配方 id 键。 */
+    public static final String NBT_SELECTED = "SelectedRecipe";
 
     /** 选中配方 id 字符串；空串 = 未选择（持久化）。 */
     private String selectedId = "";
@@ -169,17 +170,17 @@ public final class ImbuementRecipeState {
         container.track(SyncableInt.create(ImbuementRecipes::generation, value -> catalogGeneration = value));
     }
 
-    /** 取卡：把选中配方写进配置卡数据。 */
-    public void writeConfigCard(CompoundTag data) {
-        data.putString(IImbuementRecipeHolder.NBT_CONFIG_RECIPE, selectedId);
+    /** 取卡：把选中配方写进通用配置数据。 */
+    public void writeConfigCard(MekarsConfigData data) {
+        data.setSelectedRecipe(selectedId);
     }
 
-    /** 用卡：卡里没有本键时不动配方；空串表示清空选择。 */
-    public void applyConfigCard(CompoundTag data, @Nullable ServerPlayer player, ImbuementSelectionHost host) {
-        if (!data.contains(IImbuementRecipeHolder.NBT_CONFIG_RECIPE, Tag.TAG_STRING)) {
+    /** 用卡：卡里没有本项时不动配方；空串表示清空选择。 */
+    public void applyConfigCard(MekarsConfigData data, @Nullable ServerPlayer player, ImbuementSelectionHost host) {
+        if (!data.hasSelectedRecipe()) {
             return;
         }
-        String recipeId = data.getString(IImbuementRecipeHolder.NBT_CONFIG_RECIPE);
+        String recipeId = data.getSelectedRecipe();
         if (recipeId.isEmpty()) {
             select(null, player, host);
             return;
