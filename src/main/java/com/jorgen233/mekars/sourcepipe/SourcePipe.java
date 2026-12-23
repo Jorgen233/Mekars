@@ -60,6 +60,30 @@ public class SourcePipe
         return this.tier;
     }
 
+    /** 这个面是否处于打开状态：红石未激活且面连接类型不是 {@code NONE}；{@code side == null} 只受红石约束。 */
+    public boolean isFaceOpen(@Nullable Direction side) {
+        if (this.isRedstoneActivated()) {
+            return false;
+        }
+        return side == null || this.getConnectionTypeRaw(side) != ConnectionType.NONE;
+    }
+
+    /** 这个面能否接收魔源；{@code side == null} 只受红石约束。 */
+    public boolean canReceiveOnFace(@Nullable Direction side) {
+        if (this.isRedstoneActivated()) {
+            return false;
+        }
+        return side == null || this.getConnectionTypeRaw(side).canAccept();
+    }
+
+    /** 这个面能否对外抽取魔源；{@code side == null} 只受红石约束。 */
+    public boolean canExtractOnFace(@Nullable Direction side) {
+        if (this.isRedstoneActivated()) {
+            return false;
+        }
+        return side == null || this.getConnectionTypeRaw(side).canSendTo();
+    }
+
     @Override
     public boolean supportsTransmissionType(Transmitter<?, ?, ?> transmitter) {
         return transmitter instanceof SourcePipe;

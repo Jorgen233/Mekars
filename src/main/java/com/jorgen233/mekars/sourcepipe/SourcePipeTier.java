@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.sourcepipe;
 
+import com.jorgen233.mekars.util.TierLookup;
 import mekanism.api.tier.BaseTier;
 import mekanism.api.tier.ITier;
 import org.jetbrains.annotations.Nullable;
@@ -49,11 +50,6 @@ public enum SourcePipeTier implements ITier {
 
     @Nullable
     public static SourcePipeTier fromBaseTier(@Nullable BaseTier baseTier) {
-        for (SourcePipeTier tier : values()) {
-            if (tier.baseTier == baseTier) {
-                return tier;
-            }
-        }
-        return null;
+        return TierLookup.fromBaseTier(SourcePipeTier.class, baseTier);
     }
 }

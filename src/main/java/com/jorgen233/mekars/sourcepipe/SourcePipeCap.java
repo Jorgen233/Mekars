@@ -1,7 +1,6 @@
 package com.jorgen233.mekars.sourcepipe;
 
 import com.hollingsworth.arsnouveau.api.source.ISourceCap;
-import mekanism.common.lib.transmitter.ConnectionType;
 import net.minecraft.core.Direction;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,24 +24,15 @@ public final class SourcePipeCap implements ISourceCap {
 
     /** 这个面当前是否处于打开状态（只用于 setSource 等与方向无关的写入）。 */
     private boolean isOpen() {
-        if (pipe.isRedstoneActivated()) {
-            return false;
-        }
-        return side == null || pipe.getConnectionTypeRaw(side) != ConnectionType.NONE;
+        return pipe.isFaceOpen(side);
     }
 
     private boolean faceCanReceive() {
-        if (pipe.isRedstoneActivated()) {
-            return false;
-        }
-        return side == null || pipe.getConnectionTypeRaw(side).canAccept();
+        return pipe.canReceiveOnFace(side);
     }
 
     private boolean faceCanExtract() {
-        if (pipe.isRedstoneActivated()) {
-            return false;
-        }
-        return side == null || pipe.getConnectionTypeRaw(side).canSendTo();
+        return pipe.canExtractOnFace(side);
     }
 
     @Override

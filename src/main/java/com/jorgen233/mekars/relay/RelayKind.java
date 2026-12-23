@@ -6,7 +6,9 @@ import com.hollingsworth.arsnouveau.common.block.tile.RelaySplitterTile;
 import com.hollingsworth.arsnouveau.common.block.tile.RelayTile;
 import com.hollingsworth.arsnouveau.common.block.tile.RelayWarpTile;
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
-import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.util.ItemCapacity;
+import com.jorgen233.mekars.util.LazyIntProbe;
+import com.jorgen233.mekars.util.SaturatedMath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -91,16 +93,22 @@ public enum RelayKind {
     };
 
     private final String id;
-    private final int fallbackBase;
     private final boolean showsBufferBar;
-
-    /** Ars 基准值的探测结果；0 表示尚未探测。 */
-    private volatile int base;
+    private final LazyIntProbe baseProbe;
 
     RelayKind(String id, int fallbackBase, boolean showsBufferBar) {
         this.id = id;
-        this.fallbackBase = fallbackBase;
         this.showsBufferBar = showsBufferBar;
+        String geoName = "source_" + id;
+        this.baseProbe = new LazyIntProbe(
+                "Ars " + geoName + " 的基准传输量",
+                fallbackBase,
+                this::probeArsBase,
+                base -> "Ars " + geoName + " 基准单次传输 = " + base + "，四档 = "
+                        + valueFromBase(base, RelayTier.BASIC) + "/"
+                        + valueFromBase(base, RelayTier.ADVANCED) + "/"
+                        + valueFromBase(base, RelayTier.ELITE) + "/"
+                        + valueFromBase(base, RelayTier.ULTIMATE));
     }
 
     /** 类名：{@code relay} / {@code splitter} / {@code warp} / {@code collector} / {@code deposit}。 */
@@ -142,36 +150,19 @@ public enum RelayKind {
      * Ars 基准值，惰性探测并缓存。
      *
      * <p>探针只用 Ars 自己的方块默认状态；方块实体构造不访问 level，因此这里是纯读取。
-     * 缓存是 {@code volatile}：客户端与服务端线程都可能最先触发。</p>
+     * 缓存通过 {@link LazyIntProbe} 保证线程安全，客户端与服务端线程都可能最先触发。</p>
      */
     public int arsBase() {
-        int cached = base;
-        if (cached > 0) {
-            return cached;
-        }
-        synchronized (this) {
-            if (base <= 0) {
-                int detected;
-                try {
-                    detected = probeArsBase();
-                } catch (RuntimeException e) {
-                    MekArsMod.LOGGER.warn("无法读取 Ars {} 的基准传输量，回退到 {}", geoName(), fallbackBase, e);
-                    detected = fallbackBase;
-                }
-                base = Math.max(1, detected);
-                MekArsMod.LOGGER.info("Ars {} 基准单次传输 = {}，四档 = {}/{}/{}/{}",
-                        geoName(), base,
-                        value(RelayTier.BASIC), value(RelayTier.ADVANCED),
-                        value(RelayTier.ELITE), value(RelayTier.ULTIMATE));
-            }
-            return base;
-        }
+        return baseProbe.get();
     }
 
     /** 本类某一档的缓存容量 / 单次传输上限（int 饱和）。 */
     public int value(RelayTier tier) {
-        long value = (long) arsBase() * tier.multiplier();
-        return value > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) value;
+        return valueFromBase(arsBase(), tier);
+    }
+
+    private static int valueFromBase(int base, RelayTier tier) {
+        return SaturatedMath.saturatedScale(base, tier.multiplier());
     }
 
     /**
@@ -182,11 +173,8 @@ public enum RelayKind {
      * 这也是「升级配方」对未知容器搬运魔源时的保守上限。</p>
      */
     public static int capacityOf(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return 0;
-        }
-        return stack.getItem() instanceof MekarsRelayItem item
-                ? item.kind().value(item.tier())
-                : RELAY.arsBase();
+        return ItemCapacity.capacityOf(stack, MekarsRelayItem.class,
+                item -> item.kind().value(item.tier()),
+                RELAY::arsBase);
     }
 }

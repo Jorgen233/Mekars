@@ -2,11 +2,15 @@ package com.jorgen233.mekars.sourcejar;
 
 import com.hollingsworth.arsnouveau.common.block.tile.SourceJarTile;
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
-import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.util.ItemCapacity;
+import com.jorgen233.mekars.util.LazyIntProbe;
+import com.jorgen233.mekars.util.SaturatedMath;
+import com.jorgen233.mekars.util.TierLookup;
 import mekanism.api.tier.BaseTier;
 import mekanism.api.tier.ITier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 四档 Mek 魔源罐的等级定义。
@@ -35,8 +39,17 @@ public enum SourceJarTier implements ITier {
     /** 探针失败时的回退容量（Ars 5.13.5 的默认值）。 */
     public static final int FALLBACK_ARS_CAPACITY = 10_000;
 
-    /** Ars 源罐容量的探测结果；0 表示尚未探测。 */
-    private static volatile int arsCapacity;
+    /** Ars 源罐容量的惰性探针。 */
+    private static final LazyIntProbe ARS_CAPACITY = new LazyIntProbe(
+            "Ars 源罐容量",
+            FALLBACK_ARS_CAPACITY,
+            () -> new SourceJarTile(BlockPos.ZERO, BlockRegistry.SOURCE_JAR.defaultBlockState())
+                    .getSourceStorage().getSourceCapacity(),
+            base -> "Ars 源罐基准容量 = " + base + "，四档魔源罐容量 = "
+                    + capacityFromBase(base, BASIC) + "/"
+                    + capacityFromBase(base, ADVANCED) + "/"
+                    + capacityFromBase(base, ELITE) + "/"
+                    + capacityFromBase(base, ULTIMATE));
 
     private final String id;
     private final BaseTier baseTier;
@@ -58,8 +71,16 @@ public enum SourceJarTier implements ITier {
 
     /** 本档容量：Ars 实际容量 × 4^(等级序号 + 1)。 */
     public int capacity() {
-        long capacity = (long) arsJarCapacity() << (2 * (ordinal() + 1));
-        return capacity > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) capacity;
+        return capacityFromBase(arsJarCapacity(), this);
+    }
+
+    private static int capacityFromBase(int base, SourceJarTier tier) {
+        return SaturatedMath.saturatedShift(base, 2 * (tier.ordinal() + 1));
+    }
+
+    @Nullable
+    public static SourceJarTier fromBaseTier(@Nullable BaseTier baseTier) {
+        return TierLookup.fromBaseTier(SourceJarTier.class, baseTier);
     }
 
     /**
@@ -70,10 +91,9 @@ public enum SourceJarTier implements ITier {
      * 这也是「罐槽灌装」对未知容器的保守上限。</p>
      */
     public static int capacityOf(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return 0;
-        }
-        return stack.getItem() instanceof MekarsSourceJarItem item ? item.tier().capacity() : arsJarCapacity();
+        return ItemCapacity.capacityOf(stack, MekarsSourceJarItem.class,
+                item -> item.tier().capacity(),
+                SourceJarTier::arsJarCapacity);
     }
 
     /**
@@ -83,25 +103,6 @@ public enum SourceJarTier implements ITier {
      * {@code getSourceStorage()} 只在 level 非空时才通知能力失效，因此这里是纯读取。</p>
      */
     public static int arsJarCapacity() {
-        int cached = arsCapacity;
-        if (cached > 0) {
-            return cached;
-        }
-        synchronized (SourceJarTier.class) {
-            if (arsCapacity <= 0) {
-                int detected;
-                try {
-                    SourceJarTile probe = new SourceJarTile(BlockPos.ZERO, BlockRegistry.SOURCE_JAR.defaultBlockState());
-                    detected = probe.getSourceStorage().getSourceCapacity();
-                } catch (RuntimeException e) {
-                    MekArsMod.LOGGER.warn("无法读取 Ars 源罐容量，四档魔源罐回退到 {} 的 4 倍阶梯", FALLBACK_ARS_CAPACITY, e);
-                    detected = FALLBACK_ARS_CAPACITY;
-                }
-                arsCapacity = Math.max(1, detected);
-                MekArsMod.LOGGER.info("Ars 源罐基准容量 = {}，四档魔源罐容量 = {}/{}/{}/{}",
-                        arsCapacity, BASIC.capacity(), ADVANCED.capacity(), ELITE.capacity(), ULTIMATE.capacity());
-            }
-            return arsCapacity;
-        }
+        return ARS_CAPACITY.get();
     }
 }

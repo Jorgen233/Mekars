@@ -72,16 +72,10 @@ public class SourcePipeTile extends TileEntityTransmitter {
     @Nullable
     public ISourceCap getSourceCapForSide(@Nullable Direction side) {
         SourcePipe pipe = this.getTransmitter();
-        if (pipe.isRedstoneActivated()) {
+        if (!pipe.isFaceOpen(side)) {
             return null;
         }
-        if (side == null) {
-            return pipe;
-        }
-        if (pipe.getConnectionTypeRaw(side) == ConnectionType.NONE) {
-            return null;
-        }
-        return this.sourceCaps[side.ordinal()];
+        return side == null ? pipe : this.sourceCaps[side.ordinal()];
     }
 
     @Override

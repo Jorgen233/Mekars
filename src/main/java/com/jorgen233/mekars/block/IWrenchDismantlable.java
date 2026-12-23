@@ -6,6 +6,7 @@ import mekanism.common.util.WorldUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -56,5 +57,12 @@ public interface IWrenchDismantlable {
             WorldUtils.dismantleBlock(level.getBlockState(pos), level, pos, level.getBlockEntity(pos), player, stack);
         }
         return true;
+    }
+
+    /** 按拆卸结果返回客户端成功 / 服务端消费；未满足扳手拆卸条件时返回 {@link InteractionResult#PASS}。 */
+    static InteractionResult dismantleResult(Level level, BlockPos pos, Player player, ItemStack stack) {
+        return tryDismantle(level, pos, player, stack)
+                ? InteractionResult.sidedSuccess(level.isClientSide)
+                : InteractionResult.PASS;
     }
 }

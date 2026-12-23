@@ -28,28 +28,24 @@ import java.util.function.Consumer;
 public class MekarsRelayItem extends ItemBlockMekanism<MekarsRelayBlock> implements GeoItem {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private final RelayKind kind;
-    private final RelayTier tier;
 
     public MekarsRelayItem(MekarsRelayBlock block, Item.Properties properties) {
         super(block, properties);
-        this.kind = block.kind();
-        this.tier = block.tier();
     }
 
     /** 本物品属于哪一类中转器。 */
     public RelayKind kind() {
-        return kind;
+        return getBlock().kind();
     }
 
     /** 本物品属于哪一档。 */
     public RelayTier tier() {
-        return tier;
+        return getBlock().tier();
     }
 
     @Override
     public RelayTier getTier() {
-        return tier;
+        return tier();
     }
 
     @Override
@@ -67,7 +63,7 @@ public class MekarsRelayItem extends ItemBlockMekanism<MekarsRelayBlock> impleme
         consumer.accept(new GeoRenderProvider() {
             @Override
             public BlockEntityWithoutLevelRenderer getGeoItemRenderer() {
-                return new GeoItemRenderer<>(new MekarsRelayItemGeoModel(kind));
+                return new GeoItemRenderer<>(new MekarsRelayItemGeoModel(MekarsRelayItem.this.kind()));
             }
         });
     }

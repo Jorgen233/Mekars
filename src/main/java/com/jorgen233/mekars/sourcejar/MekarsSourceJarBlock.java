@@ -160,7 +160,7 @@ public class MekarsSourceJarBlock extends Block implements EntityBlock, SimpleWa
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (IWrenchDismantlable.tryDismantle(level, pos, player, stack)) {
+        if (IWrenchDismantlable.dismantleResult(level, pos, player, stack) != InteractionResult.PASS) {
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);

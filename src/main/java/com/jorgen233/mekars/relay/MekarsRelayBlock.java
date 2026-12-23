@@ -68,11 +68,10 @@ public class MekarsRelayBlock extends Relay implements IWrenchDismantlable {
      * <p>没装 Create / ars_technica 时，本方法只是没有人调用的普通方法。</p>
      */
     public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        Level level = context.getLevel();
         Player player = context.getPlayer();
-        if (player == null || !IWrenchDismantlable.tryDismantle(level, context.getClickedPos(), player, context.getItemInHand())) {
+        if (player == null) {
             return InteractionResult.PASS;
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return IWrenchDismantlable.dismantleResult(context.getLevel(), context.getClickedPos(), player, context.getItemInHand());
     }
 }

@@ -20,27 +20,24 @@ import java.util.List;
  */
 public class MekarsSourceJarItem extends ItemBlockMekanism<MekarsSourceJarBlock> {
 
-    private final SourceJarTier tier;
-
     public MekarsSourceJarItem(MekarsSourceJarBlock block, Item.Properties properties) {
         super(block, properties);
-        this.tier = block.tier();
     }
 
     /** 本物品对应的等级。 */
     public SourceJarTier tier() {
-        return tier;
+        return getBlock().tier();
     }
 
     @Override
     public SourceJarTier getTier() {
-        return tier;
+        return tier();
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        int percent = SourceJarFullness.percent(SourceJarContents.get(stack), tier.capacity());
+        int percent = SourceJarFullness.percent(SourceJarContents.get(stack), tier().capacity());
         tooltip.add(Component.translatable(SourceJarFullness.FULLNESS_KEY, percent));
     }
 }

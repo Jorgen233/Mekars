@@ -34,10 +34,12 @@ public final class WrenchDismantleHandler {
         if (!(level.getBlockState(event.getPos()).getBlock() instanceof IWrenchDismantlable)) {
             return;
         }
-        if (!IWrenchDismantlable.tryDismantle(level, event.getPos(), event.getEntity(), event.getItemStack())) {
+        InteractionResult result = IWrenchDismantlable.dismantleResult(level, event.getPos(), event.getEntity(),
+                event.getItemStack());
+        if (result == InteractionResult.PASS) {
             return;
         }
         event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+        event.setCancellationResult(result);
     }
 }

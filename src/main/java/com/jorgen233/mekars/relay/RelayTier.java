@@ -1,7 +1,9 @@
 package com.jorgen233.mekars.relay;
 
+import com.jorgen233.mekars.util.TierLookup;
 import mekanism.api.tier.BaseTier;
 import mekanism.api.tier.ITier;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 四档 Mek 魔源中转器的档位定义。
@@ -42,5 +44,10 @@ public enum RelayTier implements ITier {
     @Override
     public BaseTier getBaseTier() {
         return baseTier;
+    }
+
+    @Nullable
+    public static RelayTier fromBaseTier(@Nullable BaseTier baseTier) {
+        return TierLookup.fromBaseTier(RelayTier.class, baseTier);
     }
 }
