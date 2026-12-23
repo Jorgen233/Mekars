@@ -83,7 +83,7 @@ public final class ModBlockTypes {
      * <ul>
      *   <li>{@code withGui}：没有 GUI 就没有升级 / 安全 / 红石页签；</li>
      *   <li>{@code withEnergyConfig(usage, storage)}：参数顺序是「先耗电、后容量」，
-     *       发电机不耗电（usage = 0），容量取 {@code Config.energyCapacity}；</li>
+     *       发电机不耗电（usage = 0），容量取固定值 {@code Config.energyCapacity}；</li>
      *   <li>不声明侧配置：发电机和热力发电机一样只有正面一个出电面，界面里也没有侧配置 / 物流页签；</li>
      *   <li>升级卡：与 Mek 所有发电机一致，**只支持降噪（MUFFLING）**；速度与能量卡在此方块上不受支持；</li>
      * </ul>
@@ -102,7 +102,7 @@ public final class ModBlockTypes {
      * 魔源灌注机方块类型：{@code mekars:imbuement_machine}。
      *
      * <p>能量参数同样按「先耗电、后容量」传入：耗电取 {@code Config.imbuementEnergyPerTick}（默认 200），
-     * 容量取 {@code Config.imbuementEnergyCapacity}（默认 40,000）。侧配置声明物品、魔源与能量三类，
+     * 容量取固定值 {@code Config.imbuementEnergyCapacity}（40,000）。侧配置声明物品、魔源与能量三类，
      * 顺序即界面页签顺序：物品 → 魔源 → 电力（电力在末尾）。魔源只做「接收 / 无」六面开关，
      * 由 {@code SourceFaces} 承载。</p>
      */
@@ -120,7 +120,7 @@ public final class ModBlockTypes {
      * 魔源提炼机方块类型：{@code mekars:source_converter}。
      *
      * <p>能量参数按「先耗电、后容量」传入：耗电取 {@code Config.converterEnergyPerTick}（默认 200），
-     * 容量取 {@code Config.converterEnergyCapacity}（默认 20,000）。侧配置声明物品、魔源与能量三类，
+     * 容量取固定值 {@code Config.converterEnergyCapacity}（80,000）。侧配置声明物品、魔源与能量三类，
      * 顺序即界面页签顺序：物品 → 魔源 → 电力。魔源这一页是「输出 / 无」六面开关，
      * 由 {@code SourceFaces#setupOutput} 承载，自动弹出可用。</p>
      *
@@ -138,7 +138,7 @@ public final class ModBlockTypes {
     /**
      * 德格米模拟仓方块类型：{@code mekars:drygmy_simulator}。
      *
-     * <p>能量参数按「先耗电、后容量」传入，取 {@code Config.drygmy*}；侧配置声明物品、魔源（借 CHEMICAL
+     * <p>能量参数按「先耗电、后容量」传入，能量缓存取固定值 {@code Config.drygmyEnergyCapacity}；侧配置声明物品、魔源（借 CHEMICAL
      * 承载）与能量三类，顺序即界面页签顺序。魔源页只做「接收 / 无」六面开关，由 {@code SourceFaces} 承载。</p>
      *
      * <p>安装器升级链：模拟仓 → 基础德格米模拟工厂（工厂之间再逐级升到终极）。</p>
@@ -155,7 +155,8 @@ public final class ModBlockTypes {
     /**
      * 魔源附魔室的方块类型：{@code mekars:source_enchanting_room}。
      *
-     * <p>能量参数按「先耗电、后容量」传入，取 {@code Config.enchant*}（默认 200 FE/t、40,000 FE）。
+     * <p>能量参数按「先耗电、后容量」传入：耗电取 {@code Config.enchantEnergyPerTick}（默认 200），
+     * 容量取固定值 {@code Config.enchantEnergyCapacity}（40,000）。
      * 侧配置声明物品、魔源与能量三类，顺序即界面页签顺序：物品 → 魔源 → 电力。魔源这一页是
      * 「接收 / 无」六面开关，由 {@code SourceFaces#setup} 承载（魔源借 CHEMICAL 传输类型承载）。</p>
      *
