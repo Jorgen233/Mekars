@@ -6,6 +6,7 @@ import com.jorgen233.mekars.machine.SideConfigs;
 import com.jorgen233.mekars.machine.ISourceMachine;
 import com.jorgen233.mekars.machine.MachineHooks;
 import com.jorgen233.mekars.machine.SideConfigPersistence;
+import com.jorgen233.mekars.machine.config.MekarsConfigurable;
 import com.jorgen233.mekars.machine.source.SourceCaps;
 import com.jorgen233.mekars.machine.source.SourceEjector;
 import com.jorgen233.mekars.machine.source.SourceFaces;
@@ -48,6 +49,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -82,7 +84,7 @@ import java.util.Set;
  * <p>本类不得引用任何 {@code net.minecraft.client.*} 类型。</p>
  */
 public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToItemStackRecipe>
-        implements ISourceCap, ISourceMachine, IHasDumpButton {
+        implements ISourceCap, ISourceMachine, IHasDumpButton, MekarsConfigurable {
 
     // ------------------------------------------------------------------
     // 版面几何（界面与此处成对维护）
@@ -811,6 +813,21 @@ public class SourceConverterFactoryTile extends TileEntityFactory<ItemStackToIte
             lanes[i] = 0;
         }
         setChanged();
+    }
+
+    // ------------------------------------------------------------------
+    // 配置卡：本机没有自有配置项，仍走统一入口，Mek 的侧配置 / 弹出 / 红石 / 频率 / 自动均分由基类负责
+    // ------------------------------------------------------------------
+
+    @Override
+    public CompoundTag getConfigurationData(HolderLookup.Provider provider, Player player) {
+        return writeMekarsConfigCard(super.getConfigurationData(provider, player), player);
+    }
+
+    @Override
+    public void setConfigurationData(HolderLookup.Provider provider, Player player, CompoundTag data) {
+        super.setConfigurationData(provider, player, data);
+        applyMekarsConfigCard(data, player);
     }
 
     // ------------------------------------------------------------------
