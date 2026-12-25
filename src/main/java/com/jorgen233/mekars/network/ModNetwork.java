@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.network;
 
+import com.jorgen233.mekars.Config;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.data.ClientImbuementData;
 import com.jorgen233.mekars.machine.enchanting.EnchantStackMode;
@@ -50,6 +51,10 @@ public final class ModNetwork {
                 SyncImbuementRecipesPayload.TYPE,
                 SyncImbuementRecipesPayload.STREAM_CODEC,
                 ModNetwork::handleRecipes);
+        registrar.playToClient(
+                SyncModuleLimitsPayload.TYPE,
+                SyncModuleLimitsPayload.STREAM_CODEC,
+                ModNetwork::handleModuleLimits);
         registrar.playToServer(
                 SelectImbuementRecipePayload.TYPE,
                 SelectImbuementRecipePayload.STREAM_CODEC,
@@ -79,6 +84,21 @@ public final class ModNetwork {
                 return;
             }
             ClientImbuementData.setRecipes(payload.generation(), payload.entries());
+        });
+    }
+
+    private static void handleModuleLimits(SyncModuleLimitsPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!FMLEnvironment.dist.isClient()) {
+                return;
+            }
+            Config.applySyncedModuleLimits(
+                    payload.manaBoostMaxPerPiece(),
+                    payload.manaRegenMaxPerPiece(),
+                    payload.helmetFiberSlots(),
+                    payload.chestplateFiberSlots(),
+                    payload.leggingsFiberSlots(),
+                    payload.bootsFiberSlots());
         });
     }
 

@@ -1,5 +1,6 @@
 package com.jorgen233.mekars;
 
+import com.jorgen233.mekars.network.ModuleLimitsSync;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -512,6 +513,31 @@ public class Config {
         if (energyPerTick > energyCapacity) {
             energyPerTick = energyCapacity;
         }
+
+        ModuleLimitsSync.broadcastIfServer();
+    }
+
+    /** 客户端收到服务端同步后，用服务端值覆盖本地显示与客户端侧计算使用的模块上限。 */
+    public static void applySyncedModuleLimits(int boostMaxPerPiece, int regenMaxPerPiece,
+            int[] helmetSlots, int[] chestplateSlots, int[] leggingsSlots, int[] bootsSlots) {
+        manaBoostMaxPerPiece = Math.max(1, Math.min(8, boostMaxPerPiece));
+        manaRegenMaxPerPiece = Math.max(1, Math.min(8, regenMaxPerPiece));
+        helmetFiberSlots = copySyncedSlots(helmetSlots);
+        chestplateFiberSlots = copySyncedSlots(chestplateSlots);
+        leggingsFiberSlots = copySyncedSlots(leggingsSlots);
+        bootsFiberSlots = copySyncedSlots(bootsSlots);
+    }
+
+    private static int[] copySyncedSlots(int[] raw) {
+        if (raw == null || raw.length == 0) {
+            return new int[0];
+        }
+        int count = Math.min(3, raw.length);
+        int[] result = new int[count];
+        for (int i = 0; i < count; i++) {
+            result[i] = Math.max(1, Math.min(10, raw[i]));
+        }
+        return result;
     }
 
     private static boolean isFiberSlotElement(Object value) {

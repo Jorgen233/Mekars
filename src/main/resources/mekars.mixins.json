@@ -10,6 +10,7 @@
     "MixinTileEntityModificationStation"
   ],
   "client": [
+    "MixinGuiModuleScrollList"
   ],
   "injectors": {
     "defaultRequire": 1
