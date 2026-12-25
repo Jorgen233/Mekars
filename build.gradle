@@ -166,6 +166,9 @@ dependencies {
     // JEI 不在 libs/ 中，保留编译期 API 引用
     compileOnly fileTree(dir: 'run/mods', include: ['jei-*.jar'])
 
+    // EMI 同样由游戏目录的 mods 提供，只在编译期引用 API
+    compileOnly fileTree(dir: 'run-emi/mods', include: ['emi-*.jar'])
+
     // Jade：只用于方块信息面板的魔源条；运行期由 run/mods 或整合包提供，没装时插件类不会被加载
     compileOnly "maven.modrinth:jade:15.10.6+neoforge"
 
