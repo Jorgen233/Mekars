@@ -248,5 +248,11 @@
   "mekars.configuration.enchanting.process_ticks": "Unit Processing Time",
   "mekars.configuration.enchanting.process_ticks.tooltip": "Time for one unit of the Source Enchanting Room to finish one operation (ticks). The default of 400 equals 20 seconds.",
   "mekars.configuration.enchanting.energy_per_tick": "Energy Use per Unit",
-  "mekars.configuration.enchanting.energy_per_tick.tooltip": "Energy used per tick by each running unit (internal joules/t; the UI divides by 2.5, so 80 FE/t). 400 ticks × 200 J = 80,000 J = 32,000 FE per operation."
+  "mekars.configuration.enchanting.energy_per_tick.tooltip": "Energy used per tick by each running unit (internal joules/t; the UI divides by 2.5, so 80 FE/t). 400 ticks × 200 J = 80,000 J = 32,000 FE per operation.",
+  "mekars.configuration.modules": "Mekasuit Upgrades",
+  "mekars.configuration.modules.tooltip": "Settings for Mekasuit upgrades.",
+  "mekars.configuration.modules.mana_boost_max_per_piece": "Mana Boost Unit Install Limit",
+  "mekars.configuration.modules.mana_boost_max_per_piece.tooltip": "Maximum number of Mana Boost Units that can be installed on one MekaSuit piece (1–8). Each enabled unit grants +40 maximum mana.",
+  "mekars.configuration.modules.mana_regen_max_per_piece": "Mana Regen Unit Install Limit",
+  "mekars.configuration.modules.mana_regen_max_per_piece.tooltip": "Maximum number of Mana Regen Units that can be installed on one MekaSuit piece (1–8). Each enabled unit grants +1 mana regeneration."
 }

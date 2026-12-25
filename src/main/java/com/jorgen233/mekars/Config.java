@@ -64,6 +64,9 @@ public class Config {
     private static final int DEFAULT_ENCHANT_SOURCE_PER_UNIT = 10_000;
     private static final int DEFAULT_ENCHANT_SOURCE_MAX_RECEIVE = 1_000_000;
 
+    private static final int DEFAULT_MANA_BOOST_MAX_PER_PIECE = 3;
+    private static final int DEFAULT_MANA_REGEN_MAX_PER_PIECE = 4;
+
     // ------------------------------------------------------------------
     // 通用
     // ------------------------------------------------------------------
@@ -295,6 +298,31 @@ public class Config {
         BUILDER.pop();
     }
 
+    // ------------------------------------------------------------------
+    // 魔法升级单元
+    // ------------------------------------------------------------------
+
+    static {
+        BUILDER
+                .comment("Mekasuit 升级的设置")
+                .translation(CONFIG_LANG + "modules")
+                .push("modules");
+    }
+
+    private static final ModConfigSpec.IntValue MANA_BOOST_MAX_PER_PIECE = BUILDER
+            .comment("每件 MekaSuit 最多安装的魔力提升单元数（1–8）；默认 3，每个启用的单元增加 40 点最大魔力")
+            .translation(CONFIG_LANG + "modules.mana_boost_max_per_piece")
+            .defineInRange("manaBoostMaxPerPiece", DEFAULT_MANA_BOOST_MAX_PER_PIECE, 1, 8);
+
+    private static final ModConfigSpec.IntValue MANA_REGEN_MAX_PER_PIECE = BUILDER
+            .comment("每件 MekaSuit 最多安装的魔力回复单元数（1–8）；默认 4，每个启用的单元增加 1 点魔力再生")
+            .translation(CONFIG_LANG + "modules.mana_regen_max_per_piece")
+            .defineInRange("manaRegenMaxPerPiece", DEFAULT_MANA_REGEN_MAX_PER_PIECE, 1, 8);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** 基础魔源管道每 tick 的抽取速率（每个 PULL 面）。 */
@@ -382,6 +410,13 @@ public class Config {
     /** 单次接收魔源上限；默认 1,000,000 等同不限。 */
     public static final int enchantSourceMaxReceive = DEFAULT_ENCHANT_SOURCE_MAX_RECEIVE;
 
+    // ---- 魔法升级单元 ----
+
+    /** 每件 MekaSuit 最多安装的魔力提升单元数。 */
+    public static int manaBoostMaxPerPiece = DEFAULT_MANA_BOOST_MAX_PER_PIECE;
+    /** 每件 MekaSuit 最多安装的魔力回复单元数。 */
+    public static int manaRegenMaxPerPiece = DEFAULT_MANA_REGEN_MAX_PER_PIECE;
+
     private Config() {
     }
 
@@ -421,6 +456,9 @@ public class Config {
 
         enchantProcessTicks = ENCHANT_PROCESS_TICKS.get();
         enchantEnergyPerTick = ENCHANT_ENERGY_PER_TICK.get();
+
+        manaBoostMaxPerPiece = MANA_BOOST_MAX_PER_PIECE.get();
+        manaRegenMaxPerPiece = MANA_REGEN_MAX_PER_PIECE.get();
 
         // 防御：消耗量不能超过缓存上限，否则机器永远无法启动
         if (sourcePerTick > sourceCapacity) {

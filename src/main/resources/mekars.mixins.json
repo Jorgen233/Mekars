@@ -4,6 +4,8 @@
   "package": "com.jorgen233.mekars.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "MixinModuleContainer",
+    "MixinModuleData"
   ],
   "client": [
   ],

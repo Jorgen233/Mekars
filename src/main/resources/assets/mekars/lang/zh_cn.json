@@ -248,5 +248,11 @@
   "mekars.configuration.enchanting.process_ticks": "单元加工耗时",
   "mekars.configuration.enchanting.process_ticks.tooltip": "魔源附魔室单个单元一次的加工耗时（tick）；默认 400 = 20 秒。",
   "mekars.configuration.enchanting.energy_per_tick": "每单元耗电量",
-  "mekars.configuration.enchanting.energy_per_tick.tooltip": "魔源附魔室每个运行单元每 tick 耗电（内部焦耳/t；界面 ÷2.5 = 80 FE/t）。400 tick × 200 J = 80,000 J = 32,000 FE/次。"
+  "mekars.configuration.enchanting.energy_per_tick.tooltip": "魔源附魔室每个运行单元每 tick 耗电（内部焦耳/t；界面 ÷2.5 = 80 FE/t）。400 tick × 200 J = 80,000 J = 32,000 FE/次。",
+  "mekars.configuration.modules": "Mekasuit升级",
+  "mekars.configuration.modules.tooltip": "Mekasuit 升级的设置。",
+  "mekars.configuration.modules.mana_boost_max_per_piece": "魔力提升单元安装上限",
+  "mekars.configuration.modules.mana_boost_max_per_piece.tooltip": "每件 MekaSuit 最多可安装的魔力提升单元数量（1–8）；每个启用的单元增加 40 点最大魔力。",
+  "mekars.configuration.modules.mana_regen_max_per_piece": "魔力回复单元安装上限",
+  "mekars.configuration.modules.mana_regen_max_per_piece.tooltip": "每件 MekaSuit 最多可安装的魔力回复单元数量（1–8）；每个启用的单元增加 1 点魔力再生。"
 }
