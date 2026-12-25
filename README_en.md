@@ -18,12 +18,11 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 - [Drygmy Simulator & Drygmy Simulation Factory](docs/en/drygmy-simulator-and-factory.md)
 - [Automation](docs/en/automation.md)
 - [Source Pipe](docs/en/source-pipe.md)
+- [MekaSuit Units](docs/en/mekasuit-units.md)
 
 ## Contents
 
 ### Machines
-
-- The four machines marked *factory* also come in **Basic / Advanced / Elite / Ultimate** factory versions.
 
 | Machine | What it does |
 | :--- | :--- |
@@ -33,6 +32,8 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 | Drygmy Simulator | Insert a Containment Jar to produce loot under drygmy rules, consuming source and power. *Factory* |
 | Source Generator | Generates power from source, converting it into FE |
 
+> The four machines marked *factory* also come in **Basic / Advanced / Elite / Ultimate** factory versions.
+
 ### Storage and Transport
 
 | Block | Notes |
@@ -41,7 +42,16 @@ An Ars Nouveau and Mekanism addon that adds Mekanism-style machines to Ars Nouve
 | Source Relay (4 tiers × 5 kinds) | Relay, Splitter, Depositor, Collector and Warper; transfer rate scales with tier |
 | Source Pipe (4 tiers) | 1k / 2k / 4k / 8k source; pull rate 50 / 100 / 200 / 400 per game tick |
 
-Machines use Mekanism's side configuration, redstone control, upgrade path and factory layout.
+> Machines use Mekanism's side configuration, redstone control, upgrade path and factory layout.
+
+### MekaSuit Units
+
+| Module | Effect |
+| :--- | :--- |
+| Mana Boost Unit | Each *Mana Boost Unit* increases the player's maximum mana by 40 |
+| Mana Regen Unit | Each *Mana Regen Unit* increases the player's mana regeneration by 1 |
+| Spell Fiber Unit | Adds thread slots to *MekaSuit* |
+| Fiber Upgrade Unit | Each *Fiber Upgrade Unit* raises each *MekaSuit* thread slot's level cap by 1 |
 
 ## Requirements
 
@@ -58,9 +68,6 @@ Machines use Mekanism's side configuration, redstone control, upgrade path and f
 ```bash
 ./gradlew build
 ```
-
-The jar lands in `build/libs/`. The Ars Nouveau and Mekanism jars go into `libs/` and are compiled
-against with `compileOnly`; they are never bundled into this mod's jar.
 
 ## License and Third-Party Assets
 
