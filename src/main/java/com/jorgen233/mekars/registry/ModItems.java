@@ -1,9 +1,16 @@
 package com.jorgen233.mekars.registry;
 
 import com.jorgen233.mekars.MekArsMod;
+import mekanism.api.gear.IModuleHelper;
+import mekanism.api.gear.ModuleData;
+import mekanism.common.item.ItemModule;
 import mekanism.common.registration.impl.ItemDeferredRegister;
 import mekanism.common.registration.impl.ItemRegistryObject;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+
+import java.util.function.Supplier;
 
 /**
  * 物品注册表。
@@ -25,6 +32,28 @@ public final class ModItems {
      */
     public static final ItemRegistryObject<Item> ENRICHED_SOURCE_GEM = ITEMS.register("enriched_source_gem");
 
+    /** 魔力提升单元物品：{@code mekars:module_mana_boost_unit}，模块名为 {@code mana_boost_unit}。 */
+    public static final ItemRegistryObject<ItemModule> MANA_BOOST_UNIT =
+            registerModuleItem("module_mana_boost_unit", () -> ModModules.asHolder(ModModules.MANA_BOOST_UNIT));
+
+    /** 法术纤维单元物品：{@code mekars:module_spell_fiber_unit}，模块名为 {@code spell_fiber_unit}。 */
+    public static final ItemRegistryObject<ItemModule> SPELL_FIBER_UNIT =
+            registerModuleItem("module_spell_fiber_unit", () -> ModModules.asHolder(ModModules.SPELL_FIBER_UNIT));
+
+    /** 纤维强化单元物品：{@code mekars:module_fiber_upgrade_unit}，模块名为 {@code fiber_upgrade_unit}。 */
+    public static final ItemRegistryObject<ItemModule> FIBER_UPGRADE_UNIT =
+            registerModuleItem("module_fiber_upgrade_unit", () -> ModModules.asHolder(ModModules.FIBER_UPGRADE_UNIT));
+
+    /** 魔力回复单元物品：{@code mekars:module_mana_regen_unit}，模块名为 {@code mana_regen_unit}。 */
+    public static final ItemRegistryObject<ItemModule> MANA_REGEN_UNIT =
+            registerModuleItem("module_mana_regen_unit", () -> ModModules.asHolder(ModModules.MANA_REGEN_UNIT));
+
     private ModItems() {
+    }
+
+    private static ItemRegistryObject<ItemModule> registerModuleItem(
+            String name, Supplier<Holder<ModuleData<?>>> moduleData) {
+        return ITEMS.register(name, () -> (ItemModule) IModuleHelper.INSTANCE.createModuleItem(
+                moduleData, new Item.Properties().rarity(Rarity.UNCOMMON)));
     }
 }

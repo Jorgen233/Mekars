@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mekars:item/module_fiber_upgrade_unit"
+  }
+}

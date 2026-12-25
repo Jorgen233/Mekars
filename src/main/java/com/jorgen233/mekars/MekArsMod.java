@@ -6,21 +6,24 @@ import com.jorgen233.mekars.registry.ModCreativeTabs;
 import com.jorgen233.mekars.registry.ModDataComponents;
 import com.jorgen233.mekars.registry.ModItems;
 import com.jorgen233.mekars.registry.ModMenus;
+import com.jorgen233.mekars.registry.ModModules;
 import com.jorgen233.mekars.registry.ModRecipeSerializers;
 import com.jorgen233.mekars.registry.ModSoundEvents;
 import com.mojang.logging.LogUtils;
+import mekanism.api.MekanismIMC;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
 import org.slf4j.Logger;
 
 /**
  * 模组入口（mekars）。
  *
- * <p>只做两件事：把所有 DeferredRegister 挂到 mod 事件总线、注册 COMMON 配置；
- * 方块 / 方块实体 / 容器 / 创造页签的条目分别在 registry 包下的类里声明。</p>
+ * <p>把所有 DeferredRegister 挂到 mod 事件总线、声明 MekaSuit 模块的 IMC 支持、注册 COMMON 配置；
+ * 方块 / 方块实体 / 容器 / 创造页签 / 模块的条目分别在 registry 包下的类里声明。</p>
  *
  * <p>注册顺序固定为 方块 → 方块实体 → 容器/菜单 → 创造页签：
  * 方块实体类型引用方块，容器类型引用方块实体类，顺序不能颠倒。</p>
@@ -37,7 +40,9 @@ public class MekArsMod {
     private static final String TESTED_MEKANISM_PREFIX = "10.7.";
 
     public MekArsMod(IEventBus modEventBus, ModContainer modContainer) {
-        // 物品（富集魔源宝石这类不依附方块的物品）
+        // MekaSuit 魔法升级单元模块
+        ModModules.MODULES.register(modEventBus);
+        // 物品（富集魔源宝石、魔法升级单元这类不依附方块的物品）
         ModItems.ITEMS.register(modEventBus);
         // 方块（BlockItem 由 BlockDeferredRegister 自动注册）
         ModBlocks.MACHINES.register(modEventBus);
@@ -63,6 +68,13 @@ public class MekArsMod {
         ModSoundEvents.SOUND_EVENTS.register(modEventBus);
         // 创造页签
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
+
+        // 声明四件 MekaSuit 都支持四个魔法升级单元
+        modEventBus.addListener(InterModEnqueueEvent.class, event -> MekanismIMC.addMekaSuitModules(
+                ModModules.asHolder(ModModules.MANA_BOOST_UNIT),
+                ModModules.asHolder(ModModules.MANA_REGEN_UNIT),
+                ModModules.asHolder(ModModules.SPELL_FIBER_UNIT),
+                ModModules.asHolder(ModModules.FIBER_UPGRADE_UNIT)));
 
         // COMMON 配置（读取逻辑见 Config#onLoad）
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);

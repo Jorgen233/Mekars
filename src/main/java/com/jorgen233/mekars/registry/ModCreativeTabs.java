@@ -54,6 +54,11 @@ public final class ModCreativeTabs {
                         }
                         // 富集魔源宝石（材料，由 Mek 富集配方产出）
                         output.accept(ModItems.ENRICHED_SOURCE_GEM.get());
+                        // 四个 MekaSuit 魔法升级单元（按需求顺序）
+                        output.accept(ModItems.MANA_BOOST_UNIT.get());
+                        output.accept(ModItems.SPELL_FIBER_UNIT.get());
+                        output.accept(ModItems.FIBER_UPGRADE_UNIT.get());
+                        output.accept(ModItems.MANA_REGEN_UNIT.get());
                     })
                     .build());
 
