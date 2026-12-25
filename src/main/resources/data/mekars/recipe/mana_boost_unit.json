@@ -3,16 +3,16 @@
   "keepNbtOfReagent": false,
   "pedestalItems": [
     {
-      "item": "ars_nouveau:sourceberry_bush"
-    },
-    {
-      "item": "ars_nouveau:sourceberry_bush"
-    },
-    {
-      "item": "ars_nouveau:sourceberry_bush"
-    },
-    {
       "item": "mekanism:hdpe_sheet"
+    },
+    {
+      "item": "ars_nouveau:sourceberry_bush"
+    },
+    {
+      "item": "ars_nouveau:sourceberry_bush"
+    },
+    {
+      "item": "ars_nouveau:sourceberry_bush"
     },
     {
       "item": "mekanism:hdpe_sheet"
