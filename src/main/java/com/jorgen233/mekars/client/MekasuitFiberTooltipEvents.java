@@ -37,6 +37,9 @@ public final class MekasuitFiberTooltipEvents {
         }
         List<Component> tooltip = event.getToolTip();
         // Mek 的说明行数量会随部位与 Shift 状态变化，这里固定放在物品名之后的最优先位置。
-        tooltip.addAll(Math.min(1, tooltip.size()), fiberLines);
+        int insertIndex = Math.min(1, tooltip.size());
+        tooltip.addAll(insertIndex, fiberLines);
+        // 与后续 Mek 说明行之间留一个空行。
+        tooltip.add(insertIndex + fiberLines.size(), Component.empty());
     }
 }
