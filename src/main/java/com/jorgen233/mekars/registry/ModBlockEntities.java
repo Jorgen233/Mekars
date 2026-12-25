@@ -163,7 +163,7 @@ public final class ModBlockEntities {
             registerImbuementFactories();
 
     private static TierMap<TileEntityTypeRegistryObject<ImbuementFactoryTile>> registerImbuementFactories() {
-        return registerFactories(List.of(FactoryTier.values()),
+        return registerFactories(ModBlockTypes.STANDARD_FACTORY_TIERS,
                 ModBlocks::getImbuementFactory,
                 (block, pos, state) -> new ImbuementFactoryTile(block, pos, state));
     }
@@ -211,7 +211,7 @@ public final class ModBlockEntities {
             registerSourceConverterFactories();
 
     private static TierMap<TileEntityTypeRegistryObject<SourceConverterFactoryTile>> registerSourceConverterFactories() {
-        return registerFactories(List.of(FactoryTier.values()),
+        return registerFactories(ModBlockTypes.STANDARD_FACTORY_TIERS,
                 ModBlocks::getSourceConverterFactory,
                 (block, pos, state) -> new SourceConverterFactoryTile(block, pos, state));
     }

@@ -3,7 +3,6 @@ package com.jorgen233.mekars.registry;
 import mekanism.common.tier.FactoryTier;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.function.Function;
@@ -30,9 +29,9 @@ final class TierMap<T> {
         return new TierMap<>(values);
     }
 
-    /** 四档全部创建。 */
+    /** 四档标准档位全部创建。 */
     static <T> TierMap<T> all(Function<FactoryTier, T> factory) {
-        return of(Arrays.asList(FactoryTier.values()), factory);
+        return of(ModBlockTypes.STANDARD_FACTORY_TIERS, factory);
     }
 
     @Nullable

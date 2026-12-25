@@ -183,15 +183,15 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
     private EnchantStackMode stackMode = EnchantStackMode.ONE;
     /** 本 tick 是否有单元真正完成了一次配方（tick 末尾统一标脏一次）。 */
     private boolean finishedThisTick;
-    /** 每个单元当前匹配到的配方（运行期缓存，不持久化）。 */
-    private final EnchantingApparatusRecipe[] unitRecipe = new EnchantingApparatusRecipe[16];
+    /** 每个单元当前匹配到的配方（运行期缓存，不持久化；在 {@link #getInitialInventory} 按单元数分配）。 */
+    private EnchantingApparatusRecipe[] unitRecipe;
     /**
-     * 每个单元当前配方的产物（运行期缓存）。
+     * 每个单元当前配方的产物（运行期缓存；在 {@link #getInitialInventory} 按单元数分配）。
      *
      * <p>产物在「内容变了、重新匹配」时才算一次：{@code assemble} 要拷基座栈、建配方输入，
      * 逐 tick 算等于每 tick 分配十来个物品栈。运行期间内容不会变，缓存即可。</p>
      */
-    private final ItemStack[] unitResult = new ItemStack[16];
+    private ItemStack[] unitResult;
     /**
      * 需要重新解析配方的单元位图：红格 / 黄格的内容回调负责置位，初值全脏。
      *
@@ -300,6 +300,8 @@ public class SourceEnchantingRoomTile extends MekarsMachineTile
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
         int units = unitCount();
         int[] progress = new int[units];
+        unitRecipe = new EnchantingApparatusRecipe[units];
+        unitResult = new ItemStack[units];
         List<List<BasicInventorySlot>> redsByUnit = new ArrayList<>(units);
         List<BasicInventorySlot> reagents = new ArrayList<>(units);
         List<FixedOutputSlot> outputs = new ArrayList<>(units);

@@ -46,7 +46,6 @@ import java.util.function.Function;
 public final class MekarsDocumentation {
 
     private static final String ARS_NAMESPACE = "ars_nouveau";
-    private static final List<FactoryTier> ALL_FACTORY_TIERS = List.of(FactoryTier.values());
 
     /** 「魔源」分类里的排序值：Ars 自带条目用 0 / 100，这里远离它们。 */
     private static final int SORT_NUM_JARS = 7400;
@@ -237,7 +236,8 @@ public final class MekarsDocumentation {
                 SORT_NUM_IMBUEMENT_FACTORIES,
                 "mekars.doc.imbuement.factory", "mekars.page.imbuement_factories",
                 "mekars.doc.imbuement.factory.line",
-                tier -> ModBlocks.getImbuementFactory(tier).asItem(), machine, ALL_FACTORY_TIERS);
+                tier -> ModBlocks.getImbuementFactory(tier).asItem(), machine,
+                ModBlockTypes.STANDARD_FACTORY_TIERS);
     }
 
     // ------------------------------------------------------------------
@@ -268,7 +268,8 @@ public final class MekarsDocumentation {
                 SORT_NUM_REFINER_FACTORIES,
                 "mekars.doc.refiner.factory", "mekars.page.source_converter_factories",
                 "mekars.doc.refiner.factory.line",
-                tier -> ModBlocks.getSourceConverterFactory(tier).asItem(), machine, ALL_FACTORY_TIERS);
+                tier -> ModBlocks.getSourceConverterFactory(tier).asItem(), machine,
+                ModBlockTypes.STANDARD_FACTORY_TIERS);
     }
 
     // ------------------------------------------------------------------
@@ -297,7 +298,8 @@ public final class MekarsDocumentation {
                 SORT_NUM_DRYGMY_FACTORIES,
                 "mekars.doc.drygmy.factory", "mekars.page.drygmy_simulator_factories",
                 "mekars.doc.drygmy.factory.line",
-                tier -> ModBlocks.getDrygmyFactory(tier).asItem(), machine, ALL_FACTORY_TIERS);
+                tier -> ModBlocks.getDrygmyFactory(tier).asItem(), machine,
+                ModBlockTypes.STANDARD_FACTORY_TIERS);
     }
 
     // ------------------------------------------------------------------
@@ -355,7 +357,7 @@ public final class MekarsDocumentation {
                         Component.translatable(introKey),
                         Component.translatable(pageTitleKey),
                         new ItemStack(basic))
-                .withTextPage(factoryTierLines(lineKey, itemForTier));
+                .withTextPage(factoryTierLines(lineKey, itemForTier, tiers));
         for (FactoryTier tier : tiers) {
             // 升级配方是工作台形状配方，配方 id 与物品 id 相同
             builder.withCraftingPages(itemForTier.apply(tier).asItem());
@@ -373,16 +375,17 @@ public final class MekarsDocumentation {
      * <p>四行挤在同一页（页高只够这么几行），行与行之间用换行分隔。灌注与附魔各用自己的
      * {@code ...factory.line} 键，只差量词（「条灌注配方」/「个附魔配方」）。</p>
      */
-    private static Component factoryTierLines(String lineKey, Function<FactoryTier, ? extends Item> items) {
+    private static Component factoryTierLines(String lineKey, Function<FactoryTier, ? extends Item> items,
+                                              List<FactoryTier> tiers) {
         MutableComponent text = Component.empty();
-        FactoryTier[] tiers = FactoryTier.values();
-        for (int i = 0; i < tiers.length; i++) {
+        for (int i = 0; i < tiers.size(); i++) {
+            FactoryTier tier = tiers.get(i);
             if (i > 0) {
                 text.append("\n");
             }
             text.append(Component.translatable(lineKey,
-                    itemName(items.apply(tiers[i])),
-                    tiers[i].processes));
+                    itemName(items.apply(tier)),
+                    tier.processes));
         }
         return text;
     }

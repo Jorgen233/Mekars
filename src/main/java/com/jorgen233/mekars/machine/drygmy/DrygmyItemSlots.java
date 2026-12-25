@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.machine.drygmy;
 
 import com.jorgen233.mekars.machine.slot.SlotRoleMapper;
+import com.jorgen233.mekars.registry.ModBlockTypes;
 import com.jorgen233.mekars.registry.ModBlocks;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.tier.FactoryTier;
@@ -73,7 +74,7 @@ public final class DrygmyItemSlots {
         if (block == ModBlocks.DRYGMY_SIMULATOR.get()) {
             return simulator();
         }
-        for (FactoryTier tier : FactoryTier.values()) {
+        for (FactoryTier tier : ModBlockTypes.DRYGMY_FACTORY_TIERS) {
             BlockRegistryObject<?, ?> factory = ModBlocks.getDrygmyFactory(tier);
             if (factory != null && factory.get() == block) {
                 return factory(tier.processes);

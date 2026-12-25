@@ -49,8 +49,14 @@ import java.util.function.Supplier;
  */
 public final class ModBlockTypes {
 
-    /** 四档标准工厂档位（按等级顺序）。 */
-    private static final List<FactoryTier> ALL_FACTORY_TIERS = List.of(FactoryTier.values());
+    /**
+     * 本模组接入的四档标准工厂档位（按等级顺序）。
+     *
+     * <p>显式列出基础 / 高级 / 精英 / 终极，不使用 {@code FactoryTier.values()}：其他模组可能向
+     * Mek 的 {@code FactoryTier} 枚举追加扩展档位，遍历 {@code values()} 会把它们一并注册进来。</p>
+     */
+    public static final List<FactoryTier> STANDARD_FACTORY_TIERS = List.of(
+            FactoryTier.BASIC, FactoryTier.ADVANCED, FactoryTier.ELITE, FactoryTier.ULTIMATE);
 
     /**
      * 四档魔源管道方块类型：{@code mekars:<tier>_source_pipe}。
@@ -172,7 +178,7 @@ public final class ModBlockTypes {
             .build();
 
     /** 已接入的附魔工厂档位：四档全开（3 / 5 / 7 / 9 单元）。 */
-    public static final List<FactoryTier> SOURCE_ENCHANTING_FACTORY_TIERS = List.of(FactoryTier.values());
+    public static final List<FactoryTier> SOURCE_ENCHANTING_FACTORY_TIERS = STANDARD_FACTORY_TIERS;
 
     /**
      * 魔源附魔工厂方块类型：{@code mekars:<tier>_source_enchanting_factory}。
@@ -223,7 +229,7 @@ public final class ModBlockTypes {
     private static final TierMap<Machine<ImbuementFactoryTile>> IMBUEMENT_FACTORY_TYPES = createImbuementFactoryTypes();
 
     private static TierMap<Machine<ImbuementFactoryTile>> createImbuementFactoryTypes() {
-        TierMap<Machine<ImbuementFactoryTile>> types = TierMap.of(ALL_FACTORY_TIERS,
+        TierMap<Machine<ImbuementFactoryTile>> types = TierMap.of(STANDARD_FACTORY_TIERS,
                 tier -> createFactoryType(tier,
                         () -> ModBlockEntities.getImbuementFactory(tier),
                         () -> ModMenus.getImbuementFactory(tier),
@@ -231,7 +237,7 @@ public final class ModBlockTypes {
                         () -> ImbuementFactoryTile.getBaseEnergyCapacity(tier),
                         new AttributeSound(ModSoundEvents.MACHINE_IMBUEMENT),
                         new AttributeFactoryType(FactoryType.INFUSING)));
-        linkFactoryUpgradeChain(ALL_FACTORY_TIERS, types, tier -> ModBlocks.getImbuementFactory(tier));
+        linkFactoryUpgradeChain(STANDARD_FACTORY_TIERS, types, tier -> ModBlocks.getImbuementFactory(tier));
         return types;
     }
 
@@ -253,7 +259,7 @@ public final class ModBlockTypes {
             createSourceConverterFactoryTypes();
 
     private static TierMap<Machine<SourceConverterFactoryTile>> createSourceConverterFactoryTypes() {
-        TierMap<Machine<SourceConverterFactoryTile>> types = TierMap.of(ALL_FACTORY_TIERS,
+        TierMap<Machine<SourceConverterFactoryTile>> types = TierMap.of(STANDARD_FACTORY_TIERS,
                 tier -> createFactoryType(tier,
                         () -> ModBlockEntities.getSourceConverterFactory(tier),
                         () -> ModMenus.getSourceConverterFactory(tier),
@@ -261,7 +267,7 @@ public final class ModBlockTypes {
                         () -> SourceConverterFactoryTile.getBaseEnergyCapacity(tier),
                         new AttributeSound(ModSoundEvents.MACHINE_REFINER),
                         new AttributeFactoryType(FactoryType.SMELTING)));
-        linkFactoryUpgradeChain(ALL_FACTORY_TIERS, types, tier -> ModBlocks.getSourceConverterFactory(tier));
+        linkFactoryUpgradeChain(STANDARD_FACTORY_TIERS, types, tier -> ModBlocks.getSourceConverterFactory(tier));
         return types;
     }
 
@@ -275,7 +281,7 @@ public final class ModBlockTypes {
      *
      * <p>方块 / 方块实体 / 容器 / 屏幕 / 资源都按本列表循环，加档只改这一行。</p>
      */
-    public static final List<FactoryTier> DRYGMY_FACTORY_TIERS = List.of(FactoryTier.values());
+    public static final List<FactoryTier> DRYGMY_FACTORY_TIERS = STANDARD_FACTORY_TIERS;
 
     /**
      * 德格米模拟工厂的方块类型：{@code mekars:<tier>_drygmy_simulator_factory}。
