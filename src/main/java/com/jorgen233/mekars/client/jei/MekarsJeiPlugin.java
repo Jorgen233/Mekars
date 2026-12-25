@@ -29,9 +29,8 @@ import java.util.List;
  * 本模组的 JEI 接入：「魔源灌注」「魔源提炼」「魔源附魔室」与「物品转化为魔源」。
  *
  * <p>「物品转化为魔源」复用 {@link com.jorgen233.mekars.machine.source.SourceSlot} 的整件折算判定，
- * 列出三件可直接折算的物品；
- * 魔源发电机、灌注机、提炼机、德格米模拟仓以及灌注/提炼/模拟三族的四档工厂都是它的催化剂。
- * 魔源附魔室只接受魔源罐，不接受这些物品直接转化魔源，因此不挂。</p>
+ * 列出可直接折算的物品；魔源发电机、灌注机、提炼机、德格米模拟仓、魔源附魔室以及
+ * 灌注/提炼/模拟/附魔四族的四档工厂都是它的催化剂。</p>
  *
  * <p>不把机器挂到 Ars Nouveau 的灌注类别下：那会和 Ars 灌注室混在一起，玩家分不清谁吃 Mek 电；
  * 同一批配方在 JEI 里出现两次是模组间的正常现象。</p>
@@ -107,12 +106,14 @@ public class MekarsJeiPlugin implements IModPlugin {
         for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceEnchantingFactories()) {
             registration.addRecipeCatalyst(new ItemStack(factory.get()), SourceEnchantingRecipeCategory.TYPE);
         }
-        // 物品转化为魔源：四台单机都可直接放入这三件物品；灌注、提炼、模拟三族四档工厂一并挂上
+        // 物品转化为魔源：五台单机都可直接放入这三件物品；灌注、提炼、模拟、附魔四族四档工厂一并挂上
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.SOURCE_GENERATOR.get()),
                 SourceConversionRecipeCategory.DIRECT_TYPE);
         addConversionCatalysts(registration, ModBlocks.IMBUEMENT_MACHINE, ModBlocks.getImbuementFactories());
         addConversionCatalysts(registration, ModBlocks.SOURCE_CONVERTER, ModBlocks.getSourceConverterFactories());
         addConversionCatalysts(registration, ModBlocks.DRYGMY_SIMULATOR, ModBlocks.getDrygmyFactories());
+        addConversionCatalysts(registration, ModBlocks.SOURCE_ENCHANTING_ROOM,
+                ModBlocks.getSourceEnchantingFactories());
     }
 
     /** 给「物品转化为魔源」页挂一台单机和它对应的四档工厂。 */

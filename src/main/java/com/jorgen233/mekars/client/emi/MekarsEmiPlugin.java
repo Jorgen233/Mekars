@@ -94,7 +94,7 @@ public class MekarsEmiPlugin implements EmiPlugin {
         for (BlockRegistryObject<?, ?> factory : ModBlocks.getSourceEnchantingFactories()) {
             addWorkstation(registry, enchantingRoom, factory);
         }
-        // 物品转化为魔源：四台单机都可直接放入这三件物品；灌注、提炼、模拟三族四档工厂一并挂上
+        // 物品转化为魔源：五台单机都可直接放入这三件物品；灌注、提炼、模拟、附魔四族四档工厂一并挂上
         addWorkstation(registry, directConversion, ModBlocks.SOURCE_GENERATOR);
         addConversionWorkstations(registry, directConversion, ModBlocks.IMBUEMENT_MACHINE,
                 ModBlocks.getImbuementFactories());
@@ -102,6 +102,8 @@ public class MekarsEmiPlugin implements EmiPlugin {
                 ModBlocks.getSourceConverterFactories());
         addConversionWorkstations(registry, directConversion, ModBlocks.DRYGMY_SIMULATOR,
                 ModBlocks.getDrygmyFactories());
+        addConversionWorkstations(registry, directConversion, ModBlocks.SOURCE_ENCHANTING_ROOM,
+                ModBlocks.getSourceEnchantingFactories());
     }
 
     private static void addConversionWorkstations(EmiRegistry registry, EmiRecipeCategory category,
