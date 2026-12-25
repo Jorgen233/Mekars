@@ -3,10 +3,12 @@ package com.jorgen233.mekars.client.jei;
 import com.hollingsworth.arsnouveau.setup.registry.ItemsRegistry;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.registry.ModBlocks;
+import com.jorgen233.mekars.registry.ModItems;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.registration.IIngredientAliasRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -14,6 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
 
 /**
  * 本模组的 JEI 接入：「魔源灌注」「魔源提炼」「魔源附魔室」与「物品转化为魔源」。
@@ -34,6 +38,13 @@ public class MekarsJeiPlugin implements IModPlugin {
     private static final ResourceLocation UID =
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "jei_plugin");
 
+    /** 与 Mek 原版模块一致：四件 MekaSuit 装备的物品名都是每个升级单元的搜索别名。 */
+    private static final List<String> MEKASUIT_ALIASES = List.of(
+            "item.mekanism.mekasuit_helmet",
+            "item.mekanism.mekasuit_bodyarmor",
+            "item.mekanism.mekasuit_pants",
+            "item.mekanism.mekasuit_boots");
+
     @NotNull
     @Override
     public ResourceLocation getPluginUid() {
@@ -52,6 +63,14 @@ public class MekarsJeiPlugin implements IModPlugin {
                         Component.translatable("mekars.jei.item_to_source"),
                         new ItemStack(ItemsRegistry.SOURCE_GEM.get()), true),
                 new SourceEnchantingRecipeCategory(guiHelper));
+    }
+
+    @Override
+    public void registerIngredientAliases(@NotNull IIngredientAliasRegistration registration) {
+        registration.addAliases(ModItems.MANA_BOOST_UNIT.get(), MEKASUIT_ALIASES);
+        registration.addAliases(ModItems.MANA_REGEN_UNIT.get(), MEKASUIT_ALIASES);
+        registration.addAliases(ModItems.SPELL_FIBER_UNIT.get(), MEKASUIT_ALIASES);
+        registration.addAliases(ModItems.FIBER_UPGRADE_UNIT.get(), MEKASUIT_ALIASES);
     }
 
     @Override
