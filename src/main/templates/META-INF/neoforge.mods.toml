@@ -104,6 +104,14 @@ versionRange = "[19,)"
 ordering = "AFTER"
 side = "CLIENT"
 
+# EMI：只用于配方查看器的配方页，未安装时插件类不会被加载
+[[dependencies."${mod_id}"]]
+modId = "emi"
+type = "optional"
+versionRange = "[1.1.0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
 # Jade：只用于方块信息面板的魔源条，未安装时插件类不会被加载
 [[dependencies."${mod_id}"]]
 modId = "jade"

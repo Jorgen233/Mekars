@@ -1,4 +1,4 @@
-package com.jorgen233.mekars.client.jei;
+package com.jorgen233.mekars.client.recipeviewer;
 
 import com.hollingsworth.arsnouveau.api.registry.PerkRegistry;
 import com.hollingsworth.arsnouveau.common.armor.AnimatedMagicArmor;
@@ -19,35 +19,36 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 /**
- * 把客户端的三类附魔装置配方整理成 JEI 用的快照列表。
+ * 把客户端的三类附魔装置配方整理成配方查看器用的快照列表。
  *
  * <p>数据源是客户端自己的 {@code RecipeManager}——与机器里能跑的完全一致，不需要额外网络包。
  * 三类都要收：{@code enchanting_apparatus}、{@code enchantment}（附魔书）、{@code armor_upgrade}（盔甲升级）。</p>
  *
  * <p>排序：产物物品 id → 配方 id，顺序稳定。</p>
  */
-final class SourceEnchantingJeiRecipes {
+public final class SourceEnchantingRecipeCollector {
 
-    private static final Comparator<SourceEnchantingJeiRecipe> ORDER =
-            JeiRecipeSnapshots.byOutputThenId(
-                    recipe -> JeiRecipeSnapshots.itemKey(recipe.outputs()),
-                    SourceEnchantingJeiRecipe::id);
+    private static final Comparator<SourceEnchantingRecipeSnapshot> ORDER =
+            RecipeSnapshotSupport.byOutputThenId(
+                    recipe -> RecipeSnapshotSupport.itemKey(recipe.outputs()),
+                    SourceEnchantingRecipeSnapshot::id);
 
     /** 魔法盔甲的最高阶：0 是刚做出来的一阶，2 是 Ars 与元素盔甲能达到的顶阶。 */
     private static final int MAX_ARMOR_TIER = 2;
 
-    static List<SourceEnchantingJeiRecipe> collect() {
-        Level level = JeiRecipeSnapshots.currentLevel();
+    /** 没有世界时返回空列表；{@code /reload} 后查看器会重新调用，所以每次都是现查。 */
+    public static List<SourceEnchantingRecipeSnapshot> collect(@Nullable Level level) {
         if (level == null) {
             return List.of();
         }
-        List<SourceEnchantingJeiRecipe> recipes = new ArrayList<>();
+        List<SourceEnchantingRecipeSnapshot> recipes = new ArrayList<>();
         collect(level, recipes);
         recipes.sort(ORDER);
         return recipes;
@@ -58,9 +59,9 @@ final class SourceEnchantingJeiRecipes {
      *
      * <p>不能只按 Ars 那三个 {@code RecipeType} 取：第三方附属会用自己注册的配方类型承载同一族的配方
      * （例如 {@code ars_elemental} 的法袍升级走 {@code sauce:armor_upgrade}，但配方类仍继承
-     * {@link EnchantingApparatusRecipe}）。按类型过滤会把它们整类漏掉，表现为 JEI 里看不到。</p>
+     * {@link EnchantingApparatusRecipe}）。按类型过滤会把它们整类漏掉，表现为查看器里看不到。</p>
      */
-    private static void collect(Level level, List<SourceEnchantingJeiRecipe> out) {
+    private static void collect(Level level, List<SourceEnchantingRecipeSnapshot> out) {
         for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
             if (holder.value() instanceof EnchantingApparatusRecipe recipe) {
                 snapshotAll(level, holder.id(), recipe, out);
@@ -69,11 +70,11 @@ final class SourceEnchantingJeiRecipes {
     }
 
     private static void snapshotAll(Level level, ResourceLocation id, EnchantingApparatusRecipe recipe,
-                                    List<SourceEnchantingJeiRecipe> out) {
+                                    List<SourceEnchantingRecipeSnapshot> out) {
         // 防御：本机每单元只有 8 个基座槽。基座更多的配方做不出来，截断成 8 个画出来只会误导玩家。
         // 0 基座是合法配方（例如原版法术感测器）；只有声明了基座却解析不出候选时才跳过。
-        List<List<ItemStack>> pedestals = JeiRecipeSnapshots.pedestals(
-                recipe.pedestalItems(), SourceEnchantingJeiRecipe.MAX_PEDESTALS);
+        List<List<ItemStack>> pedestals = RecipeSnapshotSupport.pedestals(
+                recipe.pedestalItems(), SourceEnchantingRecipeSnapshot.MAX_PEDESTALS);
         if (pedestals == null || pedestals.size() != recipe.pedestalItems().size()) {
             return;
         }
@@ -96,7 +97,7 @@ final class SourceEnchantingJeiRecipes {
         if (reagent.isEmpty() || output.isEmpty()) {
             return;
         }
-        out.add(new SourceEnchantingJeiRecipe(id, reagent, pedestals, List.of(output), recipe.sourceCost(), null,
+        out.add(new SourceEnchantingRecipeSnapshot(id, reagent, pedestals, List.of(output), recipe.sourceCost(), null,
                 origin));
     }
 
@@ -104,7 +105,7 @@ final class SourceEnchantingJeiRecipes {
      * 判断一条落在「普通装置」分支的配方其实是第三方模组的魔法盔甲升级。
      *
      * <p>第三方会用自己的配方类型承载同一族配方，配方类只继承 {@link EnchantingApparatusRecipe}
-     * （实例：{@code sauce:armor_upgrade} 的 {@code ElementalArmorRecipe}，其 JEI 类别标题同样用
+     * （实例：{@code sauce:armor_upgrade} 的 {@code ElementalArmorRecipe}，其查看器类别标题同样用
      * {@code ars_nouveau.armor_upgrade}）。这类配方在类上没有任何标记，只能看注册的配方类型 id：
      * 路径里带 {@code armor_upgrade} 就认作盔甲升级。</p>
      *
@@ -119,14 +120,15 @@ final class SourceEnchantingJeiRecipes {
      * 附魔书配方。
      *
      * <p>Ars 的判定是「催化剂上的这一附魔等级 = 配方等级 - 1」，也就是**逐级往上敲**：
-     * 1 级配方吃普通书，2 级以上吃上一级的附魔书。JEI 必须按这个显示，否则玩家会照着页面塞一本白书，
+     * 1 级配方吃普通书，2 级以上吃上一级的附魔书。查看器必须按这个显示，否则玩家会照着页面塞一本白书，
      * 结果做不出来。</p>
      *
      * <p>左下/左上的「附魔：亡灵杀手 IV」只取纯文本：附魔名会被其他模组改写样式与颜色，
      * 这里固定成暗红色，避免和「来源」文本重叠时看不清。</p>
      */
-    private static SourceEnchantingJeiRecipe enchantment(Level level, ResourceLocation id,
-                                                         List<List<ItemStack>> pedestals, EnchantmentRecipe recipe) {
+    private static SourceEnchantingRecipeSnapshot enchantment(Level level, ResourceLocation id,
+                                                              List<List<ItemStack>> pedestals,
+                                                              EnchantmentRecipe recipe) {
         var holder = recipe.holderFor(level);
         int level0 = recipe.enchantLevel();
         ItemStack catalyst = new ItemStack(level0 > 1 ? Items.ENCHANTED_BOOK : Items.BOOK);
@@ -140,7 +142,7 @@ final class SourceEnchantingJeiRecipes {
         resultEnchantments.set(holder, level0);
         EnchantmentHelper.setEnchantments(output, resultEnchantments.toImmutable());
         Component note = Component.literal(Enchantment.getFullname(holder, level0).getString());
-        return new SourceEnchantingJeiRecipe(id, List.of(catalyst), pedestals, List.of(output),
+        return new SourceEnchantingRecipeSnapshot(id, List.of(catalyst), pedestals, List.of(output),
                 recipe.sourceCost(), note, SourceEnchantingOrigin.ENCHANTMENT);
     }
 
@@ -151,12 +153,12 @@ final class SourceEnchantingJeiRecipes {
      * 组件阶数改成配方阶数再吐回来。所以页面必须是「同序同长」的两列——左边阶数 {@code tier - 1}、
      * 右边阶数 {@code tier}；按催化剂展开成多条只会得到一堆「它自己 + 材料 → 它自己」的页。</p>
      *
-     * <p>候选照抄 Ars 自己 JEI 的规则：{@code getMinTier() < tier}。元素盔甲（{@code ars_elemental}）
+     * <p>候选照抄 Ars 自己的查看器规则：{@code getMinTier() < tier}。元素盔甲（{@code ars_elemental}）
      * 的 {@code getMinTier()} 是 2，本身就已是顶阶，因此不会出现在升级页里——它只能靠自己的
      * {@code sauce:armor_upgrade} 配方从三级魔法盔甲转化而来。</p>
      */
-    private static SourceEnchantingJeiRecipe armorUpgrade(ResourceLocation id, List<List<ItemStack>> pedestals,
-                                                          ArmorUpgradeRecipe recipe) {
+    private static SourceEnchantingRecipeSnapshot armorUpgrade(ResourceLocation id, List<List<ItemStack>> pedestals,
+                                                               ArmorUpgradeRecipe recipe) {
         int tier = recipe.tier();
         List<ItemStack> reagent = new ArrayList<>();
         List<ItemStack> outputs = new ArrayList<>();
@@ -168,7 +170,7 @@ final class SourceEnchantingJeiRecipes {
             outputs.add(tiered(new ItemStack(item), tier));
         }
         Component note = Component.translatable("mekars.jei.enchanting.armor_tier", tier, tier + 1);
-        return new SourceEnchantingJeiRecipe(id, reagent, pedestals, outputs, recipe.sourceCost(), note,
+        return new SourceEnchantingRecipeSnapshot(id, reagent, pedestals, outputs, recipe.sourceCost(), note,
                 SourceEnchantingOrigin.ARMOR_UPGRADE);
     }
 
@@ -176,7 +178,7 @@ final class SourceEnchantingJeiRecipes {
      * 给一栈物品套上指定的盔甲阶数（`ARMOR_PERKS` 组件，工具提示显示的等级是阶数 + 1）。
      *
      * <p>已经是目标阶数时直接返回、不写组件：干净的一阶盔甲本来就没有组件补丁，硬写一遍会让
-     * {@code getComponentsPatch()} 多出一条与默认值相同的记录，JEI 按组件比对时容易和玩家手里那件对不上。</p>
+     * {@code getComponentsPatch()} 多出一条与默认值相同的记录，查看器按组件比对时容易和玩家手里那件对不上。</p>
      */
     private static ItemStack tiered(ItemStack stack, int tier) {
         ArmorPerkHolder current = stack.get(DataComponentRegistry.ARMOR_PERKS);
@@ -200,8 +202,8 @@ final class SourceEnchantingJeiRecipes {
      * 全都不行就退回裸栈——宁可显示得笼统，也不能因为探针覆盖不到的条件把配方整条藏掉。</p>
      */
     private static List<ItemStack> reagentFor(Level level, EnchantingApparatusRecipe recipe,
-                                             List<List<ItemStack>> pedestals) {
-        List<ItemStack> raw = JeiRecipeSnapshots.representatives(recipe.reagent());
+                                              List<List<ItemStack>> pedestals) {
+        List<ItemStack> raw = RecipeSnapshotSupport.representatives(recipe.reagent());
         if (raw.isEmpty()) {
             return List.of();
         }
@@ -243,6 +245,6 @@ final class SourceEnchantingJeiRecipes {
         return stacks;
     }
 
-    private SourceEnchantingJeiRecipes() {
+    private SourceEnchantingRecipeCollector() {
     }
 }

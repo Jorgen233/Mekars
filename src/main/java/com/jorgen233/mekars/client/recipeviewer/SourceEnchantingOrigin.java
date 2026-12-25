@@ -1,12 +1,12 @@
-package com.jorgen233.mekars.client.jei;
+package com.jorgen233.mekars.client.recipeviewer;
 
 import net.minecraft.network.chat.Component;
 
 /**
- * 魔源附魔室 JEI 页右下角「来源」的三种出身。
+ * 魔源附魔室配方页右下角「来源」的三种出身。
  *
- * <p>本页把新生魔艺原本的三个 JEI 类别（附魔装置 / 附魔 / 魔法盔甲升级）整合进同一页，
- * 每条配方另标注它原本属于哪一类。名字直接复用新生魔艺自己的类别标题键，既与 Ars 原版 JEI 页一致，
+ * <p>本页把新生魔艺原本的三个查看器类别（附魔装置 / 附魔 / 魔法盔甲升级）整合进同一页，
+ * 每条配方另标注它原本属于哪一类。名字直接复用新生魔艺自己的类别标题键，既与 Ars 原版页面一致，
  * 也自动跟随 Ars 的语言文件，本模组不必再维护一份译名。</p>
  */
 public enum SourceEnchantingOrigin {

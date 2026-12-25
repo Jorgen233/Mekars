@@ -1,4 +1,4 @@
-package com.jorgen233.mekars.client.jei;
+package com.jorgen233.mekars.client.recipeviewer;
 
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Channel;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Conversion;
@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * 魔源提炼 JEI 的按值归桶。
+ * 魔源提炼配方页的按值归桶。
  *
  * <p>火山、菌丝渠道各自按真实魔源值把物品归成一桶（不用夹紧后的机器值），不读取物品标签、不限制常见分类，
  * 也不排除食物。桶内输入按物品类型聚合排序：取注册 ID 路径的最后一个非数字词作为类型键

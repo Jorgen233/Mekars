@@ -1,4 +1,4 @@
-package com.jorgen233.mekars.client.jei;
+package com.jorgen233.mekars.client.recipeviewer;
 
 import com.jorgen233.mekars.machine.enchanting.EnchantItemSlots;
 import net.minecraft.network.chat.Component;
@@ -9,10 +9,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * JEI 侧的一条附魔装置配方快照。
+ * 配方查看器侧的一条附魔装置配方快照。
  *
- * <p>不把 {@code RecipeHolder} 交给 JEI：JEI 会缓存注册进来的列表，而 {@code /reload} 后配方对象整体换新。
- * 快照既避开过期引用，也让类别绘制时不必再解析 ingredient。</p>
+ * <p>不把 {@code RecipeHolder} 直接交给查看器：查看器会缓存注册进来的列表，而 {@code /reload} 后配方对象整体换新。
+ * 快照既避开过期引用，也让界面绘制时不必再解析 ingredient。</p>
  *
  * <p>三种配方的催化剂（黄格）语义不同，这里统一成「一组候选物品」：</p>
  * <ul>
@@ -29,16 +29,17 @@ import java.util.List;
  * @param outputs    产物候选；有多条时与 {@link #reagent()} 同序配对
  * @param sourceCost 单次消耗的魔源量
  * @param note       左上角说明（附魔书的「附魔：亡灵杀手 IV」、盔甲升级的阶数）；绘制时固定暗红色
- * @param origin     右下角「来源」：这条配方原本所属的新生魔艺 JEI 类别
+ * @param origin     右下角「来源」：这条配方原本所属的新生魔艺查看器类别
  */
-public record SourceEnchantingJeiRecipe(ResourceLocation id, List<ItemStack> reagent,
-                                        List<List<ItemStack>> pedestals, List<ItemStack> outputs, int sourceCost,
-                                        @Nullable Component note, SourceEnchantingOrigin origin) {
+public record SourceEnchantingRecipeSnapshot(ResourceLocation id, List<ItemStack> reagent,
+                                             List<List<ItemStack>> pedestals, List<ItemStack> outputs,
+                                             int sourceCost, @Nullable Component note,
+                                             SourceEnchantingOrigin origin) {
 
     /** 一个单元最多 8 个基座（与机器红格数同一来源）。 */
     public static final int MAX_PEDESTALS = EnchantItemSlots.REDS_PER_UNIT;
 
-    public SourceEnchantingJeiRecipe {
+    public SourceEnchantingRecipeSnapshot {
         reagent = reagent == null ? List.of() : List.copyOf(reagent);
         pedestals = pedestals == null ? List.of() : List.copyOf(pedestals);
         outputs = outputs == null ? List.of() : List.copyOf(outputs);

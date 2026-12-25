@@ -1,10 +1,12 @@
 package com.jorgen233.mekars.client.jei;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.client.recipeviewer.RecipeViewerDrawables;
+import com.jorgen233.mekars.client.recipeviewer.RecipeViewerRender;
+import com.jorgen233.mekars.client.recipeviewer.SourceEnchantingRecipeLayout;
+import com.jorgen233.mekars.client.recipeviewer.SourceEnchantingRecipeSnapshot;
 import com.jorgen233.mekars.machine.source.SourceItems;
 import com.jorgen233.mekars.registry.ModBlocks;
-import mekanism.client.gui.GuiUtils;
-import mekanism.client.gui.GuiUtils.TilingDirection;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -28,7 +30,7 @@ import java.util.List;
 /**
  * 魔源附魔室的 JEI 配方页。
  *
- * <p>版面（见 {@code art/source-enchanting-jei/}）：中心沿用机器界面的 4 列 × 2 行基座 →
+ * <p>版面（见 {@code art/source-enchanting-jei/}）：中心沿用机器界面的 4 列 × 2 行基座 → 
  * 中心格（输入2，中心物品 / 催化剂）→ 右向箭头 → 蓝格（产物）；左侧竖向魔源条（**只有配方需要魔源时才画**，
  * 数量靠悬停显示）与黄色魔源槽（同样只在配方消耗魔源时绘制，与灌注页左侧同位置，轮询展示可折算物品与源罐）、
  * 右侧贴着能量条正中的不可交互电力槽、右边缘竖向能量条；
@@ -42,76 +44,30 @@ import java.util.List;
  * 用 {@code CATALYST} 会让点「+」时样板输入为空。灌注页的基座保持 {@code CATALYST}：那台机器的基座不消耗，
  * 语义不同。</p>
  */
-public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnchantingJeiRecipe> {
+public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnchantingRecipeSnapshot> {
 
     /** JEI 侧类别标识（只用于配方查看器，不进原版注册表）。 */
-    public static final RecipeType<SourceEnchantingJeiRecipe> TYPE = new RecipeType<>(
+    public static final RecipeType<SourceEnchantingRecipeSnapshot> TYPE = new RecipeType<>(
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "enchanting_room"),
-            SourceEnchantingJeiRecipe.class);
-
-    private static final int WIDTH = 176;
-    private static final int HEIGHT = 88;
-    private static final int SLOT_SIZE = JeiDrawables.SLOT_SIZE;
-    /** JEI 的槽坐标是「物品位置」，18×18 槽底要从 -1 开始画。 */
-    private static final int SLOT_OFFSET = JeiDrawables.SLOT_OFFSET;
-
-    /** 左侧竖向魔源条。 */
-    private static final int BAR_X = 7;
-    private static final int BAR_Y = 20;
-    private static final int BAR_WIDTH = 4;
-    private static final int BAR_HEIGHT = 52;
-    /** 左侧魔源槽（与灌注页同坐标、同黄色额外槽底）。 */
-    private static final int SOURCE_SLOT_X = 17;
-    private static final int SOURCE_SLOT_Y = 35;
-    /** 右边缘竖向能量条。 */
-    private static final int ENERGY_BAR_X = 164;
-    private static final int ENERGY_BAR_Y = 16;
-    /** 不可交互的电力槽：贴能量条左侧、与能量条垂直居中、间隔 2px。 */
-    private static final int POWER_SLOT_X = ENERGY_BAR_X - 2 - SLOT_SIZE;
-    private static final int POWER_SLOT_Y = ENERGY_BAR_Y + (BAR_HEIGHT - SLOT_SIZE) / 2;
-
-    /** 基座：4 列 × 2 行，与机器界面同一套坐标（面板内居中）。 */
-    private static final int[] PEDESTAL_XS = {53, 71, 89, 107};
-    private static final int[] PEDESTAL_YS = {16, 34};
-
-    /** 中心格（输入2，中心物品 / 催化剂）。 */
-    private static final int REAGENT_X = 48;
-    private static final int REAGENT_Y = 56;
-    /** 产物。 */
-    private static final int OUTPUT_X = 112;
-    private static final int OUTPUT_Y = 56;
-
-    /** Mek 的进度箭头：{@code ProgressType.RIGHT}，32×8，三行（空 / 填充 / 警告填充）。 */
-    private static final int ARROW_X = 72;
-    private static final int ARROW_Y = 61;
-    private static final int ARROW_WIDTH = 32;
-    private static final int ARROW_HEIGHT = 8;
-
-    /** 右下角「来源」文本的基线。 */
-    private static final int ORIGIN_Y = 78;
-    private static final int TEXT_COLOR = 0x404040;
-    /** 附魔说明用固定暗红，避免被附魔名自带的样式盖住。 */
-    private static final int NOTE_COLOR = 0x961818;
+            SourceEnchantingRecipeSnapshot.class);
 
     private final IDrawable icon;
     private final IDrawable inputSlot;
     private final IDrawable outputSlot;
     private final IDrawable input2Slot;
     private final IDrawable extraSlot;
-    private final IDrawable powerSlot;
 
     public SourceEnchantingRecipeCategory(IGuiHelper helper) {
         this.icon = helper.createDrawableItemStack(new ItemStack(ModBlocks.SOURCE_ENCHANTING_ROOM.get()));
-        this.inputSlot = JeiDrawables.slot(helper, JeiDrawables.SLOT_INPUT);
-        this.outputSlot = JeiDrawables.slot(helper, JeiDrawables.SLOT_OUTPUT);
-        this.input2Slot = JeiDrawables.slot(helper, JeiDrawables.SLOT_INPUT_2);
-        this.extraSlot = JeiDrawables.slot(helper, JeiDrawables.SLOT_EXTRA);
-        this.powerSlot = JeiDrawables.slot(helper, JeiDrawables.SLOT_POWER);
+        this.inputSlot = JeiDrawables.slot(helper, RecipeViewerDrawables.SLOT_INPUT);
+        this.outputSlot = JeiDrawables.slot(helper, RecipeViewerDrawables.SLOT_OUTPUT);
+        this.input2Slot = JeiDrawables.slot(helper, RecipeViewerDrawables.SLOT_INPUT_2);
+        this.extraSlot = JeiDrawables.slot(helper, RecipeViewerDrawables.SLOT_EXTRA);
     }
 
     @NotNull
     @Override
-    public RecipeType<SourceEnchantingJeiRecipe> getRecipeType() {
+    public RecipeType<SourceEnchantingRecipeSnapshot> getRecipeType() {
         return TYPE;
     }
 
@@ -123,12 +79,12 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
 
     @Override
     public int getWidth() {
-        return WIDTH;
+        return SourceEnchantingRecipeLayout.WIDTH;
     }
 
     @Override
     public int getHeight() {
-        return HEIGHT;
+        return SourceEnchantingRecipeLayout.HEIGHT;
     }
 
     @NotNull
@@ -140,30 +96,32 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     /** 配方原 id，JEI 用它保存收藏并在重建配方后反查。 */
     @NotNull
     @Override
-    public ResourceLocation getRegistryName(@NotNull SourceEnchantingJeiRecipe recipe) {
+    public ResourceLocation getRegistryName(@NotNull SourceEnchantingRecipeSnapshot recipe) {
         return recipe.id();
     }
 
     @Override
-    public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceEnchantingJeiRecipe recipe,
+    public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceEnchantingRecipeSnapshot recipe,
                           @NotNull IFocusGroup focuses) {
         // 魔源槽：与灌注页左侧一致，把标签里所有能注入魔源的物品都塞进去，JEI 自动轮询展示；
         // 配方不消耗魔源时不绘制该槽
         if (recipe.sourceCost() > 0) {
             List<ItemStack> sourceItems = SourceItems.representatives();
             if (!sourceItems.isEmpty()) {
-                builder.addSlot(RecipeIngredientRole.CATALYST, SOURCE_SLOT_X, SOURCE_SLOT_Y)
-                        .setBackground(extraSlot, SLOT_OFFSET, SLOT_OFFSET)
+                builder.addSlot(RecipeIngredientRole.CATALYST, SourceEnchantingRecipeLayout.SOURCE_SLOT_X,
+                                SourceEnchantingRecipeLayout.SOURCE_SLOT_Y)
+                        .setBackground(extraSlot, RecipeViewerDrawables.SLOT_OFFSET, RecipeViewerDrawables.SLOT_OFFSET)
                         .addItemStacks(sourceItems);
             }
         }
         // 基座：固定画满 8 个槽位（没配方的位置也留空槽底，和机器界面一致），物品无序。
         // 角色用 INPUT：基座物品会被机器消耗，也是 AE2 样板编码唯一认的输入角色
         List<List<ItemStack>> pedestals = recipe.pedestals();
-        for (int i = 0; i < SourceEnchantingJeiRecipe.MAX_PEDESTALS; i++) {
+        for (int i = 0; i < SourceEnchantingRecipeSnapshot.MAX_PEDESTALS; i++) {
             var slot = builder.addSlot(RecipeIngredientRole.INPUT,
-                            PEDESTAL_XS[i % PEDESTAL_XS.length], PEDESTAL_YS[i / PEDESTAL_XS.length])
-                    .setBackground(inputSlot, SLOT_OFFSET, SLOT_OFFSET);
+                            SourceEnchantingRecipeLayout.PEDESTAL_XS[i % SourceEnchantingRecipeLayout.PEDESTAL_XS.length],
+                            SourceEnchantingRecipeLayout.PEDESTAL_YS[i / SourceEnchantingRecipeLayout.PEDESTAL_XS.length])
+                    .setBackground(inputSlot, RecipeViewerDrawables.SLOT_OFFSET, RecipeViewerDrawables.SLOT_OFFSET);
             if (i < pedestals.size() && !pedestals.get(i).isEmpty()) {
                 slot.addItemStacks(pedestals.get(i));
             }
@@ -179,13 +137,14 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
         }
         if (!reagent.isEmpty()) {
             // 中心格同样是消耗品：用 INPUT，AE2 样板编码才会把它一起编进样板
-            builder.addSlot(RecipeIngredientRole.INPUT, REAGENT_X, REAGENT_Y)
-                    .setBackground(input2Slot, SLOT_OFFSET, SLOT_OFFSET)
+            builder.addSlot(RecipeIngredientRole.INPUT, SourceEnchantingRecipeLayout.REAGENT_X,
+                            SourceEnchantingRecipeLayout.REAGENT_Y)
+                    .setBackground(input2Slot, RecipeViewerDrawables.SLOT_OFFSET, RecipeViewerDrawables.SLOT_OFFSET)
                     .addItemStacks(reagent);
         }
         if (!outputs.isEmpty()) {
-            builder.addOutputSlot(OUTPUT_X, OUTPUT_Y)
-                    .setBackground(outputSlot, SLOT_OFFSET, SLOT_OFFSET)
+            builder.addOutputSlot(SourceEnchantingRecipeLayout.OUTPUT_X, SourceEnchantingRecipeLayout.OUTPUT_Y)
+                    .setBackground(outputSlot, RecipeViewerDrawables.SLOT_OFFSET, RecipeViewerDrawables.SLOT_OFFSET)
                     .addItemStacks(outputs);
         }
     }
@@ -198,7 +157,7 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
      *
      * @return 配对下标；不是配对页（或焦点不在候选里）时返回 -1，表示陈列全部候选
      */
-    private static int focusedIndex(SourceEnchantingJeiRecipe recipe, IFocusGroup focuses) {
+    private static int focusedIndex(SourceEnchantingRecipeSnapshot recipe, IFocusGroup focuses) {
         if (focuses.isEmpty() || recipe.outputs().size() <= 1
                 || recipe.reagent().size() != recipe.outputs().size()) {
             return -1;
@@ -217,49 +176,47 @@ public class SourceEnchantingRecipeCategory implements IRecipeCategory<SourceEnc
     }
 
     @Override
-    public void draw(@NotNull SourceEnchantingJeiRecipe recipe, @NotNull IRecipeSlotsView slots,
+    public void draw(@NotNull SourceEnchantingRecipeSnapshot recipe, @NotNull IRecipeSlotsView slots,
                      @NotNull GuiGraphics graphics, double mouseX, double mouseY) {
         // 魔源条：只有配方需要魔源时才画
         if (recipe.sourceCost() > 0) {
-            GuiUtils.renderExtendedTexture(graphics, JeiDrawables.BAR_BASE, 2, 2, BAR_X, BAR_Y,
-                    BAR_WIDTH + 2, BAR_HEIGHT + 2);
-            drawMana(graphics, BAR_X + 1, BAR_Y + 1);
+            RecipeViewerRender.drawManaBar(graphics, SourceEnchantingRecipeLayout.BAR_X,
+                    SourceEnchantingRecipeLayout.BAR_Y,
+                    SourceEnchantingRecipeLayout.BAR_WIDTH + 2, SourceEnchantingRecipeLayout.BAR_HEIGHT + 2);
         }
         // 能量条 + 不可交互的电力槽
-        GuiUtils.renderExtendedTexture(graphics, JeiDrawables.BAR_BASE, 2, 2, ENERGY_BAR_X, ENERGY_BAR_Y,
-                BAR_WIDTH + 2, BAR_HEIGHT + 2);
-        graphics.blit(JeiDrawables.ENERGY_FILL, ENERGY_BAR_X + 1, ENERGY_BAR_Y + 1, 0, 0,
-                BAR_WIDTH, BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT);
-        powerSlot.draw(graphics, POWER_SLOT_X + SLOT_OFFSET, POWER_SLOT_Y + SLOT_OFFSET);
-        graphics.blit(JeiDrawables.SLOT_OVERLAY_POWER, POWER_SLOT_X + SLOT_OFFSET, POWER_SLOT_Y + SLOT_OFFSET, 0, 0,
-                SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE);
-        JeiDrawables.drawArrow(graphics, JeiDrawables.ARROW_RIGHT, ARROW_X, ARROW_Y,
-                ARROW_WIDTH, ARROW_HEIGHT, JeiDrawables.cycleProgress());
+        RecipeViewerRender.drawEnergyBar(graphics, SourceEnchantingRecipeLayout.ENERGY_BAR_X,
+                SourceEnchantingRecipeLayout.ENERGY_BAR_Y,
+                SourceEnchantingRecipeLayout.BAR_WIDTH + 2, SourceEnchantingRecipeLayout.BAR_HEIGHT + 2);
+        RecipeViewerRender.drawPowerSlot(graphics,
+                SourceEnchantingRecipeLayout.POWER_SLOT_X + RecipeViewerDrawables.SLOT_OFFSET,
+                SourceEnchantingRecipeLayout.POWER_SLOT_Y + RecipeViewerDrawables.SLOT_OFFSET);
+        RecipeViewerDrawables.drawArrow(graphics, RecipeViewerDrawables.ARROW_RIGHT,
+                SourceEnchantingRecipeLayout.ARROW_X, SourceEnchantingRecipeLayout.ARROW_Y,
+                SourceEnchantingRecipeLayout.ARROW_WIDTH, SourceEnchantingRecipeLayout.ARROW_HEIGHT,
+                RecipeViewerDrawables.cycleProgress());
         // 文本：右下「来源」（按配方所属类别）、左上说明（附魔名 / 盔甲阶数）。末尾 false = 关阴影：
         // 5 参的 drawString 默认带投影，原版像素字体压在浅色 JEI 背景上会糊成一团
         var font = Minecraft.getInstance().font;
         Component origin = Component.translatable("mekars.jei.origin", recipe.origin().title());
-        graphics.drawString(font, origin, WIDTH - 6 - font.width(origin), ORIGIN_Y, TEXT_COLOR, false);
+        graphics.drawString(font, origin, SourceEnchantingRecipeLayout.WIDTH - 6 - font.width(origin),
+                SourceEnchantingRecipeLayout.ORIGIN_Y, SourceEnchantingRecipeLayout.TEXT_COLOR, false);
         if (recipe.note() != null) {
             // 固定暗红：附魔名可能被其他模组改写样式，说明文案都按纯文本统一着色
-            graphics.drawString(font, recipe.note(), 3, 3, NOTE_COLOR, false);
+            graphics.drawString(font, recipe.note(), 3, 3, SourceEnchantingRecipeLayout.NOTE_COLOR, false);
         }
-    }
-
-    /** 把魔源贴图平铺进条的内部；{@code drawTiledSprite} 从 y 起点向上铺，所以起点给底边。 */
-    private void drawMana(GuiGraphics graphics, int x, int y) {
-        GuiUtils.drawTiledSprite(graphics, x, y + BAR_HEIGHT, 0, BAR_WIDTH, BAR_HEIGHT,
-                JeiDrawables.manaSprite(), 16, 16, 0, TilingDirection.UP_RIGHT);
     }
 
     /** 悬停左侧魔源条时给出一条配方的魔源消耗：默认显示缩写，按住 SHIFT 显示精确整数。 */
     @Override
-    public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull SourceEnchantingJeiRecipe recipe,
+    public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull SourceEnchantingRecipeSnapshot recipe,
                            @NotNull IRecipeSlotsView slots, double mouseX, double mouseY) {
         if (recipe.sourceCost() > 0
-                && JeiDrawables.isOver(mouseX, mouseY, BAR_X - 2, BAR_Y, BAR_WIDTH + 4, BAR_HEIGHT)) {
+                && RecipeViewerDrawables.isOver(mouseX, mouseY,
+                        SourceEnchantingRecipeLayout.BAR_X - 2, SourceEnchantingRecipeLayout.BAR_Y,
+                        SourceEnchantingRecipeLayout.BAR_WIDTH + 4, SourceEnchantingRecipeLayout.BAR_HEIGHT)) {
             tooltip.add(Component.translatable("mekars.jei.enchanting.source",
-                    JeiDrawables.tooltipNumber(recipe.sourceCost())));
+                    RecipeViewerDrawables.tooltipNumber(recipe.sourceCost())));
         }
     }
 }

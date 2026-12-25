@@ -1,9 +1,12 @@
 package com.jorgen233.mekars.client.jei;
 
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.client.recipeviewer.RecipeViewerDrawables;
+import com.jorgen233.mekars.client.recipeviewer.RecipeViewerRender;
+import com.jorgen233.mekars.client.recipeviewer.SourceConversionRecipeLayout;
+import com.jorgen233.mekars.client.recipeviewer.SourceConversionRecipeSnapshot;
+import com.jorgen233.mekars.client.recipeviewer.SourceConversionText;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Channel;
-import mekanism.client.gui.GuiUtils;
-import mekanism.client.gui.GuiUtils.TilingDirection;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -36,11 +39,12 @@ import java.util.Locale;
  * 「物品转化为魔源」用 {@link #DIRECT_TYPE}，只列 {@code SourceSlot} 能整件折算的物品，
  * 没有来源和分组，箭头画满格表示直接转化无需加工。</p>
  */
-public class SourceConversionRecipeCategory implements IRecipeCategory<SourceConversionJeiRecipe> {
+public class SourceConversionRecipeCategory implements IRecipeCategory<SourceConversionRecipeSnapshot> {
 
     /** JEI 侧类别标识（只用于配方查看器，不进原版注册表）。 */
-    public static final RecipeType<SourceConversionJeiRecipe> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_conversion"), SourceConversionJeiRecipe.class);
+    public static final RecipeType<SourceConversionRecipeSnapshot> TYPE = new RecipeType<>(
+            ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "source_conversion"),
+            SourceConversionRecipeSnapshot.class);
 
     /**
      * 物品直接转化为魔源的类别标识。
@@ -49,61 +53,29 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
      * {@code mekars:imbuement} 和 {@code mekars:source_conversion} 前面。已经保存过类别顺序的客户端
      * 仍会由 JEI 把新类别追加到末尾，本模组不改写玩家的类别排序。</p>
      */
-    public static final RecipeType<SourceConversionJeiRecipe> DIRECT_TYPE = new RecipeType<>(
+    public static final RecipeType<SourceConversionRecipeSnapshot> DIRECT_TYPE = new RecipeType<>(
             ResourceLocation.fromNamespaceAndPath(MekArsMod.MODID, "chemical_conversion"),
-            SourceConversionJeiRecipe.class);
+            SourceConversionRecipeSnapshot.class);
 
-    /** 类别尺寸：176×62，高度与 Mek 的化学氧化机配方页一致。 */
-    private static final int WIDTH = 176;
-    private static final int HEIGHT = 62;
-
-    /** 输入槽（JEI 槽坐标 = 物品位置，槽底纹从 -1 开始画）。 */
-    private static final int INPUT_X = 21;
-    private static final int INPUT_Y = 24;
-
-    /** 白色长箭头（{@code ProgressType.LARGE_RIGHT}，48×8，贴图三行：空 / 填充 / 警告填充）。 */
-    private static final int ARROW_X = 64;
-    private static final int ARROW_Y = 28;
-    private static final int ARROW_WIDTH = 48;
-    private static final int ARROW_HEIGHT = 8;
-
-    /** 魔源表：元素 18×60，内腔 16×58（{@code GaugeType.STANDARD}）。 */
-    private static final int GAUGE_X = 136;
-    private static final int GAUGE_Y = 1;
-    private static final int GAUGE_WIDTH = 16;
-    private static final int GAUGE_HEIGHT = 58;
-
-    /** 左下角「来源」文本的起点；62 高时魔源表占满右下角，文本只能放在左侧。 */
-    private static final int ORIGIN_X = 5;
-    private static final int ORIGIN_Y = HEIGHT - 10;
-    private static final int TEXT_COLOR = 0x404040;
-
-    /** 蓝框表的底纹（9 宫格，边宽 2）。 */
-    private static final ResourceLocation GAUGE_FRAME =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/gauge/blue.png");
-    /** 带刻度的表盘（压在内容物之上）。 */
-    private static final ResourceLocation GAUGE_OVERLAY =
-            ResourceLocation.fromNamespaceAndPath("mekanism", "gui/gauge/standard.png");
-
-    private final RecipeType<SourceConversionJeiRecipe> recipeType;
+    private final RecipeType<SourceConversionRecipeSnapshot> recipeType;
     private final Component title;
     private final IDrawable icon;
     /** 直接转化页：箭头始终满格，且不会画出来源文字（配方渠道为 FIXED）。 */
     private final boolean directConversion;
     private final IDrawable inputSlot;
 
-    public SourceConversionRecipeCategory(IGuiHelper helper, RecipeType<SourceConversionJeiRecipe> recipeType,
+    public SourceConversionRecipeCategory(IGuiHelper helper, RecipeType<SourceConversionRecipeSnapshot> recipeType,
                                           Component title, ItemStack iconStack, boolean directConversion) {
         this.recipeType = recipeType;
         this.title = title;
         this.icon = helper.createDrawableItemStack(iconStack);
         this.directConversion = directConversion;
-        this.inputSlot = JeiDrawables.slot(helper, JeiDrawables.SLOT_INPUT);
+        this.inputSlot = JeiDrawables.slot(helper, RecipeViewerDrawables.SLOT_INPUT);
     }
 
     @NotNull
     @Override
-    public RecipeType<SourceConversionJeiRecipe> getRecipeType() {
+    public RecipeType<SourceConversionRecipeSnapshot> getRecipeType() {
         return recipeType;
     }
 
@@ -115,12 +87,12 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
 
     @Override
     public int getWidth() {
-        return WIDTH;
+        return SourceConversionRecipeLayout.WIDTH;
     }
 
     @Override
     public int getHeight() {
-        return HEIGHT;
+        return SourceConversionRecipeLayout.HEIGHT;
     }
 
     @NotNull
@@ -136,7 +108,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
      */
     @Nullable
     @Override
-    public ResourceLocation getRegistryName(@NotNull SourceConversionJeiRecipe recipe) {
+    public ResourceLocation getRegistryName(@NotNull SourceConversionRecipeSnapshot recipe) {
         if (recipe.inputs().isEmpty() || recipe.inputs().getFirst().isEmpty()) {
             return null;
         }
@@ -149,67 +121,53 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
     }
 
     @Override
-    public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceConversionJeiRecipe recipe,
+    public void setRecipe(@NotNull IRecipeLayoutBuilder builder, @NotNull SourceConversionRecipeSnapshot recipe,
                           @NotNull IFocusGroup focuses) {
-        builder.addInputSlot(INPUT_X, INPUT_Y)
-                .setBackground(inputSlot, JeiDrawables.SLOT_OFFSET, JeiDrawables.SLOT_OFFSET)
+        builder.addInputSlot(SourceConversionRecipeLayout.INPUT_X, SourceConversionRecipeLayout.INPUT_Y)
+                .setBackground(inputSlot, RecipeViewerDrawables.SLOT_OFFSET, RecipeViewerDrawables.SLOT_OFFSET)
                 .addItemStacks(recipe.inputs());
     }
 
     @Override
-    public void draw(@NotNull SourceConversionJeiRecipe recipe, @NotNull IRecipeSlotsView slots,
+    public void draw(@NotNull SourceConversionRecipeSnapshot recipe, @NotNull IRecipeSlotsView slots,
                      @NotNull GuiGraphics graphics, double mouseX, double mouseY) {
         drawArrow(graphics);
-        drawGauge(graphics);
+        RecipeViewerRender.drawGauge(graphics, SourceConversionRecipeLayout.GAUGE_X,
+                SourceConversionRecipeLayout.GAUGE_Y, SourceConversionRecipeLayout.GAUGE_WIDTH,
+                SourceConversionRecipeLayout.GAUGE_HEIGHT);
         drawOrigin(recipe, graphics);
     }
 
     /** 左下角「来源」：只给火山、菌丝魔源通道收录的配方显示，渠道名复用 Ars 的方块译名。 */
-    private static void drawOrigin(SourceConversionJeiRecipe recipe, GuiGraphics graphics) {
-        Component channelTitle = channelTitle(recipe.channel());
+    private static void drawOrigin(SourceConversionRecipeSnapshot recipe, GuiGraphics graphics) {
+        Component channelTitle = SourceConversionText.channelTitle(recipe.channel());
         if (channelTitle == null) {
             return;
         }
         var font = Minecraft.getInstance().font;
         Component origin = Component.translatable("mekars.jei.origin", channelTitle);
-        graphics.drawString(font, origin, ORIGIN_X, ORIGIN_Y, TEXT_COLOR, false);
-    }
-
-    @Nullable
-    private static Component channelTitle(Channel channel) {
-        return switch (channel) {
-            case VOLCANIC -> Component.translatable("block.ars_nouveau.volcanic_sourcelink");
-            case MYCELIAL -> Component.translatable("block.ars_nouveau.mycelial_sourcelink");
-            case FIXED -> null;
-        };
-    }
-
-    /** 魔源表：蓝框底纹 → 魔源贴图平铺 → 带刻度的表盘。 */
-    private void drawGauge(GuiGraphics graphics) {
-        GuiUtils.renderExtendedTexture(graphics, GAUGE_FRAME, 2, 2,
-                GAUGE_X, GAUGE_Y, GAUGE_WIDTH + 2, GAUGE_HEIGHT + 2);
-        // 平铺的 y 起点永远是被填区域的底边，所以从内腔底部往上铺
-        GuiUtils.drawTiledSprite(graphics, GAUGE_X + 1, GAUGE_Y + 1 + GAUGE_HEIGHT, 0,
-                GAUGE_WIDTH, GAUGE_HEIGHT, JeiDrawables.manaSprite(), 16, 16, 0, TilingDirection.UP_RIGHT);
-        graphics.blit(GAUGE_OVERLAY, GAUGE_X + 1, GAUGE_Y + 1, 0.0F, 0.0F,
-                GAUGE_WIDTH, GAUGE_HEIGHT, GAUGE_WIDTH, GAUGE_HEIGHT);
+        graphics.drawString(font, origin, SourceConversionRecipeLayout.ORIGIN_X,
+                SourceConversionRecipeLayout.ORIGIN_Y, SourceConversionRecipeLayout.TEXT_COLOR, false);
     }
 
     /** 白色长箭头：先画空箭头，再按比例把填充行贴上去；直接转化页始终满格，提炼页按时间循环。 */
     private void drawArrow(GuiGraphics graphics) {
-        JeiDrawables.drawArrow(graphics, JeiDrawables.ARROW_LARGE_RIGHT, ARROW_X, ARROW_Y,
-                ARROW_WIDTH, ARROW_HEIGHT,
-                directConversion ? 1.0F : JeiDrawables.cycleProgress());
+        RecipeViewerDrawables.drawArrow(graphics, RecipeViewerDrawables.ARROW_LARGE_RIGHT,
+                SourceConversionRecipeLayout.ARROW_X, SourceConversionRecipeLayout.ARROW_Y,
+                SourceConversionRecipeLayout.ARROW_WIDTH, SourceConversionRecipeLayout.ARROW_HEIGHT,
+                directConversion ? 1.0F : RecipeViewerDrawables.cycleProgress());
     }
 
     /** 悬停魔源表时给出折算值：默认显示缩写，按住 SHIFT 显示精确整数。 */
     @Override
-    public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull SourceConversionJeiRecipe recipe,
+    public void getTooltip(@NotNull ITooltipBuilder tooltip, @NotNull SourceConversionRecipeSnapshot recipe,
                            @NotNull IRecipeSlotsView slots, double mouseX, double mouseY) {
         if (recipe.source().signum() > 0
-                && JeiDrawables.isOver(mouseX, mouseY, GAUGE_X, GAUGE_Y, GAUGE_WIDTH + 2, GAUGE_HEIGHT + 2)) {
+                && RecipeViewerDrawables.isOver(mouseX, mouseY,
+                        SourceConversionRecipeLayout.GAUGE_X, SourceConversionRecipeLayout.GAUGE_Y,
+                        SourceConversionRecipeLayout.GAUGE_WIDTH + 2, SourceConversionRecipeLayout.GAUGE_HEIGHT + 2)) {
             tooltip.add(Component.translatable("mekars.jei.source",
-                    JeiDrawables.tooltipNumber(recipe.source())));
+                    RecipeViewerDrawables.tooltipNumber(recipe.source())));
         }
     }
 }
