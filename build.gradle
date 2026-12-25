@@ -115,6 +115,14 @@ neoForge {
             programArguments.addAll '--username', 'RecipeTest'
         }
 
+        // EMI 测试用的客户端：独立游戏目录，只带 libs/ 里的前置，不加载 JEI 与 mezz_config；
+        // 需要测试的 EMI 模组手动放入 run-emi/mods
+        client_emi {
+            client()
+            gameDirectory = project.file('run-emi')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
         // applies to all the run configs above
         configureEach {
             // Recommended logging data for a userdev environment
@@ -151,8 +159,12 @@ dependencies {
     // 新增前置模组只需要把 jar 丢进 libs/，不需要改动这里
     // compileOnly 保证前置永远不会被打进产物 jar；runtimeOnly 让 runClient/runServer 加载它们
     // 不要把自己的构建产物 build/libs/mekars-*.jar 放进 libs/，否则同 id 模组会被加载两次
+    // JEI 与 mezz_config 由各游戏目录的 mods 提供，不放在 libs/ 中
     compileOnly fileTree(dir: 'libs', include: ['*.jar'])
     runtimeOnly fileTree(dir: 'libs', include: ['*.jar'])
+
+    // JEI 不在 libs/ 中，保留编译期 API 引用
+    compileOnly fileTree(dir: 'run/mods', include: ['jei-*.jar'])
 
     // Jade：只用于方块信息面板的魔源条；运行期由 run/mods 或整合包提供，没装时插件类不会被加载
     compileOnly "maven.modrinth:jade:15.10.6+neoforge"
