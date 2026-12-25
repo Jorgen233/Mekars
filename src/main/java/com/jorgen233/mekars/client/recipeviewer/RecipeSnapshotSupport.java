@@ -1,11 +1,9 @@
-package com.jorgen233.mekars.client.jei;
+package com.jorgen233.mekars.client.recipeviewer;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -14,14 +12,9 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * JEI 配方快照的公共工具：空世界判断、候选栈深拷贝、排序键与基座上限过滤。
+ * 配方快照的公共工具：候选栈深拷贝、排序键与基座上限过滤。
  */
-final class JeiRecipeSnapshots {
-
-    @Nullable
-    static Level currentLevel() {
-        return Minecraft.getInstance().level;
-    }
+final class RecipeSnapshotSupport {
 
     static <T> Comparator<T> byOutputThenId(Function<T, String> outputKey, Function<T, ResourceLocation> id) {
         return Comparator.<T, String>comparing(outputKey).thenComparing(value -> id.apply(value).toString());
@@ -76,6 +69,6 @@ final class JeiRecipeSnapshots {
         return pedestals;
     }
 
-    private JeiRecipeSnapshots() {
+    private RecipeSnapshotSupport() {
     }
 }

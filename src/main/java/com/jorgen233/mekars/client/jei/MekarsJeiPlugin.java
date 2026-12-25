@@ -2,6 +2,9 @@ package com.jorgen233.mekars.client.jei;
 
 import com.hollingsworth.arsnouveau.setup.registry.ItemsRegistry;
 import com.jorgen233.mekars.MekArsMod;
+import com.jorgen233.mekars.client.recipeviewer.ImbuementRecipeCollector;
+import com.jorgen233.mekars.client.recipeviewer.SourceConversionRecipeCollector;
+import com.jorgen233.mekars.client.recipeviewer.SourceEnchantingRecipeCollector;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.registry.ModItems;
 import mekanism.common.registration.impl.BlockRegistryObject;
@@ -12,9 +15,12 @@ import mezz.jei.api.registration.IIngredientAliasRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -75,10 +81,13 @@ public class MekarsJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(@NotNull IRecipeRegistration registration) {
-        registration.addRecipes(ImbuementRecipeCategory.TYPE, ImbuementJeiRecipes.collect());
-        registration.addRecipes(SourceConversionRecipeCategory.TYPE, SourceConversionJeiRecipes.collect());
-        registration.addRecipes(SourceConversionRecipeCategory.DIRECT_TYPE, SourceConversionJeiRecipes.collectDirect());
-        registration.addRecipes(SourceEnchantingRecipeCategory.TYPE, SourceEnchantingJeiRecipes.collect());
+        Level level = Minecraft.getInstance().level;
+        RecipeManager recipeManager = level == null ? null : level.getRecipeManager();
+        registration.addRecipes(ImbuementRecipeCategory.TYPE, ImbuementRecipeCollector.collect(recipeManager));
+        registration.addRecipes(SourceConversionRecipeCategory.TYPE, SourceConversionRecipeCollector.collect());
+        registration.addRecipes(SourceConversionRecipeCategory.DIRECT_TYPE,
+                SourceConversionRecipeCollector.collectDirect());
+        registration.addRecipes(SourceEnchantingRecipeCategory.TYPE, SourceEnchantingRecipeCollector.collect(level));
     }
 
     @Override
