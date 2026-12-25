@@ -22,7 +22,7 @@ import org.slf4j.Logger;
 /**
  * 模组入口（mekars）。
  *
- * <p>把所有 DeferredRegister 挂到 mod 事件总线、声明 MekaSuit 模块的 IMC 支持、注册 COMMON 配置；
+ * <p>把所有 DeferredRegister 挂到 mod 事件总线、声明 MekaSuit 模块的 IMC 支持、注册服务端配置；
  * 方块 / 方块实体 / 容器 / 创造页签 / 模块的条目分别在 registry 包下的类里声明。</p>
  *
  * <p>注册顺序固定为 方块 → 方块实体 → 容器/菜单 → 创造页签：
@@ -76,8 +76,8 @@ public class MekArsMod {
                 ModModules.asHolder(ModModules.SPELL_FIBER_UNIT),
                 ModModules.asHolder(ModModules.FIBER_UPGRADE_UNIT)));
 
-        // COMMON 配置（读取逻辑见 Config#onLoad）
-        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        // 服务端配置（读取逻辑见 Config#onLoad）
+        modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
 
         warnIfUntestedMekanism();
         LOGGER.info("Mekanism-Ars Nouveau 已加载（mekars）");

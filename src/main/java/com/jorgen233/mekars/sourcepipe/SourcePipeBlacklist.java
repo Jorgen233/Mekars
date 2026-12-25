@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * 但它的 {@code maxExtract} 为 0、{@code canProvideSource} 恒为 false。若正常连接，网络每 tick
  * 会把共享缓冲里的魔源全部推给它，之后再也抽不回来。因此这类单向方块在管道侧直接排除。</p>
  *
- * <p>黑名单的默认值包含 Ars 灌注室，但实际内容由 COMMON 配置 {@code sourcePipeBlacklist}
+ * <p>黑名单的默认值包含 Ars 灌注室，但实际内容由服务端配置 {@code sourcePipeBlacklist}
  * 决定；整合包作者可以按方块注册名增删。</p>
  */
 public final class SourcePipeBlacklist {
