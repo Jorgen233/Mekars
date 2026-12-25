@@ -4,8 +4,10 @@
   "package": "com.jorgen233.mekars.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "MixinArmorPerkHolder",
     "MixinModuleContainer",
-    "MixinModuleData"
+    "MixinModuleData",
+    "MixinTileEntityModificationStation"
   ],
   "client": [
   ],

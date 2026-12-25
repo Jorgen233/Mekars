@@ -6,6 +6,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -66,6 +68,11 @@ public class Config {
 
     private static final int DEFAULT_MANA_BOOST_MAX_PER_PIECE = 3;
     private static final int DEFAULT_MANA_REGEN_MAX_PER_PIECE = 4;
+
+    private static final List<Integer> DEFAULT_HELMET_FIBER_SLOTS = List.of(1, 1, 3);
+    private static final List<Integer> DEFAULT_CHESTPLATE_FIBER_SLOTS = List.of(1, 2, 3);
+    private static final List<Integer> DEFAULT_LEGGINGS_FIBER_SLOTS = List.of(1, 2, 3);
+    private static final List<Integer> DEFAULT_BOOTS_FIBER_SLOTS = List.of(1, 2, 2);
 
     // ------------------------------------------------------------------
     // 通用
@@ -319,6 +326,30 @@ public class Config {
             .translation(CONFIG_LANG + "modules.mana_regen_max_per_piece")
             .defineInRange("manaRegenMaxPerPiece", DEFAULT_MANA_REGEN_MAX_PER_PIECE, 1, 8);
 
+    private static final ModConfigSpec.ConfigValue<List<? extends Integer>> HELMET_FIBER_SLOTS = BUILDER
+            .comment("头盔的纤维槽等级列表（1–10）；可从低到高书写，加载时自动降序取前 3 个，重复值保留；小于 1 的等级会被丢弃，超过 10 的等级会被截断；空列表表示该部位不支持纤维")
+            .translation(CONFIG_LANG + "modules.helmet_fiber_slots")
+            .defineListAllowEmpty("helmetFiberSlots", DEFAULT_HELMET_FIBER_SLOTS, () -> 1,
+                    Config::isFiberSlotElement);
+
+    private static final ModConfigSpec.ConfigValue<List<? extends Integer>> CHESTPLATE_FIBER_SLOTS = BUILDER
+            .comment("胸甲的纤维槽等级列表（1–10）；可从低到高书写，加载时自动降序取前 3 个，重复值保留；小于 1 的等级会被丢弃，超过 10 的等级会被截断；空列表表示该部位不支持纤维")
+            .translation(CONFIG_LANG + "modules.chestplate_fiber_slots")
+            .defineListAllowEmpty("chestplateFiberSlots", DEFAULT_CHESTPLATE_FIBER_SLOTS, () -> 1,
+                    Config::isFiberSlotElement);
+
+    private static final ModConfigSpec.ConfigValue<List<? extends Integer>> LEGGINGS_FIBER_SLOTS = BUILDER
+            .comment("护腿的纤维槽等级列表（1–10）；可从低到高书写，加载时自动降序取前 3 个，重复值保留；小于 1 的等级会被丢弃，超过 10 的等级会被截断；空列表表示该部位不支持纤维")
+            .translation(CONFIG_LANG + "modules.leggings_fiber_slots")
+            .defineListAllowEmpty("leggingsFiberSlots", DEFAULT_LEGGINGS_FIBER_SLOTS, () -> 1,
+                    Config::isFiberSlotElement);
+
+    private static final ModConfigSpec.ConfigValue<List<? extends Integer>> BOOTS_FIBER_SLOTS = BUILDER
+            .comment("靴子的纤维槽等级列表（1–10）；可从低到高书写，加载时自动降序取前 3 个，重复值保留；小于 1 的等级会被丢弃，超过 10 的等级会被截断；空列表表示该部位不支持纤维")
+            .translation(CONFIG_LANG + "modules.boots_fiber_slots")
+            .defineListAllowEmpty("bootsFiberSlots", DEFAULT_BOOTS_FIBER_SLOTS, () -> 1,
+                    Config::isFiberSlotElement);
+
     static {
         BUILDER.pop();
     }
@@ -417,6 +448,15 @@ public class Config {
     /** 每件 MekaSuit 最多安装的魔力回复单元数。 */
     public static int manaRegenMaxPerPiece = DEFAULT_MANA_REGEN_MAX_PER_PIECE;
 
+    /** 头盔纤维槽等级（已按降序归一化）。 */
+    public static int[] helmetFiberSlots = {3, 1, 1};
+    /** 胸甲纤维槽等级（已按降序归一化）。 */
+    public static int[] chestplateFiberSlots = {3, 2, 1};
+    /** 护腿纤维槽等级（已按降序归一化）。 */
+    public static int[] leggingsFiberSlots = {3, 2, 1};
+    /** 靴子纤维槽等级（已按降序归一化）。 */
+    public static int[] bootsFiberSlots = {2, 2, 1};
+
     private Config() {
     }
 
@@ -460,6 +500,11 @@ public class Config {
         manaBoostMaxPerPiece = MANA_BOOST_MAX_PER_PIECE.get();
         manaRegenMaxPerPiece = MANA_REGEN_MAX_PER_PIECE.get();
 
+        helmetFiberSlots = normalizeFiberSlots(HELMET_FIBER_SLOTS.get(), "modules.helmetFiberSlots");
+        chestplateFiberSlots = normalizeFiberSlots(CHESTPLATE_FIBER_SLOTS.get(), "modules.chestplateFiberSlots");
+        leggingsFiberSlots = normalizeFiberSlots(LEGGINGS_FIBER_SLOTS.get(), "modules.leggingsFiberSlots");
+        bootsFiberSlots = normalizeFiberSlots(BOOTS_FIBER_SLOTS.get(), "modules.bootsFiberSlots");
+
         // 防御：消耗量不能超过缓存上限，否则机器永远无法启动
         if (sourcePerTick > sourceCapacity) {
             sourcePerTick = sourceCapacity;
@@ -467,5 +512,45 @@ public class Config {
         if (energyPerTick > energyCapacity) {
             energyPerTick = energyCapacity;
         }
+    }
+
+    private static boolean isFiberSlotElement(Object value) {
+        if (value instanceof Integer) {
+            return true;
+        }
+        MekArsMod.LOGGER.warn("纤维槽配置含非整数值 {}，已忽略该项", value);
+        return false;
+    }
+
+    private static int[] normalizeFiberSlots(List<? extends Integer> raw, String key) {
+        if (raw == null || raw.isEmpty()) {
+            return new int[0];
+        }
+        List<Integer> values = new ArrayList<>(raw.size());
+        for (Object element : raw) {
+            if (!(element instanceof Integer value)) {
+                MekArsMod.LOGGER.warn("{} 含非整数纤维槽等级 {}，已忽略", key, element);
+                continue;
+            }
+            if (value <= 0) {
+                MekArsMod.LOGGER.warn("{} 的纤维槽等级 {} 小于 1，已丢弃", key, value);
+                continue;
+            }
+            if (value > 10) {
+                MekArsMod.LOGGER.warn("{} 的纤维槽等级 {} 超过 10，已截断为 10", key, value);
+                value = 10;
+            }
+            values.add(value);
+        }
+        if (values.isEmpty()) {
+            return new int[0];
+        }
+        values.sort(Comparator.reverseOrder());
+        int count = Math.min(3, values.size());
+        int[] result = new int[count];
+        for (int i = 0; i < count; i++) {
+            result[i] = values.get(i);
+        }
+        return result;
     }
 }

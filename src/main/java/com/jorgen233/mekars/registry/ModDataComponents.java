@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.registry;
 
+import com.hollingsworth.arsnouveau.common.items.data.ArmorPerkHolder;
 import com.jorgen233.mekars.MekArsMod;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -31,6 +32,16 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("machine_state", builder -> builder
                     .persistent(CompoundTag.CODEC)
                     .networkSynchronized(ByteBufCodecs.COMPOUND_TAG));
+
+    /**
+     * 暂存的 Ars 盔甲纤维：{@code mekars:stored_threads}。
+     *
+     * <p>拆下法术纤维单元时把 {@code ARMOR_PERKS} 搬到这里；正常从改动台拆下时由改动台退回纤维并清空，
+     * 非改动台路径则保留并在重新装上法术纤维单元时恢复。</p>
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ArmorPerkHolder>> STORED_THREADS =
+            COMPONENTS.registerComponentType("stored_threads", builder -> builder
+                    .persistent(ArmorPerkHolder.CODEC));
 
     private ModDataComponents() {
     }

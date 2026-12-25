@@ -254,5 +254,13 @@
   "mekars.configuration.modules.mana_boost_max_per_piece": "魔力提升单元安装上限",
   "mekars.configuration.modules.mana_boost_max_per_piece.tooltip": "每件 MekaSuit 最多可安装的魔力提升单元数量（1–8）；每个启用的单元增加 40 点最大魔力。",
   "mekars.configuration.modules.mana_regen_max_per_piece": "魔力回复单元安装上限",
-  "mekars.configuration.modules.mana_regen_max_per_piece.tooltip": "每件 MekaSuit 最多可安装的魔力回复单元数量（1–8）；每个启用的单元增加 1 点魔力再生。"
+  "mekars.configuration.modules.mana_regen_max_per_piece.tooltip": "每件 MekaSuit 最多可安装的魔力回复单元数量（1–8）；每个启用的单元增加 1 点魔力再生。",
+  "mekars.configuration.modules.helmet_fiber_slots": "头盔纤维槽等级",
+  "mekars.configuration.modules.helmet_fiber_slots.tooltip": "MekaSuit 头盔的纤维槽等级列表（1–10）；可按任意顺序书写，加载时按降序取前 3 个，重复值保留；空列表表示该部位不支持纤维。超过10的等级会被截断。默认：[1, 1, 3]。",
+  "mekars.configuration.modules.chestplate_fiber_slots": "胸甲纤维槽等级",
+  "mekars.configuration.modules.chestplate_fiber_slots.tooltip": "MekaSuit 胸甲的纤维槽等级列表（1–10）；可按任意顺序书写，加载时按降序取前 3 个，重复值保留；空列表表示该部位不支持纤维。超过10的等级会被截断。默认：[1, 2, 3]。",
+  "mekars.configuration.modules.leggings_fiber_slots": "护腿纤维槽等级",
+  "mekars.configuration.modules.leggings_fiber_slots.tooltip": "MekaSuit 护腿的纤维槽等级列表（1–10）；可按任意顺序书写，加载时按降序取前 3 个，重复值保留；空列表表示该部位不支持纤维。超过10的等级会被截断。默认：[1, 2, 3]。",
+  "mekars.configuration.modules.boots_fiber_slots": "靴子纤维槽等级",
+  "mekars.configuration.modules.boots_fiber_slots.tooltip": "MekaSuit 靴子的纤维槽等级列表（1–10）；可按任意顺序书写，加载时按降序取前 3 个，重复值保留；空列表表示该部位不支持纤维。超过10的等级会被截断。默认：[1, 2, 2]。"
 }
