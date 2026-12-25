@@ -6,6 +6,8 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.WidgetHolder;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
@@ -13,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * EMI 配方适配的公共工具：物品栈转 EMI 原料、按 JEI 槽坐标添加槽位。
+ * EMI 配方适配的公共工具：物品栈转 EMI 原料、槽位贴图与坐标换算、tooltip 与合成 id。
  */
 public final class EmiRecipeHelper {
 
@@ -40,15 +42,36 @@ public final class EmiRecipeHelper {
         return List.copyOf(emiStacks);
     }
 
+    public static ClientTooltipComponent textTooltip(Component component) {
+        return ClientTooltipComponent.create(component.getVisualOrderText());
+    }
+
     /**
-     * 按与 JEI 相同的「物品位置」坐标添加槽位。
+     * 按与 JEI 相同的「物品位置」坐标添加槽底贴图。
      *
-     * <p>JEI 的槽坐标是物品位置，槽框从左上角 -1 处开始画；EMI 的 SlotWidget 以 18×18 槽框左上角定位，
-     * 这里统一换算，避免各配方页各写一遍偏移。</p>
+     * <p>EMI 的 SlotWidget 自带 18×18 贴图绘制，但固定按 256×256 图集算 UV，直接用 18×18 的 Mek 槽贴图会采样错误；
+     * 所以槽底统一用 DrawableWidget 显式按 18×18 尺寸绘制，物品槽再关闭 EMI 默认槽底叠在上面。</p>
      */
-    public static SlotWidget addSlot(WidgetHolder widgets, EmiIngredient ingredient, int itemX, int itemY) {
+    public static void addSlotBackground(WidgetHolder widgets, ResourceLocation texture, int itemX, int itemY) {
+        int x = itemX + RecipeViewerDrawables.SLOT_OFFSET;
+        int y = itemY + RecipeViewerDrawables.SLOT_OFFSET;
+        int size = RecipeViewerDrawables.SLOT_SIZE;
+        widgets.addDrawable(x, y, size, size, (graphics, mouseX, mouseY, delta) ->
+                graphics.blit(texture, 0, 0, 0, 0, size, size, size, size));
+    }
+
+    /** 在已画好的槽底上添加物品槽。 */
+    public static SlotWidget addSlotOnly(WidgetHolder widgets, EmiIngredient ingredient, int itemX, int itemY) {
         return widgets.addSlot(ingredient,
-                itemX + RecipeViewerDrawables.SLOT_OFFSET, itemY + RecipeViewerDrawables.SLOT_OFFSET);
+                itemX + RecipeViewerDrawables.SLOT_OFFSET, itemY + RecipeViewerDrawables.SLOT_OFFSET)
+                .drawBack(false);
+    }
+
+    /** 添加槽底与物品槽。 */
+    public static SlotWidget addSlot(WidgetHolder widgets, ResourceLocation background,
+                                     EmiIngredient ingredient, int itemX, int itemY) {
+        addSlotBackground(widgets, background, itemX, itemY);
+        return addSlotOnly(widgets, ingredient, itemX, itemY);
     }
 
     /**

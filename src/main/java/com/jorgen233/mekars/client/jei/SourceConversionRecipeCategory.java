@@ -5,6 +5,7 @@ import com.jorgen233.mekars.client.recipeviewer.RecipeViewerDrawables;
 import com.jorgen233.mekars.client.recipeviewer.RecipeViewerRender;
 import com.jorgen233.mekars.client.recipeviewer.SourceConversionRecipeLayout;
 import com.jorgen233.mekars.client.recipeviewer.SourceConversionRecipeSnapshot;
+import com.jorgen233.mekars.client.recipeviewer.SourceConversionText;
 import com.jorgen233.mekars.machine.converter.ConverterSourceValues.Channel;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -139,7 +140,7 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
 
     /** 左下角「来源」：只给火山、菌丝魔源通道收录的配方显示，渠道名复用 Ars 的方块译名。 */
     private static void drawOrigin(SourceConversionRecipeSnapshot recipe, GuiGraphics graphics) {
-        Component channelTitle = channelTitle(recipe.channel());
+        Component channelTitle = SourceConversionText.channelTitle(recipe.channel());
         if (channelTitle == null) {
             return;
         }
@@ -147,15 +148,6 @@ public class SourceConversionRecipeCategory implements IRecipeCategory<SourceCon
         Component origin = Component.translatable("mekars.jei.origin", channelTitle);
         graphics.drawString(font, origin, SourceConversionRecipeLayout.ORIGIN_X,
                 SourceConversionRecipeLayout.ORIGIN_Y, SourceConversionRecipeLayout.TEXT_COLOR, false);
-    }
-
-    @Nullable
-    private static Component channelTitle(Channel channel) {
-        return switch (channel) {
-            case VOLCANIC -> Component.translatable("block.ars_nouveau.volcanic_sourcelink");
-            case MYCELIAL -> Component.translatable("block.ars_nouveau.mycelial_sourcelink");
-            case FIXED -> null;
-        };
     }
 
     /** 白色长箭头：先画空箭头，再按比例把填充行贴上去；直接转化页始终满格，提炼页按时间循环。 */
