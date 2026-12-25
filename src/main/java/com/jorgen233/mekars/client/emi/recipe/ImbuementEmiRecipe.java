@@ -23,11 +23,15 @@ import java.util.List;
  */
 public class ImbuementEmiRecipe extends BasicEmiRecipe {
 
+    /** EMI 列表一页要能完整放下两条配方，顶部留白比 JEI 缩短 4px，内容同步上移。 */
+    private static final int TOP_TRIM = 8;
+    private static final int DISPLAY_HEIGHT = ImbuementRecipeLayout.HEIGHT - TOP_TRIM;
+
     private final ImbuementRecipeSnapshot recipe;
     private final List<ItemStack> sourceItems;
 
     public ImbuementEmiRecipe(EmiRecipeCategory category, ResourceLocation id, ImbuementRecipeSnapshot recipe) {
-        super(category, id, ImbuementRecipeLayout.WIDTH, ImbuementRecipeLayout.HEIGHT);
+        super(category, id, ImbuementRecipeLayout.WIDTH, DISPLAY_HEIGHT);
         this.recipe = recipe;
         this.sourceItems = SourceItems.representatives();
 
@@ -55,7 +59,7 @@ public class ImbuementEmiRecipe extends BasicEmiRecipe {
     @Override
     public void addWidgets(WidgetHolder widgets) {
         // 魔源条、能量条、电力槽与进度箭头：与 JEI 页使用同一套共享绘制
-        widgets.addDrawable(ImbuementRecipeLayout.BAR_X, ImbuementRecipeLayout.BAR_Y,
+        widgets.addDrawable(ImbuementRecipeLayout.BAR_X, y(ImbuementRecipeLayout.BAR_Y),
                 ImbuementRecipeLayout.BAR_WIDTH + 2, ImbuementRecipeLayout.BAR_HEIGHT + 2,
                 (graphics, mouseX, mouseY, delta) -> RecipeViewerRender.drawManaBar(graphics, 0, 0,
                         ImbuementRecipeLayout.BAR_WIDTH + 2, ImbuementRecipeLayout.BAR_HEIGHT + 2));
@@ -63,17 +67,17 @@ public class ImbuementEmiRecipe extends BasicEmiRecipe {
                         ? List.of(EmiRecipeHelper.textTooltip(Component.translatable("mekars.jei.source",
                         RecipeViewerDrawables.tooltipNumber(recipe.source()))))
                         : List.of(),
-                ImbuementRecipeLayout.BAR_X - 2, ImbuementRecipeLayout.BAR_Y,
+                ImbuementRecipeLayout.BAR_X - 2, y(ImbuementRecipeLayout.BAR_Y),
                 ImbuementRecipeLayout.BAR_WIDTH + 4, ImbuementRecipeLayout.BAR_HEIGHT);
-        widgets.addDrawable(ImbuementRecipeLayout.ENERGY_BAR_X, ImbuementRecipeLayout.BAR_Y,
+        widgets.addDrawable(ImbuementRecipeLayout.ENERGY_BAR_X, y(ImbuementRecipeLayout.BAR_Y),
                 ImbuementRecipeLayout.BAR_WIDTH + 2, ImbuementRecipeLayout.BAR_HEIGHT + 2,
                 (graphics, mouseX, mouseY, delta) -> RecipeViewerRender.drawEnergyBar(graphics, 0, 0,
                         ImbuementRecipeLayout.BAR_WIDTH + 2, ImbuementRecipeLayout.BAR_HEIGHT + 2));
         int powerX = ImbuementRecipeLayout.POWER_SLOT_X + RecipeViewerDrawables.SLOT_OFFSET;
-        int powerY = ImbuementRecipeLayout.SLOT_Y + RecipeViewerDrawables.SLOT_OFFSET;
+        int powerY = y(ImbuementRecipeLayout.SLOT_Y) + RecipeViewerDrawables.SLOT_OFFSET;
         widgets.addDrawable(powerX, powerY, RecipeViewerDrawables.SLOT_SIZE, RecipeViewerDrawables.SLOT_SIZE,
                 (graphics, mouseX, mouseY, delta) -> RecipeViewerRender.drawPowerSlot(graphics, 0, 0));
-        widgets.addDrawable(ImbuementRecipeLayout.ARROW_X, ImbuementRecipeLayout.ARROW_Y,
+        widgets.addDrawable(ImbuementRecipeLayout.ARROW_X, y(ImbuementRecipeLayout.ARROW_Y),
                 ImbuementRecipeLayout.ARROW_WIDTH, ImbuementRecipeLayout.ARROW_HEIGHT,
                 (graphics, mouseX, mouseY, delta) -> RecipeViewerDrawables.drawArrow(graphics,
                         RecipeViewerDrawables.ARROW_RIGHT, 0, 0,
@@ -83,13 +87,13 @@ public class ImbuementEmiRecipe extends BasicEmiRecipe {
         EmiIngredient mainInput = EmiRecipeHelper.ingredient(recipe.inputs());
         if (!mainInput.isEmpty()) {
             EmiRecipeHelper.addSlot(widgets, RecipeViewerDrawables.SLOT_INPUT, mainInput,
-                            ImbuementRecipeLayout.INPUT_X, ImbuementRecipeLayout.IO_Y)
+                            ImbuementRecipeLayout.INPUT_X, y(ImbuementRecipeLayout.IO_Y))
                     .recipeContext(this);
         }
         if (!sourceItems.isEmpty()) {
             EmiRecipeHelper.addSlot(widgets, RecipeViewerDrawables.SLOT_EXTRA,
                             EmiRecipeHelper.ingredient(sourceItems),
-                            ImbuementRecipeLayout.SOURCE_SLOT_X, ImbuementRecipeLayout.SLOT_Y)
+                            ImbuementRecipeLayout.SOURCE_SLOT_X, y(ImbuementRecipeLayout.SLOT_Y))
                     .catalyst(true)
                     .recipeContext(this);
         }
@@ -101,15 +105,19 @@ public class ImbuementEmiRecipe extends BasicEmiRecipe {
             }
             EmiRecipeHelper.addSlot(widgets, RecipeViewerDrawables.SLOT_NORMAL, ingredient,
                             ImbuementRecipeLayout.PEDESTAL_X + i * ImbuementRecipeLayout.PEDESTAL_STEP,
-                            ImbuementRecipeLayout.PEDESTAL_Y)
+                            y(ImbuementRecipeLayout.PEDESTAL_Y))
                     .catalyst(true)
                     .recipeContext(this)
                     .appendTooltip(Component.translatable("mekars.jei.not_consumed"));
         }
         if (!recipe.output().isEmpty()) {
             EmiRecipeHelper.addSlot(widgets, RecipeViewerDrawables.SLOT_OUTPUT, EmiStack.of(recipe.output()),
-                            ImbuementRecipeLayout.OUTPUT_X, ImbuementRecipeLayout.IO_Y)
+                            ImbuementRecipeLayout.OUTPUT_X, y(ImbuementRecipeLayout.IO_Y))
                     .recipeContext(this);
         }
+    }
+
+    private static int y(int layoutY) {
+        return layoutY - TOP_TRIM;
     }
 }
