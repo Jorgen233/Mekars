@@ -1,13 +1,13 @@
 package com.jorgen233.mekars.client.screen.enchanting;
 
 import com.jorgen233.mekars.client.screen.AbstractMekarsConfigurableScreen;
+import com.jorgen233.mekars.client.screen.RecipeProgress;
 import com.jorgen233.mekars.client.source.GuiSourceBar;
 import com.jorgen233.mekars.client.warning.MachineWarnings;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.menu.SourceEnchantingRoomContainer;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
-import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
@@ -93,7 +93,8 @@ public class SourceEnchantingRoomScreen
         this.lockTab = addRenderableWidget(new GuiEnchantLockTab(this, tile));
         this.stackTab = addRenderableWidget(new GuiEnchantStackTab(this, tile));
         addActiveSlotControls();
-        addRenderableWidget(new GuiProgress(() -> tile.getScaledProgress(0), ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
+        addRenderableWidget(new RecipeProgress(() -> tile.getScaledProgress(0), ProgressType.RIGHT, this,
+                PROGRESS_X, PROGRESS_Y, RecipeProgress.Page.ENCHANTING_ROOM));
         // 停机原因：右侧警告页签（含红石控制条件）
         addRenderableWidget(new GuiWarningTab(this,
                 new GuiEnchantWarnings(tile::getFlags, MachineWarnings.redstoneBlocked(tile)), false));

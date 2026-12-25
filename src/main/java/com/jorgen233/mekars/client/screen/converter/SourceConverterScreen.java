@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.client.screen.converter;
 
 import com.jorgen233.mekars.client.screen.AbstractMekarsConfigurableScreen;
+import com.jorgen233.mekars.client.screen.RecipeProgress;
 import com.jorgen233.mekars.client.source.GuiSourceGauge;
 import com.jorgen233.mekars.client.warning.MachineWarnings;
 import com.jorgen233.mekars.machine.converter.SourceConverterTile;
@@ -8,7 +9,6 @@ import com.jorgen233.mekars.menu.SourceConverterContainer;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.bar.GuiHorizontalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
-import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
@@ -73,7 +73,8 @@ public class SourceConverterScreen
         addRenderableWidget(new GuiSourceGauge(this, GaugeType.STANDARD.with(DataType.OUTPUT),
                 SOURCE_GAUGE_X, SOURCE_GAUGE_Y, tile::getSource, tile::getSourceCapacity,
                 MachineWarnings.flag(tile::getFlags, SourceConverterTile.FLAG_SOURCE_FULL)));
-        addRenderableWidget(new GuiProgress(tile::getScaledProgress, ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
+        addRenderableWidget(new RecipeProgress(tile::getScaledProgress, ProgressType.RIGHT, this,
+                PROGRESS_X, PROGRESS_Y, RecipeProgress.Page.SOURCE_CONVERSION));
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getActive));
         // 停机原因：右侧警告页签（含红石控制条件）

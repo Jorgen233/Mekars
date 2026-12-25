@@ -5,12 +5,14 @@ import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.client.recipeviewer.ImbuementRecipeCollector;
 import com.jorgen233.mekars.client.recipeviewer.SourceConversionRecipeCollector;
 import com.jorgen233.mekars.client.recipeviewer.SourceEnchantingRecipeCollector;
+import com.jorgen233.mekars.client.screen.AbstractMekarsTileScreen;
 import com.jorgen233.mekars.registry.ModBlocks;
 import com.jorgen233.mekars.registry.ModItems;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IIngredientAliasRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
@@ -68,6 +70,11 @@ public class MekarsJeiPlugin implements IModPlugin {
                         Component.translatable("mekars.jei.item_to_source"),
                         new ItemStack(ItemsRegistry.SOURCE_GEM.get()), true),
                 new SourceEnchantingRecipeCategory(guiHelper));
+    }
+
+    @Override
+    public void registerGuiHandlers(@NotNull IGuiHandlerRegistration registration) {
+        registration.addGenericGuiContainerHandler(AbstractMekarsTileScreen.class, new MekarsJeiGuiHandler());
     }
 
     @Override

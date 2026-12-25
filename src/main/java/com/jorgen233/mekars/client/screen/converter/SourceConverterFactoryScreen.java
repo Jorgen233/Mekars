@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.client.screen.converter;
 
 import com.jorgen233.mekars.client.screen.AbstractMekarsConfigurableScreen;
+import com.jorgen233.mekars.client.screen.RecipeProgress;
 import com.jorgen233.mekars.client.source.GuiSourceGauge;
 import com.jorgen233.mekars.client.warning.MachineWarnings;
 import com.jorgen233.mekars.machine.converter.SourceConverterFactoryTile;
@@ -8,7 +9,6 @@ import com.jorgen233.mekars.menu.SourceConverterFactoryContainer;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
 import mekanism.client.gui.element.gauge.GaugeType;
-import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.tab.GuiSortingTab;
@@ -61,8 +61,9 @@ public class SourceConverterFactoryScreen
         for (int i = 0; i < lanes; i++) {
             final int lane = i;
             int x = SourceConverterFactoryTile.columnX(tile.tier, i);
-            addRenderableWidget(new GuiProgress(() -> tile.getScaledProgress(lane), ProgressType.DOWN, this,
-                    x + SourceConverterFactoryTile.ARROW_OFFSET_X, SourceConverterFactoryTile.ARROW_Y));
+            addRenderableWidget(new RecipeProgress(() -> tile.getScaledProgress(lane), ProgressType.DOWN, this,
+                    x + SourceConverterFactoryTile.ARROW_OFFSET_X, SourceConverterFactoryTile.ARROW_Y,
+                    RecipeProgress.Page.SOURCE_CONVERSION));
             addRenderableWidget(new GuiSourceGauge(this, GaugeType.SMALL.with(DataType.OUTPUT), x,
                     SourceConverterFactoryTile.GAUGE_Y,
                     () -> tile.getLaneSource(lane), tile::getLaneCapacity, () -> tile.isLaneFull(lane)));

@@ -1,5 +1,6 @@
 package com.jorgen233.mekars.client.screen.imbuement;
 
+import com.jorgen233.mekars.client.screen.RecipeProgress;
 import com.jorgen233.mekars.client.source.GuiSourceBar;
 import com.jorgen233.mekars.client.warning.MachineWarnings;
 import com.jorgen233.mekars.machine.imbuement.ImbuementMachineTile;
@@ -7,7 +8,6 @@ import com.jorgen233.mekars.menu.ImbuementMachineContainer;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
-import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiWarningTab;
@@ -89,7 +89,8 @@ public class ImbuementScreen extends AbstractImbuementScreen<ImbuementMachineTil
         addRenderableWidget(new GuiDumpButton<>(this, tile, DUMP_X, DUMP_Y));
         // 左下角能量页签（与灌注工厂一致）：显示缓存与耗电
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
-        addRenderableWidget(new GuiProgress(tile::getScaledProgress, ProgressType.RIGHT, this, PROGRESS_X, PROGRESS_Y));
+        addRenderableWidget(new RecipeProgress(tile::getScaledProgress, ProgressType.RIGHT, this,
+                PROGRESS_X, PROGRESS_Y, RecipeProgress.Page.IMBUEMENT));
         // 停机原因：右侧（含红石控制条件）
         addRenderableWidget(new GuiWarningTab(this, new GuiImbuementWarnings(tile::getFlags, MachineWarnings.redstoneBlocked(tile)), false));
         addMachineSlots();

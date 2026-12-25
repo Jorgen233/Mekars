@@ -1,12 +1,12 @@
 package com.jorgen233.mekars.client.screen.imbuement;
 
+import com.jorgen233.mekars.client.screen.RecipeProgress;
 import com.jorgen233.mekars.client.source.GuiSourceBar;
 import com.jorgen233.mekars.client.warning.MachineWarnings;
 import com.jorgen233.mekars.machine.imbuement.ImbuementFactoryTile;
 import com.jorgen233.mekars.menu.ImbuementFactoryContainer;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
-import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
@@ -64,8 +64,9 @@ public class ImbuementFactoryScreen extends AbstractImbuementScreen<ImbuementFac
         // 每个并行槽一支下行箭头
         for (int i = 0; i < processes; i++) {
             final int process = i;
-            addRenderableWidget(new GuiProgress(() -> tile.getScaledProgress(process), ProgressType.DOWN, this,
-                    ImbuementFactoryTile.columnX(tile.tier, i) + ARROW_OFFSET_X, ImbuementFactoryTile.ARROW_Y));
+            addRenderableWidget(new RecipeProgress(() -> tile.getScaledProgress(process), ProgressType.DOWN, this,
+                    ImbuementFactoryTile.columnX(tile.tier, i) + ARROW_OFFSET_X, ImbuementFactoryTile.ARROW_Y,
+                    RecipeProgress.Page.IMBUEMENT));
         }
         // 页签：自动均分 / 能量（左侧）、停机原因（右侧，含红石条件）
         addRenderableWidget(new GuiSortingTab(this, tile));

@@ -1,6 +1,7 @@
 package com.jorgen233.mekars.client.screen.enchanting;
 
 import com.jorgen233.mekars.client.screen.AbstractMekarsConfigurableScreen;
+import com.jorgen233.mekars.client.screen.RecipeProgress;
 import com.jorgen233.mekars.client.source.GuiSourceBar;
 import com.jorgen233.mekars.client.warning.MachineWarnings;
 import com.jorgen233.mekars.machine.enchanting.SourceEnchantingFactoryTile;
@@ -8,7 +9,6 @@ import com.jorgen233.mekars.machine.enchanting.SourceEnchantingRoomTile;
 import com.jorgen233.mekars.menu.SourceEnchantingFactoryContainer;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
-import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
@@ -81,8 +81,9 @@ public class SourceEnchantingFactoryScreen
         // 每个单元一支下行箭头
         for (int unit = 0; unit < tile.getUnitCount(); unit++) {
             final int index = unit;
-            addRenderableWidget(new GuiProgress(() -> tile.getScaledProgress(index), ProgressType.DOWN, this,
-                    SourceEnchantingFactoryTile.columnX(unit) + ARROW_OFFSET_X, SourceEnchantingFactoryTile.ARROW_Y));
+            addRenderableWidget(new RecipeProgress(() -> tile.getScaledProgress(index), ProgressType.DOWN, this,
+                    SourceEnchantingFactoryTile.columnX(unit) + ARROW_OFFSET_X, SourceEnchantingFactoryTile.ARROW_Y,
+                    RecipeProgress.Page.ENCHANTING_ROOM));
         }
         // 停机原因：右侧警告页签（含红石控制条件）
         addRenderableWidget(new GuiWarningTab(this,
