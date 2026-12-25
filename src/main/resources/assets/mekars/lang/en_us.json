@@ -262,5 +262,6 @@
   "mekars.configuration.modules.leggings_fiber_slots": "Leggings Fiber Slot Levels",
   "mekars.configuration.modules.leggings_fiber_slots.tooltip": "Fiber slot levels for MekaSuit leggings (1–10). Values may be written in any order; the top 3 are sorted in descending order on load, and duplicates are kept. An empty list disables fibers on this piece. Levels above 10 are clamped to 10. Default: [1, 2, 3].",
   "mekars.configuration.modules.boots_fiber_slots": "Boots Fiber Slot Levels",
-  "mekars.configuration.modules.boots_fiber_slots.tooltip": "Fiber slot levels for MekaSuit boots (1–10). Values may be written in any order; the top 3 are sorted in descending order on load, and duplicates are kept. An empty list disables fibers on this piece. Levels above 10 are clamped to 10. Default: [1, 2, 2]."
+  "mekars.configuration.modules.boots_fiber_slots.tooltip": "Fiber slot levels for MekaSuit boots (1–10). Values may be written in any order; the top 3 are sorted in descending order on load, and duplicates are kept. An empty list disables fibers on this piece. Levels above 10 are clamped to 10. Default: [1, 2, 2].",
+  "mekars.page.mekasuit_fiber_installation": "MekaSuit Fiber Installation"
 }

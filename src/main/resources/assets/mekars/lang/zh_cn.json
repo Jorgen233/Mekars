@@ -262,5 +262,6 @@
   "mekars.configuration.modules.leggings_fiber_slots": "护腿纤维槽等级",
   "mekars.configuration.modules.leggings_fiber_slots.tooltip": "MekaSuit 护腿的纤维槽等级列表（1–10）；可按任意顺序书写，加载时按降序取前 3 个，重复值保留；空列表表示该部位不支持纤维。超过10的等级会被截断。默认：[1, 2, 3]。",
   "mekars.configuration.modules.boots_fiber_slots": "靴子纤维槽等级",
-  "mekars.configuration.modules.boots_fiber_slots.tooltip": "MekaSuit 靴子的纤维槽等级列表（1–10）；可按任意顺序书写，加载时按降序取前 3 个，重复值保留；空列表表示该部位不支持纤维。超过10的等级会被截断。默认：[1, 2, 2]。"
+  "mekars.configuration.modules.boots_fiber_slots.tooltip": "MekaSuit 靴子的纤维槽等级列表（1–10）；可按任意顺序书写，加载时按降序取前 3 个，重复值保留；空列表表示该部位不支持纤维。超过10的等级会被截断。默认：[1, 2, 2]。",
+  "mekars.page.mekasuit_fiber_installation": "MekaSuit安装纤维"
 }

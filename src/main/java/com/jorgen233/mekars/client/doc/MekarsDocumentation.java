@@ -3,15 +3,18 @@ package com.jorgen233.mekars.client.doc;
 import com.hollingsworth.arsnouveau.api.documentation.ReloadDocumentationEvent;
 import com.hollingsworth.arsnouveau.api.documentation.builder.DocEntryBuilder;
 import com.hollingsworth.arsnouveau.api.documentation.entry.DocEntry;
+import com.hollingsworth.arsnouveau.api.documentation.entry.TextEntry;
 import com.hollingsworth.arsnouveau.api.registry.DocumentationRegistry;
 import com.hollingsworth.arsnouveau.setup.registry.Documentation;
 import com.jorgen233.mekars.MekArsMod;
 import com.jorgen233.mekars.registry.ModBlockTypes;
 import com.jorgen233.mekars.registry.ModBlocks;
+import com.jorgen233.mekars.registry.ModItems;
 import com.jorgen233.mekars.relay.RelayKind;
 import com.jorgen233.mekars.relay.RelayTier;
 import com.jorgen233.mekars.sourcejar.SourceJarTier;
 import com.jorgen233.mekars.sourcepipe.SourcePipeTier;
+import mekanism.common.registries.MekanismItems;
 import mekanism.common.tier.FactoryTier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -72,6 +75,9 @@ public final class MekarsDocumentation {
     private static final int SORT_NUM_DRYGMY_MACHINE = 7560;
     private static final int SORT_NUM_DRYGMY_FACTORIES = 7570;
 
+    /** MekaSuit 安装纤维：排在「物品与装备/盔甲」分类末尾。 */
+    private static final int SORT_NUM_MEKASUIT_FIBERS = 7500;
+
     private MekarsDocumentation() {
     }
 
@@ -90,6 +96,7 @@ public final class MekarsDocumentation {
         addEnchantingFactoriesEntry(room);
         DocEntry drygmy = addDrygmyEntry();
         addDrygmyFactoriesEntry(drygmy);
+        addMekasuitFiberEntry();
     }
 
     /** 四档魔源罐：一个条目内四档各「介绍 + 配方」。 */
@@ -300,6 +307,42 @@ public final class MekarsDocumentation {
                 "mekars.doc.drygmy.factory.line",
                 tier -> ModBlocks.getDrygmyFactory(tier).asItem(), machine,
                 ModBlockTypes.STANDARD_FACTORY_TIERS);
+    }
+
+    // ------------------------------------------------------------------
+    // MekaSuit 安装纤维（「物品与装备/盔甲」分类）
+    // ------------------------------------------------------------------
+
+    /**
+     * MekaSuit 安装纤维：四组「模块介绍 + 合成配方」跨页。
+     *
+     * <p>每个模块的左页固定用单页 {@link TextEntry}（物品图标、名称与描述），右页查真实的附魔装置配方；
+     * 这里不用自动分页，保证左右页始终按「介绍 + 配方」成对。</p>
+     */
+    private static void addMekasuitFiberEntry() {
+        DocEntryBuilder builder = new DocEntryBuilder(
+                MekArsMod.MODID, DocumentationRegistry.ARMOR, "mekasuit_fiber_installation")
+                .withIcon(MekanismItems.MEKASUIT_HELMET)
+                .withSortNum(SORT_NUM_MEKASUIT_FIBERS);
+        addMekasuitModule(builder, "mana_boost_unit", ModItems.MANA_BOOST_UNIT.asItem());
+        addMekasuitModule(builder, "mana_regen_unit", ModItems.MANA_REGEN_UNIT.asItem());
+        addMekasuitModule(builder, "spell_fiber_unit", ModItems.SPELL_FIBER_UNIT.asItem());
+        addMekasuitModule(builder, "fiber_upgrade_unit", ModItems.FIBER_UPGRADE_UNIT.asItem());
+        Documentation.addPage(builder);
+    }
+
+    /**
+     * 单个模块的介绍页与配方页。
+     *
+     * <p>配方 id 是模块注册名（如 {@code mana_boost_unit}），而物品注册名带 {@code module_} 前缀，
+     * 两者不同，必须显式指定配方 id，不能用 {@code withCraftingPages(item)}。</p>
+     */
+    private static void addMekasuitModule(DocEntryBuilder builder, String moduleId, Item item) {
+        builder.withPage(TextEntry.create(
+                        Component.translatable("description." + MekArsMod.MODID + "." + moduleId),
+                        itemName(item),
+                        new ItemStack(item)))
+                .withCraftingPages(rl(moduleId), item);
     }
 
     // ------------------------------------------------------------------
